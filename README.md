@@ -14,8 +14,6 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 > Early alpha. It is tested on Windows 11 with an AMD GPU only, and there is no installer yet.
 > Back up your worlds.
 
-Romanian version: [README.ro.md](README.ro.md).
-
 ## If you want to...
 
 - **Play.** See [Running](#running).
