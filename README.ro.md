@@ -65,7 +65,29 @@ Modul de test e compilat intenționat cu Log4j beta9 și Guava 17 și verifică 
 
 Riscul de a strica mod-uri e mare, iar câștigul e mic: clientul nu folosește codec-urile afectate de CVE-urile mari.
 
+## Etapa 4: compatibilitate cu mod-urile
+
+Echivalentul ImagineBreaker + Fugue de la Cleanroom. Totul se face la încărcarea claselor; jar-urile mod-urilor nu se modifică.
+
+| Ce fac mod-urile vechi | Crapă din | Ce face modern189 |
+|---|---|---|
+| `setAccessible(true)` pe clase interne JDK | Java 16 | deschide toate pachetele JDK la pornire (`ReflectionUnlock`) |
+| `Field.class.getDeclaredField("modifiers")` | Java 12 | golește filtrele de reflecție ale JDK-ului |
+| scriere în `static final` după ce scot `FINAL` | Java 18 | `Field.set*` e redirecționat; scrierea se face oricum (`ModCompat`) |
+| `(URLClassLoader) ClassLoader.getSystemClassLoader()` | Java 9 | întoarce `URLClassLoader`-ul jocului |
+| `sun.misc.BASE64Encoder/Decoder` | Java 9 | înlocuitor peste `java.util.Base64` |
+| `javax.xml.bind.DatatypeConverter` | Java 11 | înlocuitor hex/base64 |
+| `sun.reflect.Reflection.getCallerClass` | Java 9 | înlocuitor cu `StackWalker` |
+| `sun.misc.Unsafe.defineClass` | Java 11 | `ClassLoader.defineClass` prin trusted lookup |
+| `Thread.stop/suspend/resume` | Java 20 | `stop` → `interrupt()`, celelalte nu fac nimic |
+| Mixin 0.7 (`MixinTweaker`) | Java 11 | `javax.annotation-api` pe classpath |
+
+Verificat în joc:
+- `testmod/` (12 teste);
+- `mixintest/`, un mod care include Mixin 0.7.11 și aplică un mixin (`./tools/build-mixintest.ps1`, scos cu `-Remove`).
+
+Netestat încă: OptiFine, mixin-uri direct pe clasele Minecraft (au nevoie de refmap).
+
 ## Urmează
 
-4. Strat de compatibilitate pentru mod-uri (hack-uri `Field.modifiers` în mod-uri, Optifine, Mixin)
 5. Performanță / extra

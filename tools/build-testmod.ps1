@@ -11,8 +11,15 @@ $cp = @(
 $out = Join-Path $root "build\testmod"
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out | Out-Null
+# Stubs for JDK 8 classes removed since (sun.misc.BASE64*, sun.reflect.Reflection): compile only, not packaged.
+$stubs = Join-Path $root "build\testmod-stubs"
+Remove-Item -Recurse -Force $stubs -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $stubs | Out-Null
+$stubSrcs = Get-ChildItem -Recurse (Join-Path $root "testmod\stubs") -Filter *.java | ForEach-Object FullName
+javac --release 8 -nowarn -Xlint:-options -d $stubs $stubSrcs
+if ($LASTEXITCODE -ne 0) { throw "javac (stubs) failed" }
 $srcs = Get-ChildItem -Recurse (Join-Path $root "testmod\src") -Filter *.java | ForEach-Object FullName
-javac --release 8 -nowarn -Xlint:-options -cp $cp -d $out $srcs
+javac --release 8 -nowarn -Xlint:-options -cp "$cp;$stubs" -d $out $srcs
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 $mods = Join-Path $root "run\game\mods"
 New-Item -ItemType Directory -Force $mods | Out-Null

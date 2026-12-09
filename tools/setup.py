@@ -121,7 +121,9 @@ def main():
     # --- modern replacements for APIs removed from the JDK ---
     for name in ["org.apache.commons:commons-compress:1.27.1",  # Pack200 (removed in Java 14)
                  "commons-io:commons-io:2.16.1",
-                 "org.apache.commons:commons-lang3:3.17.0"]:
+                 "org.apache.commons:commons-lang3:3.17.0",
+                 # javax.annotation.* (Resource, PostConstruct, ...) left the JDK in Java 11; Mixin 0.7 needs it
+                 "javax.annotation:javax.annotation-api:1.3.2"]:
         dest = os.path.join(LIBS, maven_path(name))
         jobs.append((["https://repo1.maven.org/maven2/"], dest, None))
         classpath.insert(1, dest)

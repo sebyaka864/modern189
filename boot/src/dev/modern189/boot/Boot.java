@@ -19,6 +19,9 @@ import java.util.List;
 public final class Boot {
     private Boot() {}
 
+    /** The loader holding the game classpath; handed to mods that ask for the "system" class loader. */
+    static volatile URLClassLoader gameLoader;
+
     public static void main(String[] args) throws Throwable {
         String cpFile = System.getProperty("m189.classpath");
         if (cpFile == null) {
@@ -39,6 +42,7 @@ public final class Boot {
 
         URLClassLoader loader = new URLClassLoader("m189-game", urls.toArray(new URL[0]),
                 ClassLoader.getSystemClassLoader()); // parent sees our Hooks; the app classpath holds only boot.jar
+        gameLoader = loader;
         Thread.currentThread().setContextClassLoader(loader);
         Method main = loader.loadClass("net.minecraft.launchwrapper.Launch").getMethod("main", String[].class);
         main.invoke(null, (Object) args);

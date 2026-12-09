@@ -1,0 +1,143 @@
+package dev.modern189.boot;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.security.ProtectionDomain;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Replacements for Java 8 behaviour that mods rely on, wired in by {@link MethodRedirects}
+ * (our counterpart of Cleanroom's Fugue). Every method here is called from rewritten mod code.
+ */
+public final class ModCompat {
+    private ModCompat() {}
+
+    // ---------------------------------------------------------------------------------------------
+    // "Remove final" hack: Field.modifiers is cleared, then field.set(null, v) on a static final.
+    // Java 18+ field accessors refuse that write even with the modifiers changed, so when a write
+    // fails on a field whose final bit was cleared by the mod, we do the write ourselves.
+
+    private static boolean finalBitCleared(Field f) {
+        if (Modifier.isFinal(f.getModifiers())) {
+            return false;
+        }
+        try {
+            return Modifier.isFinal(f.getDeclaringClass().getDeclaredField(f.getName()).getModifiers());
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
+    }
+
+    private static void fallback(Field f, Object target, Object value, Throwable failure) throws IllegalAccessException {
+        if (!finalBitCleared(f)) {
+            if (failure instanceof IllegalAccessException iae) throw iae;
+            if (failure instanceof RuntimeException re) throw re;
+            throw (Error) failure;
+        }
+        FinalFields.set(f, target, value);
+    }
+
+    public static void fieldSet(Field f, Object o, Object v) throws IllegalAccessException {
+        try { f.set(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetInt(Field f, Object o, int v) throws IllegalAccessException {
+        try { f.setInt(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetLong(Field f, Object o, long v) throws IllegalAccessException {
+        try { f.setLong(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetBoolean(Field f, Object o, boolean v) throws IllegalAccessException {
+        try { f.setBoolean(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetByte(Field f, Object o, byte v) throws IllegalAccessException {
+        try { f.setByte(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetShort(Field f, Object o, short v) throws IllegalAccessException {
+        try { f.setShort(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetChar(Field f, Object o, char v) throws IllegalAccessException {
+        try { f.setChar(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetFloat(Field f, Object o, float v) throws IllegalAccessException {
+        try { f.setFloat(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    public static void fieldSetDouble(Field f, Object o, double v) throws IllegalAccessException {
+        try { f.setDouble(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // ClassLoader.getSystemClassLoader(): mods cast it to URLClassLoader (addURL, getURLs). On Java 9+
+    // the app loader is not one; the game classpath lives in our URLClassLoader, which delegates to it.
+
+    public static ClassLoader systemClassLoader() {
+        ClassLoader l = Boot.gameLoader;
+        return l != null ? l : ClassLoader.getSystemClassLoader();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // sun.reflect.Reflection.getCallerClass (removed in Java 9). Frame 0 is this hook, standing in
+    // for Reflection.getCallerClass itself, so the depths match the original.
+
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    public static Class<?> getCallerClass(int depth) {
+        List<Class<?>> frames = WALKER.walk(s -> s.limit(depth + 1L).map(StackWalker.StackFrame::getDeclaringClass)
+                .collect(Collectors.toList()));
+        return depth < frames.size() ? frames.get(depth) : null;
+    }
+
+    public static Class<?> getCallerClass() {
+        // original: the caller of the method that called getCallerClass() -> depth 2
+        List<Class<?>> frames = WALKER.walk(s -> s.limit(3).map(StackWalker.StackFrame::getDeclaringClass)
+                .collect(Collectors.toList()));
+        return frames.size() > 2 ? frames.get(2) : null;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Thread.stop/suspend/resume throw UnsupportedOperationException since Java 20.
+
+    public static void threadStop(Thread t) {
+        t.interrupt();
+    }
+
+    public static void threadSuspend(Thread t) {
+        // no-op: suspending another thread is no longer possible
+    }
+
+    public static void threadResume(Thread t) {
+        // no-op, pairs with threadSuspend
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // sun.misc.Unsafe.defineClass (removed in Java 11).
+
+    private static volatile MethodHandle defineClass;
+
+    public static Class<?> unsafeDefineClass(Object unsafe, String name, byte[] b, int off, int len, ClassLoader loader,
+                                             ProtectionDomain pd) {
+        try {
+            MethodHandle h = defineClass;
+            if (h == null) {
+                defineClass = h = FinalFields.trustedLookup().findVirtual(ClassLoader.class, "defineClass",
+                        MethodType.methodType(Class.class, String.class, byte[].class, int.class, int.class,
+                                ProtectionDomain.class));
+            }
+            return (Class<?>) h.invoke(loader != null ? loader : systemClassLoader(), name, b, off, len, pd);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+}

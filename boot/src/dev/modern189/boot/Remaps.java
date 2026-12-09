@@ -31,7 +31,10 @@ final class Remaps {
         MAP.put("org/apache/logging/log4j/core/helpers/", "org/apache/logging/log4j/core/util/");
         // Guava 18 moved Objects.ToStringHelper to MoreObjects.ToStringHelper (removed from Objects in 21).
         MAP.put("com/google/common/base/Objects$ToStringHelper", "com/google/common/base/MoreObjects$ToStringHelper");
-        NEEDLES = MAP.keySet().stream().map(s -> s.getBytes(StandardCharsets.UTF_8)).toArray(byte[][]::new);
+        // JDK APIs removed after Java 8 that mods still use: replacements live in boot.jar (dev.modern189.compat).
+        MAP.put("sun/misc/BASE64", "dev/modern189/compat/BASE64");
+        MAP.put("javax/xml/bind/DatatypeConverter", "dev/modern189/compat/DatatypeConverter");
+        NEEDLES =MAP.keySet().stream().map(s -> s.getBytes(StandardCharsets.UTF_8)).toArray(byte[][]::new);
     }
 
     /** Cheap pre-check on the raw bytes before parsing. */

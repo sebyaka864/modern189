@@ -27,6 +27,7 @@ final class MethodRedirects {
 
     private static final String GUAVA = "com/google/common/legacy/GuavaCompat";
     private static final String LOG4J = "org/apache/logging/log4j/legacy/Log4jCompat";
+    private static final String COMPAT = "dev/modern189/boot/ModCompat";
 
     static {
         // --- Log4j 2.0-beta9 ---
@@ -67,12 +68,37 @@ final class MethodRedirects {
             to(cm, "#" + c, "", cm, m.toString(), "()L" + cm + ";", false);
         }
 
+        // --- JDK behaviour that changed after Java 8 (mod compatibility, see ModCompat) ---
+        String field = "java/lang/reflect/Field";
+        String[][] setters = {{"set", "Ljava/lang/Object;"}, {"setInt", "I"}, {"setLong", "J"}, {"setBoolean", "Z"},
+                {"setByte", "B"}, {"setShort", "S"}, {"setChar", "C"}, {"setFloat", "F"}, {"setDouble", "D"}};
+        for (String[] s : setters) {
+            String hook = "field" + Character.toUpperCase(s[0].charAt(0)) + s[0].substring(1);
+            virtual(field, s[0], "(Ljava/lang/Object;" + s[1] + ")V", COMPAT, hook);
+        }
+        to("java/lang/ClassLoader", "getSystemClassLoader", "()Ljava/lang/ClassLoader;",
+                COMPAT, "systemClassLoader", "()Ljava/lang/ClassLoader;", false);
+        same("sun/reflect/Reflection", "getCallerClass", "()Ljava/lang/Class;", COMPAT);
+        same("sun/reflect/Reflection", "getCallerClass", "(I)Ljava/lang/Class;", COMPAT);
+        virtual("java/lang/Thread", "stop", "()V", COMPAT, "threadStop");
+        virtual("java/lang/Thread", "suspend", "()V", COMPAT, "threadSuspend");
+        virtual("java/lang/Thread", "resume", "()V", COMPAT, "threadResume");
+        virtual("sun/misc/Unsafe", "defineClass", "(Ljava/lang/String;[BIILjava/lang/ClassLoader;"
+                + "Ljava/security/ProtectionDomain;)Ljava/lang/Class;", COMPAT, "unsafeDefineClass");
+
         OWNERS = MAP.keySet().stream().map(k -> k.substring(0, k.indexOf('.'))).distinct().toArray(String[]::new);
     }
 
     /** Same name and descriptor, static method on another class. */
     private static void same(String owner, String name, String desc, String newOwner) {
         to(owner, name, desc, newOwner, name, desc, false);
+    }
+
+    /** Instance method owner.name(desc) -> static newOwner.newName(owner, args...) (key "owner.!name desc"). */
+    private static void virtual(String owner, String name, String desc, String newOwner, String newName) {
+        String newDesc = "(L" + owner + ";" + desc.substring(1);
+        MAP.put(owner + ".!" + name + desc,
+                new Target(ClassDesc.ofInternalName(newOwner), newName, MethodTypeDesc.ofDescriptor(newDesc), false));
     }
 
     private static void to(String owner, String name, String desc, String newOwner, String newName, String newDesc,
@@ -94,8 +120,10 @@ final class MethodRedirects {
     static byte[] apply(byte[] bytes) {
         boolean[] hit = {false};
         CodeTransform ct = (cb, e) -> {
-            if (e instanceof InvokeInstruction i && i.opcode() == Opcode.INVOKESTATIC) {
-                Target t = MAP.get(i.owner().asInternalName() + "." + i.name().stringValue() + i.type().stringValue());
+            if (e instanceof InvokeInstruction i
+                    && (i.opcode() == Opcode.INVOKESTATIC || i.opcode() == Opcode.INVOKEVIRTUAL)) {
+                String sep = i.opcode() == Opcode.INVOKESTATIC ? "." : ".!";
+                Target t = MAP.get(i.owner().asInternalName() + sep + i.name().stringValue() + i.type().stringValue());
                 if (t != null) {
                     hit[0] = true;
                     cb.invokestatic(t.owner(), t.name(), t.type(), t.isInterface());

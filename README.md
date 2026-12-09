@@ -29,7 +29,8 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Log4j 2.0-beta9 → 2.24.3 | ✅ done | Log4Shell closed; old Log4j API calls bridged |
 | Guava 17 → 33 | ✅ done | removed APIs bridged for Minecraft, Forge and mods |
 | Netty | ⏸ stays 4.0.23 | see the [FAQs](#faqs) |
-| Mod compatibility layer | 🚧 next | `Field.modifiers` hacks, OptiFine, Mixin |
+| Mod compatibility layer | ✅ done | reflection unlocked, "remove final" hack, removed JDK APIs, Mixin 0.7 ([details](#mod-compatibility)) |
+| OptiFine | ❓ untested | |
 | Performance | 📋 planned | |
 
 ## Runtime
@@ -39,6 +40,27 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
   [legacy-lwjgl3](https://github.com/Zarzelcow/legacy-lwjgl3))
 - Log4j 2.24.3, Guava 33.4.0, commons-compress 1.27 (replaces the removed `java.util.jar.Pack200`)
 - Netty 4.0.23 (Mojang's build)
+- javax.annotation-api 1.3.2 (`javax.annotation.*` left the JDK in Java 11; Mixin 0.7 needs it)
+
+## Mod compatibility
+
+This layer plays the role of Cleanroom's ImagineBreaker and Fugue. Everything happens as classes load, so mods are
+never modified on disk.
+
+| Java 8 idiom used by mods | Breaks since | What modern189 does |
+|---|---|---|
+| `setAccessible(true)` on JDK internals | Java 16 | Opens every JDK package to everyone at startup |
+| `Field.class.getDeclaredField("modifiers")` | Java 12 | Empties the JDK reflection filters, so the field is found again |
+| Writing a `static final` field after clearing `FINAL` | Java 18 | Redirects `Field.set*` so that the write still happens |
+| `(URLClassLoader) ClassLoader.getSystemClassLoader()` | Java 9 | Returns the game's `URLClassLoader` |
+| `sun.misc.BASE64Encoder` / `BASE64Decoder` | Java 9 | Points them at replacements built on `java.util.Base64` |
+| `javax.xml.bind.DatatypeConverter` | Java 11 | Hex and base64 replacement |
+| `sun.reflect.Reflection.getCallerClass` | Java 9 | Replacement built on `StackWalker` |
+| `sun.misc.Unsafe.defineClass` | Java 11 | Calls `ClassLoader.defineClass` through a trusted lookup |
+| `Thread.stop` / `suspend` / `resume` | Java 20 | `stop` interrupts the thread; `suspend` and `resume` do nothing |
+| Mixin 0.7 (`MixinTweaker`) | Java 11 | Ships `javax.annotation.Resource` |
+
+`testmod/` and `mixintest/` check every row above in game. Look for `RESULT ... PASS` in the log.
 - Default JVM flags: `-XX:+UseZGC -XX:+UseCompactObjectHeaders`, `-Xms` = `-Xmx` (4G)
 
 ## Running
@@ -75,12 +97,14 @@ No. Forge 1.8.9 and Minecraft are used exactly as published.
 - That rewrite also applies to mods, which is how old mods keep working without being recompiled.
 
 **Will my mods work?**
-Most plain Forge mods should. The mods most likely to break are:
-- mods that use `sun.*` internals or set `Field.modifiers` to change `static final` fields;
-- mods that bundle their own LWJGL 2 natives;
-- OptiFine and Mixin-based mods.
+Most plain Forge mods should, and so should mods that use Mixin 0.7. The compatibility layer
+([Mod compatibility](#mod-compatibility)) handles the Java 8 tricks that old mods rely on.
 
-Those are the focus of the next phase. Please open an issue and attach the crash report.
+These are not tested yet:
+- OptiFine;
+- mods that bundle their own LWJGL 2 natives.
+
+If a mod crashes, please open an issue and attach the crash report.
 
 **Why is Netty not upgraded?**
 - Mojang ships a modified Netty class (the server blocklist).
@@ -107,11 +131,12 @@ The test mod logs a `${jndi:...}` string, and it appears as plain text.
 
 | Directory | Contents |
 |---|---|
-| `boot/` | Bootstrap (`Boot`) and Java agent (`Agent`, `Hooks`, `Remaps`, `MethodRedirects`, `Lwjgl3Compat`), built with `--release 25` |
+| `boot/` | Bootstrap (`Boot`) and Java agent (`Agent`, `Hooks`, `Remaps`, `MethodRedirects`, `Lwjgl3Compat`, `ReflectionUnlock`, `ModCompat`), plus replacements for removed JDK classes (`dev.modern189.compat`). Built with `--release 25` |
 | `lwjgl2shim/` | LWJGL 2 API on LWJGL 3 (`Display`, `Keyboard`, `Mouse`, `GLContext`, ...) |
 | `log4jshim/` | Log4j 2.0-beta9 APIs that were removed from Log4j 2 |
 | `guavashim/` | Guava 17 APIs that were removed from Guava 33 (`CheckedFuture`, ...) |
-| `testmod/` | Smoke-test mod, compiled against the *old* Log4j and Guava APIs on purpose |
+| `testmod/` | Smoke-test mod, compiled on purpose against the *old* Log4j, Guava and JDK 8 APIs |
+| `mixintest/` | Mod that shades Mixin 0.7.11 and applies a mixin, the way 1.8.9 client mods do |
 | `tools/` | Setup, build, launch and analysis scripts |
 
 Shims are compiled with `--release 8`, because FML scans the classpath with ASM 5.
@@ -134,6 +159,7 @@ Shims are compiled with `--release 8`, because FML scans the classpath with ASM 
 | `tools/build.ps1` | Builds `build/boot.jar` |
 | `tools/build-shim.ps1` | Builds the shim jars |
 | `tools/build-testmod.ps1` | Builds the test mod into `run/game/mods` |
+| `tools/build-mixintest.ps1` | Builds the Mixin test mod (`-Remove` deletes it again) |
 | `tools/launch.ps1` | Launches the client |
 | `tools/api_diff.py` | Finds the library APIs that consumer jars use but that a newer library version no longer has |
 | `tools/import_shim.py` | Re-imports the upstream legacy-lwjgl3 sources |

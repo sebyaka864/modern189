@@ -18,6 +18,7 @@ public class TestMod {
         // 127.0.0.1:1 is a closed local port, so even a vulnerable logger would contact nothing outside.
         event.getModLog().info("[m189test] LOG4SHELL-PROBE ${jndi:ldap://127.0.0.1:1/m189} ${java:version}");
         guava17();
+        JavaCompatTests.runAll();
     }
 
     /** Guava 17 APIs that modern Guava removed; this mod is compiled against Guava 17 like real 1.8.9 mods. */
