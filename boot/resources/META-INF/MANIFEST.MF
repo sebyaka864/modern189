@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Main-Class: dev.modern189.boot.Boot
+Premain-Class: dev.modern189.boot.Agent
+Can-Retransform-Classes: true

@@ -1,0 +1,119 @@
+package dev.modern189.boot;
+
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassTransform;
+import java.lang.classfile.CodeTransform;
+import java.lang.classfile.Opcode;
+import java.lang.classfile.instruction.FieldInstruction;
+import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.constant.ClassDesc;
+import java.lang.constant.MethodTypeDesc;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Global call-site redirects for library methods that were removed or moved in the modern
+ * versions we ship (Log4j 2, Guava 33). Applied in a single pass to every class that mentions
+ * one of the owners, before {@link Remaps} renames types in the constant pool.
+ * Static targets only: instance calls are redirected with the receiver as first argument.
+ */
+final class MethodRedirects {
+    private MethodRedirects() {}
+
+    private record Target(ClassDesc owner, String name, MethodTypeDesc type, boolean isInterface) {}
+
+    private static final Map<String, Target> MAP = new HashMap<>();
+    private static final String[] OWNERS;
+
+    private static final String GUAVA = "com/google/common/legacy/GuavaCompat";
+    private static final String LOG4J = "org/apache/logging/log4j/legacy/Log4jCompat";
+
+    static {
+        // --- Log4j 2.0-beta9 ---
+        same("org/apache/logging/log4j/core/layout/PatternLayout", "createLayout",
+                "(Ljava/lang/String;Lorg/apache/logging/log4j/core/config/Configuration;"
+                        + "Lorg/apache/logging/log4j/core/pattern/RegexReplacement;Ljava/lang/String;Ljava/lang/String;)"
+                        + "Lorg/apache/logging/log4j/core/layout/PatternLayout;", LOG4J);
+
+        // --- Guava 17 -> 33 ---
+        // Objects.toStringHelper / firstNonNull moved to MoreObjects (Guava 18); the ToStringHelper type is
+        // renamed by Remaps, so the descriptors here are the old ones.
+        String oth = "Lcom/google/common/base/Objects$ToStringHelper;";
+        for (String arg : new String[] {"Ljava/lang/Object;", "Ljava/lang/Class;", "Ljava/lang/String;"}) {
+            to("com/google/common/base/Objects", "toStringHelper", "(" + arg + ")" + oth,
+                    "com/google/common/base/MoreObjects", "toStringHelper", "(" + arg + ")" + oth, false);
+        }
+        to("com/google/common/base/Objects", "firstNonNull", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                "com/google/common/base/MoreObjects", "firstNonNull", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false);
+        String f = "com/google/common/util/concurrent/Futures";
+        same(f, "addCallback", "(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/util/concurrent/FutureCallback;)V", GUAVA);
+        same(f, "transform", "(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/base/Function;)Lcom/google/common/util/concurrent/ListenableFuture;", GUAVA);
+        same(f, "transform", "(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/util/concurrent/AsyncFunction;)Lcom/google/common/util/concurrent/ListenableFuture;", GUAVA);
+        same(f, "immediateFailedCheckedFuture", "(Ljava/lang/Exception;)Lcom/google/common/util/concurrent/CheckedFuture;", GUAVA);
+        same(f, "immediateCheckedFuture", "(Ljava/lang/Object;)Lcom/google/common/util/concurrent/CheckedFuture;", GUAVA);
+        same("com/google/common/collect/Iterators", "emptyIterator", "()Lcom/google/common/collect/UnmodifiableIterator;", GUAVA);
+        same("com/google/common/util/concurrent/MoreExecutors", "sameThreadExecutor",
+                "()Lcom/google/common/util/concurrent/ListeningExecutorService;", GUAVA);
+
+        // CharMatcher constants (removed in Guava 26) became factory methods: CharMatcher.JAVA_DIGIT -> javaDigit().
+        String cm = "com/google/common/base/CharMatcher";
+        for (String c : new String[] {"ANY", "NONE", "WHITESPACE", "BREAKING_WHITESPACE", "ASCII", "DIGIT", "JAVA_DIGIT",
+                "JAVA_LETTER", "JAVA_LETTER_OR_DIGIT", "JAVA_UPPER_CASE", "JAVA_LOWER_CASE", "JAVA_ISO_CONTROL",
+                "INVISIBLE", "SINGLE_WIDTH"}) {
+            StringBuilder m = new StringBuilder();
+            for (String part : c.toLowerCase().split("_")) {
+                m.append(m.length() == 0 ? part : Character.toUpperCase(part.charAt(0)) + part.substring(1));
+            }
+            to(cm, "#" + c, "", cm, m.toString(), "()L" + cm + ";", false);
+        }
+
+        OWNERS = MAP.keySet().stream().map(k -> k.substring(0, k.indexOf('.'))).distinct().toArray(String[]::new);
+    }
+
+    /** Same name and descriptor, static method on another class. */
+    private static void same(String owner, String name, String desc, String newOwner) {
+        to(owner, name, desc, newOwner, name, desc, false);
+    }
+
+    private static void to(String owner, String name, String desc, String newOwner, String newName, String newDesc,
+                           boolean itf) {
+        MAP.put(owner + "." + name + desc,
+                new Target(ClassDesc.ofInternalName(newOwner), newName, MethodTypeDesc.ofDescriptor(newDesc), itf));
+    }
+
+    static boolean needed(byte[] bytes) {
+        for (String o : OWNERS) {
+            if (Remaps.contains(bytes, o)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Returns the patched class, or the same array when nothing matched. */
+    static byte[] apply(byte[] bytes) {
+        boolean[] hit = {false};
+        CodeTransform ct = (cb, e) -> {
+            if (e instanceof InvokeInstruction i && i.opcode() == Opcode.INVOKESTATIC) {
+                Target t = MAP.get(i.owner().asInternalName() + "." + i.name().stringValue() + i.type().stringValue());
+                if (t != null) {
+                    hit[0] = true;
+                    cb.invokestatic(t.owner(), t.name(), t.type(), t.isInterface());
+                    return;
+                }
+            } else if (e instanceof FieldInstruction fi && fi.opcode() == Opcode.GETSTATIC) {
+                // static constant that became a factory method (key "owner.#NAME")
+                Target t = MAP.get(fi.owner().asInternalName() + ".#" + fi.name().stringValue());
+                if (t != null) {
+                    hit[0] = true;
+                    cb.invokestatic(t.owner(), t.name(), t.type(), t.isInterface());
+                    return;
+                }
+            }
+            cb.with(e);
+        };
+        ClassFile cf = ClassFile.of();
+        byte[] out = cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(ct));
+        return hit[0] ? out : bytes;
+    }
+}

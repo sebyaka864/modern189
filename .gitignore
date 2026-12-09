@@ -1,0 +1,6 @@
+﻿# game files, downloads and build output (Minecraft/Forge jars must not be redistributed)
+/run/
+/build/
+/third_party/
+*.class
+*.log

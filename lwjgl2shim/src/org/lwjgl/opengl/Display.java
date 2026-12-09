@@ -1,0 +1,469 @@
+package org.lwjgl.opengl;
+
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.LWJGLException;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.glfw.GLFWImage;
+import org.lwjgl.glfw.GLFWVidMode;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.system.MemoryStack;
+
+/**
+ * LWJGL 2 Display API implemented on GLFW (LWJGL 3).
+ * Ported from legacy-lwjgl3's Display.kt (Zarzelcow, after gudenau's MC-LWJGL3) and extended with
+ * what Minecraft 1.8.9 and Forge use (drawables for the splash screen, fullscreen, framebuffer size).
+ */
+public final class Display {
+    private Display() {}
+
+    private static long handle;
+    private static String title = "";
+    private static DisplayMode mode = new DisplayMode(640, 480, 24, 60);
+    private static boolean resizable, fullscreen, vsync, resized;
+    private static int width, height;          // framebuffer size (what GL renders to)
+    private static int x = -1, y = -1;         // requested window position
+    private static int winX, winY, winW, winH; // saved windowed placement while fullscreen
+    private static ByteBuffer[] cachedIcons;
+    private static GLCapabilities caps;
+    private static final Drawable DRAWABLE = new MainDrawable();
+
+    // ---------------- creation ----------------
+
+    public static void create() throws LWJGLException {
+        create(new PixelFormat());
+    }
+
+    public static void create(PixelFormat format) throws LWJGLException {
+        create(format, (Drawable) null);
+    }
+
+    public static void create(PixelFormat format, Drawable shared) throws LWJGLException {
+        if (handle != 0) {
+            throw new IllegalStateException("Display is already created");
+        }
+        GLFWErrorCallback.createPrint(System.err).set();
+        if (!GLFW.glfwInit()) {
+            throw new LWJGLException("Unable to initialize GLFW");
+        }
+        if (format == null) {
+            format = new PixelFormat();
+        }
+        GLFW.glfwDefaultWindowHints();
+        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+        GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, resizable ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+        GLFW.glfwWindowHint(GLFW.GLFW_DEPTH_BITS, Math.max(format.getDepthBits(), 24));
+        GLFW.glfwWindowHint(GLFW.GLFW_STENCIL_BITS, Math.max(format.getStencilBits(), 8));
+        GLFW.glfwWindowHint(GLFW.GLFW_ALPHA_BITS, format.getAlphaBits());
+        if (format.getSamples() > 0) {
+            GLFW.glfwWindowHint(GLFW.GLFW_SAMPLES, format.getSamples());
+        }
+        long share = shared != null ? shared.handle() : 0L;
+        handle = GLFW.glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, 0L, share);
+        if (handle == 0) {
+            throw new LWJGLException("Could not create the GLFW window");
+        }
+        GLFW.glfwSetWindowSizeLimits(handle, 1, 1, GLFW.GLFW_DONT_CARE, GLFW.GLFW_DONT_CARE);
+        center();
+        GLFW.glfwSetFramebufferSizeCallback(handle, (w, fw, fh) -> {
+            if (fw > 0 && fh > 0 && (fw != width || fh != height)) {
+                width = fw;
+                height = fh;
+                resized = true;
+            }
+        });
+        readFramebufferSize();
+        GLFW.glfwMakeContextCurrent(handle);
+        caps = GL.createCapabilities();
+        GLFW.glfwSwapInterval(vsync ? 1 : 0);
+        Mouse.create();
+        Keyboard.create();
+        if (cachedIcons != null) {
+            applyIcons();
+        }
+        GLFW.glfwShowWindow(handle);
+        GLFW.glfwFocusWindow(handle);
+        if (fullscreen) {
+            applyFullscreen();
+        }
+    }
+
+    private static void center() {
+        GLFWVidMode vm = GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor());
+        int px = x, py = y;
+        if ((px < 0 || py < 0) && vm != null) {
+            px = (vm.width() - mode.getWidth()) / 2;
+            py = (vm.height() - mode.getHeight()) / 2;
+        }
+        GLFW.glfwSetWindowPos(handle, Math.max(px, 0), Math.max(py, 30));
+    }
+
+    private static void readFramebufferSize() {
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer w = s.mallocInt(1), h = s.mallocInt(1);
+            GLFW.glfwGetFramebufferSize(handle, w, h);
+            width = Math.max(1, w.get(0));
+            height = Math.max(1, h.get(0));
+        }
+    }
+
+    public static boolean isCreated() {
+        return handle != 0;
+    }
+
+    public static void destroy() {
+        if (handle == 0) {
+            return;
+        }
+        Mouse.destroy();
+        Keyboard.destroy();
+        GLFW.glfwDestroyWindow(handle);
+        handle = 0;
+        GLFW.glfwTerminate();
+        GLFWErrorCallback cb = GLFW.glfwSetErrorCallback(null);
+        if (cb != null) {
+            cb.free();
+        }
+    }
+
+    /** Native GLFW window handle (used by the input implementations). */
+    public static long getHandle() {
+        return handle;
+    }
+
+    // ---------------- per frame ----------------
+
+    public static void update() {
+        update(true);
+    }
+
+    public static void update(boolean processMessages) {
+        swapBuffers();
+        if (processMessages) {
+            processMessages();
+        }
+    }
+
+    public static void processMessages() {
+        GLFW.glfwPollEvents();
+        if (Mouse.isCreated()) {
+            Mouse.poll();
+        }
+        if (Keyboard.isCreated()) {
+            Keyboard.poll();
+        }
+    }
+
+    public static void swapBuffers() {
+        if (handle != 0) {
+            GLFW.glfwSwapBuffers(handle);
+        }
+    }
+
+    public static void sync(int fps) {
+        Sync.sync(fps);
+    }
+
+    public static boolean wasResized() {
+        boolean r = resized;
+        resized = false;
+        return r;
+    }
+
+    public static boolean isCloseRequested() {
+        return handle != 0 && GLFW.glfwWindowShouldClose(handle);
+    }
+
+    public static boolean isActive() {
+        return handle != 0 && GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
+    }
+
+    public static boolean isVisible() {
+        return handle != 0 && GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_FALSE;
+    }
+
+    public static boolean isDirty() {
+        return false;
+    }
+
+    // ---------------- window properties ----------------
+
+    public static String getTitle() {
+        return title;
+    }
+
+    public static void setTitle(String newTitle) {
+        title = newTitle == null ? "" : newTitle;
+        if (handle != 0) {
+            GLFW.glfwSetWindowTitle(handle, title);
+        }
+    }
+
+    public static int getWidth() {
+        return handle != 0 ? width : mode.getWidth();
+    }
+
+    public static int getHeight() {
+        return handle != 0 ? height : mode.getHeight();
+    }
+
+    public static int getX() {
+        if (handle == 0) return x;
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer px = s.mallocInt(1), py = s.mallocInt(1);
+            GLFW.glfwGetWindowPos(handle, px, py);
+            return px.get(0);
+        }
+    }
+
+    public static int getY() {
+        if (handle == 0) return y;
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer px = s.mallocInt(1), py = s.mallocInt(1);
+            GLFW.glfwGetWindowPos(handle, px, py);
+            return py.get(0);
+        }
+    }
+
+    public static void setLocation(int newX, int newY) {
+        x = newX;
+        y = newY;
+        if (handle != 0 && !fullscreen) {
+            GLFW.glfwSetWindowPos(handle, newX, newY);
+        }
+    }
+
+    public static boolean isResizable() {
+        return resizable;
+    }
+
+    public static void setResizable(boolean value) {
+        resizable = value;
+        if (handle != 0) {
+            GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_RESIZABLE, value ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+        }
+    }
+
+    public static void setVSyncEnabled(boolean enabled) {
+        vsync = enabled;
+        if (handle != 0) {
+            GLFW.glfwSwapInterval(enabled ? 1 : 0);
+        }
+    }
+
+    public static void setSwapInterval(int interval) {
+        if (handle != 0) {
+            GLFW.glfwSwapInterval(interval);
+        }
+    }
+
+    public static void setInitialBackground(float red, float green, float blue) {
+        // GLFW clears with the first frame; nothing to do.
+    }
+
+    public static float getPixelScaleFactor() {
+        return 1f;
+    }
+
+    public static String getAdapter() {
+        return null;
+    }
+
+    public static String getVersion() {
+        return null;
+    }
+
+    // ---------------- display modes / fullscreen ----------------
+
+    public static DisplayMode getDisplayMode() {
+        return mode;
+    }
+
+    public static void setDisplayMode(DisplayMode newMode) throws LWJGLException {
+        if (newMode == null) {
+            throw new NullPointerException("mode must be non-null");
+        }
+        mode = newMode;
+        if (handle == 0) {
+            return;
+        }
+        if (fullscreen) {
+            applyFullscreen();
+        } else {
+            GLFW.glfwSetWindowSize(handle, newMode.getWidth(), newMode.getHeight());
+        }
+    }
+
+    public static DisplayMode getDesktopDisplayMode() {
+        boolean init = handle != 0 || GLFW.glfwInit();
+        GLFWVidMode vm = init ? GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor()) : null;
+        if (vm == null) {
+            return new DisplayMode(640, 480, 24, 60);
+        }
+        return new DisplayMode(vm.width(), vm.height(), vm.redBits() + vm.greenBits() + vm.blueBits(), vm.refreshRate());
+    }
+
+    public static DisplayMode[] getAvailableDisplayModes() throws LWJGLException {
+        if (handle == 0 && !GLFW.glfwInit()) {
+            throw new LWJGLException("Unable to initialize GLFW");
+        }
+        long monitor = GLFW.glfwGetPrimaryMonitor();
+        GLFWVidMode.Buffer modes = monitor == 0 ? null : GLFW.glfwGetVideoModes(monitor);
+        if (modes == null) {
+            return new DisplayMode[0];
+        }
+        Set<DisplayMode> out = new LinkedHashSet<>();
+        for (int i = 0; i < modes.limit(); i++) {
+            GLFWVidMode m = modes.get(i);
+            out.add(new DisplayMode(m.width(), m.height(), m.redBits() + m.greenBits() + m.blueBits(), m.refreshRate()));
+        }
+        return out.toArray(new DisplayMode[0]);
+    }
+
+    public static boolean isFullscreen() {
+        return fullscreen;
+    }
+
+    public static void setFullscreen(boolean value) throws LWJGLException {
+        if (fullscreen == value) {
+            return;
+        }
+        if (value && handle != 0) {
+            try (MemoryStack s = MemoryStack.stackPush()) {
+                IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
+                GLFW.glfwGetWindowPos(handle, a, b);
+                winX = a.get(0);
+                winY = b.get(0);
+                GLFW.glfwGetWindowSize(handle, a, b);
+                winW = a.get(0);
+                winH = b.get(0);
+            }
+        }
+        fullscreen = value;
+        if (handle == 0) {
+            return;
+        }
+        if (value) {
+            applyFullscreen();
+        } else {
+            GLFW.glfwSetWindowMonitor(handle, 0L, winX, winY, Math.max(winW, mode.getWidth()),
+                    Math.max(winH, mode.getHeight()), GLFW.GLFW_DONT_CARE);
+        }
+        readFramebufferSize();
+        resized = true;
+    }
+
+    public static void setDisplayModeAndFullscreen(DisplayMode newMode) throws LWJGLException {
+        mode = newMode;
+        setFullscreen(true);
+        if (handle != 0) {
+            applyFullscreen();
+        }
+    }
+
+    private static void applyFullscreen() {
+        long monitor = GLFW.glfwGetPrimaryMonitor();
+        GLFWVidMode vm = GLFW.glfwGetVideoMode(monitor);
+        int w = mode.getWidth() > 0 ? mode.getWidth() : vm.width();
+        int h = mode.getHeight() > 0 ? mode.getHeight() : vm.height();
+        int hz = mode.getFrequency() > 0 ? mode.getFrequency() : vm.refreshRate();
+        GLFW.glfwSetWindowMonitor(handle, monitor, 0, 0, w, h, hz);
+        GLFW.glfwSwapInterval(vsync ? 1 : 0);
+    }
+
+    // ---------------- icons ----------------
+
+    public static int setIcon(ByteBuffer[] icons) {
+        if (icons == null || icons.length == 0) {
+            return 0;
+        }
+        // LWJGL 2 accepted icons before creation and heap buffers; keep direct copies.
+        cachedIcons = new ByteBuffer[icons.length];
+        for (int i = 0; i < icons.length; i++) {
+            ByteBuffer src = icons[i].duplicate();
+            src.rewind();
+            ByteBuffer copy = BufferUtils.createByteBuffer(src.remaining());
+            copy.put(src).flip();
+            cachedIcons[i] = copy;
+        }
+        if (handle == 0) {
+            return 0;
+        }
+        applyIcons();
+        return 1;
+    }
+
+    private static void applyIcons() {
+        try (GLFWImage.Buffer images = GLFWImage.malloc(cachedIcons.length)) {
+            for (int i = 0; i < cachedIcons.length; i++) {
+                int dim = (int) Math.sqrt(cachedIcons[i].remaining() / 4.0);
+                images.position(i);
+                images.width(dim).height(dim).pixels(cachedIcons[i]);
+            }
+            images.position(0);
+            GLFW.glfwSetWindowIcon(handle, images);
+        }
+    }
+
+    // ---------------- contexts (Forge splash screen) ----------------
+
+    public static Drawable getDrawable() {
+        return DRAWABLE;
+    }
+
+    public static boolean isCurrent() throws LWJGLException {
+        return DRAWABLE.isCurrent();
+    }
+
+    public static void makeCurrent() throws LWJGLException {
+        DRAWABLE.makeCurrent();
+    }
+
+    public static void releaseContext() throws LWJGLException {
+        DRAWABLE.releaseContext();
+    }
+
+    static GLCapabilities capabilities() {
+        return caps;
+    }
+
+    private static final class MainDrawable implements Drawable {
+        @Override
+        public boolean isCurrent() {
+            return handle != 0 && GLFW.glfwGetCurrentContext() == handle;
+        }
+
+        @Override
+        public void makeCurrent() throws LWJGLException {
+            if (handle == 0) {
+                throw new LWJGLException("No window");
+            }
+            GLFW.glfwMakeContextCurrent(handle);
+            GL.setCapabilities(caps);
+        }
+
+        @Override
+        public void releaseContext() {
+            if (isCurrent()) {
+                GLFW.glfwMakeContextCurrent(0L);
+                GL.setCapabilities(null);
+            }
+        }
+
+        @Override
+        public void destroy() {
+            Display.destroy();
+        }
+
+        @Override
+        public long handle() {
+            return handle;
+        }
+    }
+}

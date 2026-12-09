@@ -1,0 +1,31 @@
+# Launch Forge 1.8.9 client from ./run. Extra JVM args via -JvmArgs, extra classpath (prepended) via -ExtraCp.
+param([string[]]$JvmArgs = @(), [string]$ExtraCp = "", [int]$TimeoutSec = 0, [switch]$Lwjgl2, [string]$Memory = "4G")
+$root = Split-Path -Parent $PSScriptRoot
+$run = Join-Path $root "run"
+$bootJar = Join-Path $root "build\boot.jar"
+$cp = $bootJar
+if ($ExtraCp) { $cp = "$ExtraCp;$cp" }
+$opens = @("java.base/java.lang", "java.base/java.lang.reflect", "java.base/java.lang.invoke", "java.base/java.util",
+  "java.base/java.io", "java.base/java.nio", "java.base/sun.nio.ch", "java.base/java.net", "java.base/jdk.internal.misc",
+  "java.base/jdk.internal.loader", "java.base/java.security", "java.desktop/sun.awt", "java.desktop/java.awt") |
+  ForEach-Object { "--add-opens=$_=ALL-UNNAMED" }
+$cpFile = if ($Lwjgl2) { "classpath-lwjgl2.txt" } else { "classpath.txt" }
+$JvmArgs = @("-javaagent:$bootJar", "-Dm189.classpath=$(Join-Path $run $cpFile)",
+  "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow") + $opens + $JvmArgs
+$game = Join-Path $run "game"
+New-Item -ItemType Directory -Force $game | Out-Null
+# GC per https://exa.y2k.diy/newsitetmp/jvm-args for Java 25: ZGC (generational) + compact object headers,
+# Xms = Xmx to avoid heap resizing. Nothing else: the JVM defaults are already tuned.
+$argsList = @("-Xms$Memory", "-Xmx$Memory", "-XX:+UseZGC", "-XX:+UseCompactObjectHeaders","-Djava.library.path=$(Join-Path $run 'natives')") + $JvmArgs + @(
+  "-cp", $cp, "dev.modern189.boot.Boot",
+  "--username", "Dev", "--version", "1.8.9", "--gameDir", $game,
+  "--assetsDir", (Join-Path $run "assets"), "--assetIndex", "1.8",
+  "--uuid", "00000000000000000000000000000000", "--accessToken", "0",
+  "--userProperties", "{}", "--userType", "legacy",
+  "--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker")
+$log = Join-Path $run "last-launch.log"
+$p = Start-Process java -ArgumentList ($argsList | ForEach-Object { '"' + $_ + '"' }) -WorkingDirectory $game -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+if ($TimeoutSec -gt 0) {
+  if (-not $p.WaitForExit($TimeoutSec * 1000)) { Stop-Process -Id $p.Id -Force; "TIMEOUT (still running after $TimeoutSec s)" }
+} else { $p.WaitForExit() }
+"exit: $($p.ExitCode)"

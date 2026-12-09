@@ -1,0 +1,116 @@
+package dev.modern189.boot;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FilterOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.lang.reflect.InvocationTargetException;
+import java.util.jar.JarEntry;
+import java.util.jar.JarInputStream;
+import java.util.jar.JarOutputStream;
+
+/** Static replacements that patched game/Forge code calls into. Loaded once, by the app class loader. */
+public final class Hooks {
+    private Hooks() {}
+
+    /**
+     * Replacement for Pack200.Unpacker.unpack(InputStream, JarOutputStream).
+     *
+     * The commons-compress unpacker only writes its output when its stream is closed, while callers
+     * written for the JDK unpacker (Forge's ClassPatchManager) read the result without closing it.
+     * We unpack completely into a private jar, then copy the entries into the caller's stream.
+     * It also closes System.out on the way, so it runs with a guarded System.out.
+     */
+    public static void unpackPack200(Object unpacker, InputStream in, JarOutputStream out) throws Throwable {
+        ByteArrayOutputStream tmp = new ByteArrayOutputStream(1 << 20);
+        PrintStream realOut = System.out;
+        System.setOut(new PrintStream(new FilterOutputStream(realOut) {
+            @Override
+            public void close() throws java.io.IOException {
+                flush();
+            }
+        }, true));
+        try (JarOutputStream jos = new JarOutputStream(tmp)) {
+            Class<?> api = Class.forName("org.apache.commons.compress.java.util.jar.Pack200$Unpacker", false,
+                    unpacker.getClass().getClassLoader());
+            // commons-compress unwraps FilterInputStreams by reflection to reach the "real" source,
+            // which skips decompressing wrappers such as Forge's LzmaInputStream. Hand it plain bytes.
+            InputStream plain = new ByteArrayInputStream(in.readAllBytes());
+            api.getMethod("unpack", InputStream.class, JarOutputStream.class).invoke(unpacker, plain, jos);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        } finally {
+            System.setOut(realOut);
+        }
+        try (JarInputStream jis = new JarInputStream(new ByteArrayInputStream(tmp.toByteArray()))) {
+            if (jis.getManifest() != null) {
+                out.putNextEntry(new JarEntry("META-INF/MANIFEST.MF"));
+                jis.getManifest().write(out);
+                out.closeEntry();
+            }
+            for (JarEntry e; (e = jis.getNextJarEntry()) != null; ) {
+                JarEntry copy = new JarEntry(e.getName());
+                copy.setTime(e.getTime());
+                out.putNextEntry(copy);
+                jis.transferTo(out);
+                out.closeEntry();
+            }
+        }
+        out.flush();
+    }
+
+    /**
+     * Replaces the two Method.invoke calls in Forge's ObjectHolderRef.apply():
+     * newFieldAccessor.invoke(reflectionFactory, [field, false]) -> we return the Field itself;
+     * fieldAccessorSet.invoke(accessor, [null, value])            -> we write the static final field.
+     */
+    public static Object objectHolderInvoke(Object method, Object target, Object[] args) {
+        if (target instanceof java.lang.reflect.Field f) {
+            FinalFields.set(f, args[0], args[1]);
+            return null;
+        }
+        if (args != null && args.length == 2 && args[0] instanceof java.lang.reflect.Field f) {
+            return f;
+        }
+        throw new IllegalStateException("modern189: unexpected ObjectHolderRef reflective call");
+    }
+
+    // ---- Forge EnumHelper (used by mods for armor/tool materials, creature types, ...) ----
+
+    /** EnumHelper.makeEnum: run the enum's real constructor (String name, int ordinal, params...). */
+    public static Enum<?> enumMake(Class<?> enumClass, String name, int ordinal, Class<?>[] paramTypes, Object[] values)
+            throws Throwable {
+        int n = paramTypes == null ? 0 : paramTypes.length;
+        Class<?>[] types = new Class<?>[n + 2];
+        Object[] args = new Object[n + 2];
+        types[0] = String.class;
+        types[1] = int.class;
+        args[0] = name;
+        args[1] = ordinal;
+        for (int i = 0; i < n; i++) {
+            types[i + 2] = paramTypes[i];
+            args[i + 2] = values[i];
+        }
+        java.lang.invoke.MethodHandle ctor = FinalFields.trustedLookup()
+                .findConstructor(enumClass, java.lang.invoke.MethodType.methodType(void.class, types));
+        return (Enum<?>) ctor.invokeWithArguments(args);
+    }
+
+    /** EnumHelper.setFailsafeFieldValue: write a (possibly static final) field. */
+    public static void setFailsafeFieldValue(java.lang.reflect.Field field, Object target, Object value) {
+        FinalFields.set(field, target, value);
+    }
+
+    /** EnumHelper.cleanEnumCache: drop Class's cached enum constants so values()/valueOf() see additions. */
+    public static void cleanEnumCache(Class<?> enumClass) {
+        FinalFields.setHidden(Class.class, "enumConstants", enumClass, null);
+        FinalFields.setHidden(Class.class, "enumConstantDirectory", enumClass, null);
+    }
+
+    /** Java 18+ refuses to install a SecurityManager; ignore the request. */
+    public static void setSecurityManager(SecurityManager sm) {
+        System.out.println("[modern189] ignored setSecurityManager(" + (sm == null ? "null" : sm.getClass().getName()) + ")");
+    }
+}
