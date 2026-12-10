@@ -59,6 +59,8 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 | Fast language switch | `fastLanguageSwitch` | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
 | Smooth scrolling | `smoothScrolling` | Lists such as servers, worlds, resource packs and languages glide to where the mouse wheel sends them; dragging the scrollbar stays instant |
+| Potion levels | `potionLevels` | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
+| Hide own potion particles | `hideOwnPotionParticles` | In first person, the swirls of your own effects no longer spawn around the camera; others still see them |
 
 Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at

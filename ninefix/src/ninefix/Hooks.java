@@ -89,16 +89,32 @@ public final class Hooks {
     private static final String[] ROMAN_DIGITS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
     private static final String LEVEL_KEY = "enchantment.level.";
 
+    private static final String POTENCY_KEY = "potion.potency.";
+
+    /** Also covers potion levels: potion.potency.N stops at 3 (IV), so stronger effects showed the raw key. */
     public static String enchantmentLevel(String translated) {
-        if (translated == null || !translated.startsWith(LEVEL_KEY)) {
+        if (translated == null) {
+            return null;
+        }
+        int offset;
+        String number;
+        if (translated.startsWith(LEVEL_KEY)) {
+            offset = 0;
+            number = translated.substring(LEVEL_KEY.length());
+        } else if (translated.startsWith(POTENCY_KEY)) {
+            offset = 1;
+            number = translated.substring(POTENCY_KEY.length());
+        } else {
             return translated;
         }
-        int level;
         try {
-            level = Integer.parseInt(translated.substring(LEVEL_KEY.length()));
+            return roman(Integer.parseInt(number) + offset);
         } catch (NumberFormatException e) {
             return translated;
         }
+    }
+
+    static String roman(int level) {
         if (level <= 0 || level >= 4000) {
             return String.valueOf(level);
         }
@@ -112,6 +128,26 @@ public final class Hooks {
         return roman.toString();
     }
 
+    // The inventory's effect list names levels II to IV only; amplifier 4 and up showed no level at all.
+
+    public static String potionLevel(String name, int amplifier) {
+        return amplifier >= 4 ? name + " " + roman(amplifier + 1) : name;
+    }
+
+    // Own potion particles: in first person the swirls of your own effects spawn around the camera.
+
+    public static void potionParticle(net.minecraft.world.World world, net.minecraft.util.EnumParticleTypes type,
+            double x, double y, double z, double dx, double dy, double dz, int[] args, Object entity) {
+        if (world.field_72995_K && isFirstPersonPlayer(entity)) {
+            return;
+        }
+        world.func_175688_a(type, x, y, z, dx, dy, dz, args);
+    }
+
+    private static boolean isFirstPersonPlayer(Object entity) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.func_71410_x();
+        return mc != null && entity == mc.field_71439_g && mc.field_71474_y.field_74320_O == 0;
+    }
     // Compact chat: a repeated message takes the previous one's line id, so GuiNewChat deletes the old line itself.
     // Every other message gets its own id from a range vanilla and mods leave alone (they use 0 or small ids).
 

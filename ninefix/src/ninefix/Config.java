@@ -29,6 +29,8 @@ final class Config {
     static final boolean PING_NUMBERS = get("pingNumbers");
     static final boolean FAST_LANGUAGE_SWITCH = get("fastLanguageSwitch");
     static final boolean SMOOTH_SCROLLING = get("smoothScrolling");
+    static final boolean POTION_LEVELS = get("potionLevels");
+    static final boolean HIDE_OWN_POTION_PARTICLES = get("hideOwnPotionParticles");
 
     private static boolean get(String key) {
         return Boolean.parseBoolean(PROPS.getProperty(key, "true").trim());
@@ -59,6 +61,8 @@ final class Config {
         defaults.setProperty("pingNumbers", "true");
         defaults.setProperty("fastLanguageSwitch", "true");
         defaults.setProperty("smoothScrolling", "true");
+        defaults.setProperty("potionLevels", "true");
+        defaults.setProperty("hideOwnPotionParticles", "true");
         Properties props = new Properties();
         props.putAll(defaults);
         File file = new File("config", "ninefix.properties");
@@ -90,7 +94,9 @@ final class Config {
                             + " xpOrbClumping - nearby XP orbs merge into one (same total XP), fewer entities at mob farms\n"
                             + " pingNumbers   - the tab list shows ping in milliseconds instead of bars\n"
                             + " fastLanguageSwitch - picking a language reloads only the language files, not every resource\n"
-                            + " smoothScrolling - lists (servers, worlds, resource packs) scroll smoothly with the mouse wheel");
+                            + " smoothScrolling - lists (servers, worlds, resource packs) scroll smoothly with the mouse wheel\n"
+                            + " potionLevels  - potion levels above IV show as V, VI... in tooltips and the inventory\n"
+                            + " hideOwnPotionParticles - in first person, your own potion swirls do not spawn around the camera");
                 } finally {
                     out.close();
                 }

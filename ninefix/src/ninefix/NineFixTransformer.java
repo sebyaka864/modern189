@@ -75,6 +75,24 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
+        if (Config.POTION_LEVELS && "net.minecraft.item.ItemPotion".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_77624_a")) {
+                        return 0;
+                    }
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (isCall(insn, INVOKESTATIC, "net/minecraft/util/StatCollector", "func_74838_a")) {
+                            m.instructions.insert(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "enchantmentLevel",
+                                    "(Ljava/lang/String;)Ljava/lang/String;", false));
+                            sites++;
+                        }
+                    }
+                    return sites > 0 ? 1 : 0;
+                }
+            }, 1);
+        }
         if ("net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
             int expected = (Config.KEEP_SENT_MESSAGES ? 1 : 0) + (Config.CHAT_LINES != 100 ? 2 : 0) + (Config.COMPACT_CHAT ? 1 : 0);
             if (expected == 0) {
@@ -120,10 +138,17 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, expected);
         }
-        if (Config.NO_POTION_SHIFT && "net.minecraft.client.renderer.InventoryEffectRenderer".equals(transformedName)) {
+        if ("net.minecraft.client.renderer.InventoryEffectRenderer".equals(transformedName)) {
+            int expected = (Config.NO_POTION_SHIFT ? 1 : 0) + (Config.POTION_LEVELS ? 1 : 0);
+            if (expected == 0) {
+                return bytes;
+            }
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
-                    if (!m.name.equals("func_175378_g") || !m.desc.equals("()V")) {
+                    if (Config.POTION_LEVELS && m.name.equals("func_147044_g") && m.desc.equals("()V")) {
+                        return potionLevelInInventory(m);
+                    }
+                    if (!Config.NO_POTION_SHIFT || !m.name.equals("func_175378_g") || !m.desc.equals("()V")) {
                         return 0;
                     }
                     String owner = "net/minecraft/client/renderer/InventoryEffectRenderer";
@@ -284,9 +309,30 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (Config.ENTITY_NAN && "net.minecraft.entity.EntityLivingBase".equals(transformedName)) {
+        if ("net.minecraft.entity.EntityLivingBase".equals(transformedName)) {
+            int expected = (Config.ENTITY_NAN ? 2 : 0) + (Config.HIDE_OWN_POTION_PARTICLES ? 1 : 0);
+            if (expected == 0) {
+                return bytes;
+            }
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
+                    if (Config.HIDE_OWN_POTION_PARTICLES && m.name.equals("func_70679_bo") && m.desc.equals("()V")) {
+                        int sites = 0;
+                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                            if (isCall(insn, INVOKEVIRTUAL, "net/minecraft/world/World", "func_175688_a")) {
+                                m.instructions.insertBefore(insn, new VarInsnNode(ALOAD, 0));
+                                MethodInsnNode hook = new MethodInsnNode(INVOKESTATIC, HOOKS, "potionParticle",
+                                        "(Lnet/minecraft/world/World;Lnet/minecraft/util/EnumParticleTypes;DDDDDD[ILjava/lang/Object;)V", false);
+                                m.instructions.set(insn, hook);
+                                insn = hook;
+                                sites++;
+                            }
+                        }
+                        return sites;
+                    }
+                    if (!Config.ENTITY_NAN) {
+                        return 0;
+                    }
                     if (m.name.equals("func_70606_j") && m.desc.equals("(F)V")) {
                         return rejectNaN(m, 1, new Object[] {ENTITY, FLOAT}, new InsnNode(RETURN), null);
                     }
@@ -296,13 +342,40 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                     }
                     return 0;
                 }
-            }, 2);
+            }, expected);
         }
         return bytes;
     }
 
     private static final String ENTITY = "net/minecraft/entity/EntityLivingBase";
     private static final String CHAT = "net/minecraft/util/IChatComponent";
+
+    /** After the effect name is stored, appends the level when the amplifier is past the IV that vanilla handles. */
+    private static int potionLevelInInventory(MethodNode m) {
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (!isCall(insn, INVOKESTATIC, "net/minecraft/client/resources/I18n", "func_135052_a")
+                    || insn.getNext().getOpcode() != ASTORE) {
+                continue;
+            }
+            int name = ((VarInsnNode) insn.getNext()).var;
+            for (AbstractInsnNode next = insn.getNext(); next != null; next = next.getNext()) {
+                if (isCall(next, INVOKEVIRTUAL, "net/minecraft/potion/PotionEffect", "func_76458_c")
+                        && next.getPrevious().getOpcode() == ALOAD) {
+                    int effect = ((VarInsnNode) next.getPrevious()).var;
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, name));
+                    code.add(new VarInsnNode(ALOAD, effect));
+                    code.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/potion/PotionEffect", "func_76458_c", "()I", false));
+                    code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "potionLevel", "(Ljava/lang/String;I)Ljava/lang/String;", false));
+                    code.add(new VarInsnNode(ASTORE, name));
+                    m.instructions.insert(insn.getNext(), code);
+                    return 1;
+                }
+            }
+            return 0;
+        }
+        return 0;
+    }
 
     private static int keepSentMessages(MethodNode m) {
         for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {

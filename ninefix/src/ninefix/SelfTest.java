@@ -158,7 +158,7 @@ final class SelfTest {
         String[] names = {"net.minecraft.entity.item.EntityXPOrb", "net.minecraft.client.gui.GuiPlayerTabOverlay",
                 "net.minecraft.client.renderer.EntityRenderer", "net.minecraft.client.renderer.InventoryEffectRenderer",
                 "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase", "net.minecraft.client.gui.GuiSlot",
-                "net.minecraft.client.gui.GuiLanguage$List"};
+                "net.minecraft.client.gui.GuiLanguage$List", "net.minecraft.item.ItemPotion"};
         StringBuilder failed = new StringBuilder();
         for (String name : names) {
             try {
@@ -234,8 +234,11 @@ final class SelfTest {
     private static void enchantmentLevels() {
         net.minecraft.enchantment.Enchantment sharpness = net.minecraft.enchantment.Enchantment.func_180305_b("sharpness");
         String five = sharpness.func_77316_c(5), fifteen = sharpness.func_77316_c(15);
-        boolean ok = !Config.ENCHANTMENT_LEVELS || five.endsWith(" V") && fifteen.endsWith(" XV");
-        System.out.println("[ninefix] RESULT enchantment-levels " + (ok ? "PASS" : "FAIL") + " \"" + five + "\", \"" + fifteen + "\"");
+        String potency = Hooks.enchantmentLevel("potion.potency.4"), inventory = Hooks.potionLevel("Speed", 5);
+        boolean ok = (!Config.ENCHANTMENT_LEVELS || five.endsWith(" V") && fifteen.endsWith(" XV"))
+                && potency.equals("V") && inventory.equals("Speed VI") && Hooks.potionLevel("Speed", 1).equals("Speed");
+        System.out.println("[ninefix] RESULT enchantment-levels " + (ok ? "PASS" : "FAIL") + " \"" + five + "\", \"" + fifteen
+                + "\", potency.4 -> " + potency + ", amplifier 5 -> " + inventory);
     }
 
     private static void entityNaN() throws ReflectiveOperationException {

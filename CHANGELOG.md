@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.0-alpha
+
+### Install
+
+Download `modern189-0.7.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### NineFix 0.4.0
+
+Six more fixes, all switchable in `config/ninefix.properties`:
+
+- **XP orb clumping** (like Clumps/Fixeroo): nearby orbs merge into one every second with the same total XP, so mob
+  farms leave far fewer entities. Runs on the server side only (singleplayer, or servers with NineFix).
+- **Ping numbers**: the tab list shows ping in milliseconds, colored by quality, instead of bars.
+- **Fast language switch**: choosing a language reloads only the language files (10 ms in the self test) instead of
+  every texture, model and sound.
+- **Smooth scrolling** for the server, world, resource pack and language lists. Dragging the scrollbar stays instant.
+- **Potion levels** above IV show as V, VI... in tooltips and the inventory.
+- **Hide own potion particles** in first person.
+
+### Tests
+
+23 results per launch. New: every class NineFix patches is loaded at startup, so a bad patch fails there instead of
+in a world; a Romanian ↔ English language switch; the scrolling animation; potion level names.
 ## 0.6.0-alpha
 
 ### Install
