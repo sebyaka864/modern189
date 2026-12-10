@@ -86,7 +86,9 @@ Verificat în joc:
 - `testmod/` (12 teste);
 - `mixintest/`, un mod care include Mixin 0.7.11 și aplică un mixin (`./tools/build-mixintest.ps1`, scos cu `-Remove`).
 
-Netestat încă: OptiFine, mixin-uri direct pe clasele Minecraft (au nevoie de refmap).
+OptiFine 1.8.9 HD U M6_pre2 merge (meniu, lume, connected textures, ~1700 FPS în lumea de test).
+
+Netestat încă: mixin-uri direct pe clasele Minecraft (au nevoie de refmap).
 
 ## Etapa 5: performanță și ajustări pentru client
 
@@ -103,5 +105,5 @@ Ajustări (fiecare se poate opri din `config/modern189.properties`):
 
 ## Urmează
 
-- OptiFine și pachete mari de mod-uri
+- pachete mari de mod-uri
 - un mod separat cu ajustări (ca Fugue sau Patcher), fără să strice compatibilitatea

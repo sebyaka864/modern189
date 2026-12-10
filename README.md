@@ -30,7 +30,7 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Guava 17 → 33 | ✅ done | removed APIs bridged for Minecraft, Forge and mods |
 | Netty | ⏸ stays 4.0.23 | see the [FAQs](#faqs) |
 | Mod compatibility layer | ✅ done | reflection unlocked, "remove final" hack, removed JDK APIs, Mixin 0.7 ([details](#mod-compatibility)) |
-| OptiFine | ❓ untested | |
+| OptiFine | ✅ works | 1.8.9 HD U M6_pre2: menu, world, connected textures; ~1700 FPS in the bench world |
 | Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
