@@ -33,7 +33,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public class ModListTweaks {
     private static final String SCREEN = "net.minecraftforge.fml.client.GuiModList";
     private static final int WEBSITE = 0x6d189001, ISSUES = 0x6d189002, FAVORITE = 0x6d189003, LIBRARIES = 0x6d189004;
-    private static final Set<String> CORE = new HashSet<String>(Arrays.asList("mcp", "FML", "Forge", "modern189"));
+    private static final Set<String> CORE = new HashSet<String>(Arrays.asList("mcp", "FML", "Forge"));
+    /** Forge itself, FML and MCP: always loaded and never configured here, so modern189's own entry stands for them. */
+    static final Set<String> LOADER = new HashSet<String>(Arrays.asList("mcp", "FML", "Forge"));
     private static final String STAR = "★";
 
     private final File file = new File(Loader.instance().getConfigDir(), "modern189-modlist.properties");
@@ -168,6 +170,11 @@ public class ModListTweaks {
     }
 
     private void arrange(List<ModContainer> list) {
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (LOADER.contains(list.get(i).getModId())) {
+                list.remove(i);
+            }
+        }
         if (hideLibraries) {
             for (int i = list.size() - 1; i >= 0; i--) {
                 if (isLibrary(list.get(i)) && !favorites.contains(list.get(i).getModId())) {

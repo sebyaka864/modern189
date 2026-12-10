@@ -50,6 +50,12 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            noForgeNames();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT no-forge-names FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
             reconnect();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT reconnect-button FAIL " + t);
@@ -247,6 +253,63 @@ public final class ScreenTweaksTest {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Object now = minecraft.getField("field_71462_r").get(minecraft.getMethod("func_71410_x").invoke(null));
         return id == 0x6d189011 ? (now == null ? "none" : now.getClass().getName()) : label;
+    }
+
+    /**
+     * Forge stays loaded for mods and servers, but the player sees modern189: no MCP, FML or Forge in the Mods list,
+     * no "Forge" on the main menu, a mod count without them, and modern189's logo on the loading screen.
+     */
+    private static void noForgeNames() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Class<?> modList = Class.forName("net.minecraftforge.fml.client.GuiModList");
+        Object screen = modList.getConstructor(guiScreen).newInstance((Object) null);
+        minecraft.getMethod("func_147108_a", guiScreen).invoke(mc, screen);
+        for (java.lang.reflect.Constructor<?> c : Class.forName("net.minecraftforge.client.event.GuiScreenEvent$DrawScreenEvent$Pre").getConstructors()) {
+            if (c.getParameterTypes().length == 4) {
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post((net.minecraftforge.fml.common.eventhandler.Event) c.newInstance(screen, 0, 0, 0f));
+            }
+        }
+        Field modsField = modList.getDeclaredField("mods");
+        modsField.setAccessible(true);
+        StringBuilder shown = new StringBuilder();
+        boolean listOk = true, ours = false;
+        for (Object mod : (List<?>) modsField.get(screen)) {
+            String id = ((net.minecraftforge.fml.common.ModContainer) mod).getModId();
+            shown.append(id).append(' ');
+            listOk &= !id.equals("mcp") && !id.equals("FML") && !id.equals("Forge");
+            ours |= id.equals("modern189");
+        }
+        minecraft.getMethod("func_147108_a", guiScreen).invoke(mc, (Object) null);
+        int core = 0;
+        for (net.minecraftforge.fml.common.ModContainer mod : net.minecraftforge.fml.common.Loader.instance().getModList()) {
+            if (mod.getModId().equals("mcp") || mod.getModId().equals("FML") || mod.getModId().equals("Forge")) {
+                core++;
+            }
+        }
+        int real = net.minecraftforge.fml.common.Loader.instance().getModList().size() - core;
+        List<String> brandings = FMLCommonHandler.instance().getBrandings(true);
+        boolean menuOk = brandings.contains("modern189 " + Class.forName("modern189.fml.Modern189Container").getField("VERSION").get(null))
+                && brandings.get(brandings.size() - 1).startsWith(real + " mod");
+        for (String line : brandings) {
+            menuOk &= !line.contains("Forge");
+        }
+        boolean logoOk = true;
+        String logo = "official Forge jar, its logo kept";
+        if (!Boolean.getBoolean("m189test.officialForge")) {
+            java.io.InputStream in = FMLCommonHandler.class.getResourceAsStream("/assets/fml/textures/gui/forge.gif");
+            javax.imageio.stream.ImageInputStream stream = javax.imageio.ImageIO.createImageInputStream(in);
+            javax.imageio.ImageReader reader = javax.imageio.ImageIO.getImageReaders(stream).next();
+            reader.setInput(stream);
+            int frames = reader.getNumImages(true);
+            logoOk = frames == 1;
+            logo = frames == 1 ? "modern189 logo" : "Forge's animated logo (" + frames + " frames)";
+            in.close();
+        }
+        boolean ok = listOk && ours && menuOk && logoOk;
+        System.out.println("[m189test] RESULT no-forge-names " + (ok ? "PASS" : "FAIL") + " Mods list: " + shown.toString().trim()
+                + "; main menu: " + brandings + "; loading screen: " + logo);
     }
 
     /** The disconnected screen after a server connection: Reconnect under Back to server list, for that server. */

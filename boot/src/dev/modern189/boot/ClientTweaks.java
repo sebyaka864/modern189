@@ -82,9 +82,13 @@ public final class ClientTweaks {
         }
     }
 
-    /** End of FMLCommonHandler.computeBranding: the "Powered by Forge" line names modern189, as Cleanroom does. */
+    /**
+     * End of FMLCommonHandler.computeBranding: the "Powered by Forge" line names modern189, as Cleanroom does, and the
+     * mod count leaves out MCP, FML and Forge, which the Mods list no longer shows either.
+     */
     public static void rebrand(Object handler) {
         try {
+            int[] loader = loaderCount(handler, "getModList"), active = loaderCount(handler, "getActiveModList");
             for (String name : new String[] {"brandings", "brandingsNoMC"}) {
                 Field f = handler.getClass().getDeclaredField(name);
                 f.setAccessible(true);
@@ -95,12 +99,39 @@ public final class ClientTweaks {
                 java.util.List<String> out = new java.util.ArrayList<>(old.size());
                 for (Object line : old) {
                     String s = String.valueOf(line);
-                    out.add(s.startsWith("Powered by Forge") ? "modern189 " + VERSION : s);
+                    java.util.regex.Matcher count = java.util.regex.Pattern.compile("(\\d+) mods? loaded, (\\d+) mods? active").matcher(s);
+                    if (s.startsWith("Powered by Forge")) {
+                        s = "modern189 " + VERSION;
+                    } else if (count.matches() && loader[0] >= 0 && active[0] >= 0) {
+                        int all = loader[1] - loader[0], on = active[1] - active[0];
+                        s = all + " mod" + (all != 1 ? "s" : "") + " loaded, " + on + " mod" + (on != 1 ? "s" : "") + " active";
+                    }
+                    out.add(s);
                 }
                 f.set(handler, java.util.Collections.unmodifiableList(out));
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             System.err.println("[modern189] branding unchanged: " + e);
+        }
+    }
+
+    /** {loader entries (mcp, FML, Forge), all entries} in one of Loader's mod lists; {-1, -1} if unreadable. */
+    private static int[] loaderCount(Object handler, String list) {
+        try {
+            Class<?> loader = Class.forName("net.minecraftforge.fml.common.Loader", false, handler.getClass().getClassLoader());
+            java.util.List<?> mods = (java.util.List<?>) loader.getMethod(list).invoke(loader.getMethod("instance").invoke(null));
+            java.lang.reflect.Method modId = Class.forName("net.minecraftforge.fml.common.ModContainer", false,
+                    handler.getClass().getClassLoader()).getMethod("getModId");
+            int core = 0;
+            for (Object mod : mods) {
+                String id = (String) modId.invoke(mod);
+                if (id.equals("mcp") || id.equals("FML") || id.equals("Forge")) {
+                    core++;
+                }
+            }
+            return new int[] {core, mods.size()};
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return new int[] {-1, -1};
         }
     }
 

@@ -32,6 +32,9 @@ foreach ($patch in Get-ChildItem (Join-Path $root "forge\patches") -Filter *.pat
     if ($LASTEXITCODE -ne 0) { throw "patch $($patch.Name) does not apply" }
 }
 
+# Files that replace Forge's own (the loading screen's corner logo, tools/SplashLogo.java).
+Copy-Item -Recurse -Force (Join-Path $root "forge\resources\*") (Join-Path $src "src\main\resources")
+
 # Translations: in the official jar (from Crowdin), not in git. en_US stays the one from git.
 $official = Get-ChildItem (Join-Path $root "run\libraries") -Recurse -Filter "forge-1.8.9-11.15.1.2318-1.8.9-universal.jar" | Select-Object -First 1
 if (-not $official) { throw "official Forge jar missing under run/libraries: run tools/setup.py first" }

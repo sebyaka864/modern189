@@ -7,7 +7,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 
 | What | How |
 |---|---|
-| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 44 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
+| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 45 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
 | Prism Launcher 12 | Import, first start, in-game update from 0.8.2 to 0.8.3 |
 | AMD Radeon (OpenGL 4.6) | Real GPU, every release |
 | OptiFine 1.8.9 HD U M6_pre2 | Menu, video settings, a world |
@@ -55,6 +55,10 @@ off in **Options → modern189 Settings** unless marked "always".
 
 ## Known quirks
 
+- Forge is still there underneath: mods and servers need it. Only what the player sees says modern189; logs and
+  crash reports keep Forge's and FML's names for mod authors. With the official Forge jar (`-OfficialForge`), the loading
+  screen and Forge's error screens keep Forge's look.
+- The main menu counts mods without OptiFine, which has its own line there, as Forge always did.
 - The LWJGL version in the log reads `3.4.3-snapshot`. It is the official 3.4.3 from Maven Central; LWJGL labels
   its own builds that way.
 - Prism lists the Twitch libraries under the instance's libraries. They come with Prism's Minecraft component; the

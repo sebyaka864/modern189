@@ -14,11 +14,20 @@ Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob
 - **Reconnect** on the screen shown after losing a server connection: joins the same server again.
 - **Mute in background** (modern189 Settings, off by default): no sound while another window has the focus.
 - **F3** shows the modern189 and LWJGL versions.
+
+### modern189, not Forge
+
+- The Mods list no longer shows Forge, FML and MCP. They stay loaded, since mods and servers need them.
+- modern189's own entry stays visible with **Hide Libs** on.
+- The main menu says modern189 and its mod count leaves out MCP, FML and Forge, with both Forge jars.
+- The loading screen shows the modern189 logo instead of Forge's anvil.
+- Forge's error screens (missing mods, wrong Minecraft) and the server list tooltips name modern189.
+- Logs and crash reports keep Forge's name, so mod authors can still read them.
 - `tools/release.ps1 -NoLaunch` publishes without starting the game, for code that already passed the tests.
 
 ### Tests
 
-- Reconnect button, muting in the background, the F3 line (44 checks in total).
+- Reconnect button, muting in the background, the F3 line, no Forge names on screen (45 checks in total).
 
 
 ## 0.9.0-alpha

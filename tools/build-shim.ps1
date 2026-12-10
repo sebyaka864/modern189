@@ -29,7 +29,7 @@ foreach ($s in $shims) {
   New-Item -ItemType Directory -Force $out | Out-Null
   $srcs = Get-ChildItem -Recurse (Join-Path $root "$($s.name)\src") -Filter *.java | ForEach-Object FullName
   $argfile = Join-Path $root "build\$($s.name)-javac.args"
-  (@("--release", "8", "-nowarn", "-Xlint:none", "-encoding", "UTF-8", "-cp", $s.cp, "-d", $out) + $srcs) |
+  (@("--release", "8", "-nowarn", "-Xlint:none", "-XDsuppressNotes", "-encoding", "UTF-8", "-cp", $s.cp, "-d", $out) + $srcs) |
     ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' } | Set-Content -Encoding ascii $argfile
   javac "@$argfile" 2>&1 | Where-Object { $_ -notmatch "^(warning|Note|\d+ warning)" }
   if ($LASTEXITCODE -ne 0) { throw "javac failed for $($s.name)" }

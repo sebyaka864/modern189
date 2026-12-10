@@ -141,6 +141,10 @@ sets. It changes no bytecode and only uses Forge events:
 - **Mute in background** (`muteInBackground`, off by default): no sound while another window has the focus; the Master
   slider's volume comes back with the focus.
 - **F3** shows the modern189 and LWJGL versions under the Java and GPU lines.
+- **modern189, not Forge, on screen:** the Mods list no longer shows Forge, FML and MCP (they stay loaded: mods and
+  servers need them), the main menu says `modern189 <version>` and counts only real mods, the loading screen shows the
+  modern189 logo instead of Forge's anvil, and Forge's error screens and server list tooltips name modern189. Logs and
+  crash reports keep Forge's name, so mod authors can read them.
 
 The Mods screen gets Cleanroom-style extras: **Website** and **Report Bug** (GitHub issues) for the selected mod,
 **Favorite** (favorites are starred and kept on top) and **Hide Libs** (hides Forge, FML, MCP and library mods; favorites
@@ -187,7 +191,7 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 44 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 45 in total, and the release script
 needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
@@ -196,6 +200,7 @@ needs all of them in both launch modes with the modern189 Forge, and once more w
 - 3D Anaglyph is gone from vanilla's and OptiFine's video screens; the cursor is centered after the mouse is released.
 - Raw mouse motion is on while the mouse is captured; F11 gives a borderless window over the monitor and back.
 - A crash report names the modern189 version and which Forge jar runs.
+- No MCP, FML or Forge in the Mods list or on the main menu, and modern189's loading logo.
 - Reconnect on the disconnected screen, muting in the background (master volume 0, then the slider's) and the F3 line.
 - No Twitch stream key in Controls and no Twitch SDK loaded; minimized, the frame cap drops to 10; the crash report's
   OpenGL lines work with and without a context.
@@ -220,7 +225,7 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 44/44 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 45/45 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.

@@ -11,6 +11,10 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0004-config-element-set-value` | `DummyConfigElement.set()` wrote the default value, so config screens built on it saved nothing. |
 | `0005-unsigned-build-is-not-an-error` | A Forge built from source has no signature; FML logged that as an error at every start. |
 | `0006-log4j-config-without-package-scan` | The client log configuration found Mojang's appender by package scanning, which Log4j 2.24 warns about; log4jshim now carries its plugin index. |
+| `0007-modern189-names-in-screens` | Forge's error screens and server list tooltips say modern189 instead of Forge Mod Loader / FML. |
+
+`forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
+drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.
 
 Translations come from the official jar (Forge took them from Crowdin at build time, they are not in git), with
 `\:` and `\=` unescaped, since Minecraft's lang loader does not unescape.
