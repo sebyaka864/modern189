@@ -34,6 +34,9 @@ public final class Agent implements ClassFileTransformer {
         // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
         PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
         PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
+        // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
+        PATCHES.put("net/minecraftforge/fml/client/GuiModList", b -> afterCall(b,
+                "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang"));
         // Log4Shell defence in depth: should an old Log4j ever be on the classpath, JNDI lookups resolve to nothing.
         PATCHES.put("org/apache/logging/log4j/core/lookup/JndiLookup", b -> returnNull(b, "lookup"));
         // Java 18+ throws on setSecurityManager. FML only uses it to trap System.exit from mods.
@@ -108,6 +111,19 @@ public final class Agent implements ClassFileTransformer {
                     }
                     cb.with(e);
                 }));
+    }
+
+    /** Passes the String result of every call to owner.name through ClientTweaks.hook(String). */
+    static byte[] afterCall(byte[] bytes, String owner, String name, String hook) {
+        ClassFile cf = ClassFile.of();
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
+            cb.with(e);
+            if (e instanceof java.lang.classfile.instruction.InvokeInstruction inv
+                    && inv.owner().asInternalName().equals(owner) && inv.name().equalsString(name)
+                    && inv.typeSymbol().returnType().descriptorString().equals("Ljava/lang/String;")) {
+                cb.invokestatic(CLIENT_TWEAKS, hook, MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)Ljava/lang/String;"));
+            }
+        }));
     }
 
     static byte[] patchMinecraft(byte[] bytes) {

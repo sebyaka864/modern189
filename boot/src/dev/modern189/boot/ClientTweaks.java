@@ -86,6 +86,10 @@ public final class ClientTweaks {
         }
     }
 
+    public static String unescapeLang(String s) {
+        return s.indexOf('\\') < 0 ? s : s.replace("\\:", ":").replace("\\=", "=");
+    }
+
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
     private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
 
