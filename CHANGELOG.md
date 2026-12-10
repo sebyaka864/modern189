@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.2-alpha
+
+### Install
+
+Download `modern189-0.7.2-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixes (NineFix 0.4.1)
+
+- **OptiFine's texts disappeared after changing the language**: OptiFine adds its strings (Quality..., Shaders...)
+  only during a full resource reload, which the fast language switch skips. NineFix now asks OptiFine to reload its
+  strings, and puts back any other mod string the language reload dropped.
+- The language self test now checks an OptiFine string in Romanian and English and a string added by a mod.
 ## 0.7.1-alpha
 
 ### Install

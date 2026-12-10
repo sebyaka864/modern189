@@ -209,17 +209,29 @@ final class SelfTest {
                 romanian = language;
             }
         }
+        Hooks.localeStrings().put("ninefix.test.injected", "kept");
+        boolean optifine = Hooks.localeStrings().containsKey("of.options.quality");
+        Object settings = minecraftClass.getField("field_71474_y").get(mc);
+        java.lang.reflect.Field languageSetting = settings.getClass().getField("field_74363_ab");
+        String original = (String) languageSetting.get(settings);
         select.invoke(manager, romanian);
+        languageSetting.set(settings, "ro_RO");
         long start = System.nanoTime();
         Hooks.reloadLanguage(mc);
         long ms = (System.nanoTime() - start) / 1000000;
         String translated = (String) format.invoke(null, "gui.done", new Object[0]);
+        String optifineRo = (String) format.invoke(null, "of.options.quality", new Object[0]);
         select.invoke(manager, english);
+        languageSetting.set(settings, original);
         Hooks.reloadLanguage(mc);
         String back = (String) format.invoke(null, "gui.done", new Object[0]);
-        boolean ok = !translated.equals(back) && back.equals("Done");
+        String optifineEn = (String) format.invoke(null, "of.options.quality", new Object[0]);
+        String injected = Hooks.localeStrings().remove("ninefix.test.injected");
+        boolean ok = !translated.equals(back) && back.equals("Done") && "kept".equals(injected)
+                && (!optifine || optifineRo.equals("Calitate...") && optifineEn.equals("Quality..."));
         System.out.println("[ninefix] RESULT language " + (ok ? "PASS" : "FAIL") + " ro_RO \"" + translated + "\", en_US \""
-                + back + "\", reload " + ms + " ms");
+                + back + "\", OptiFine " + (optifine ? "\"" + optifineRo + "\" / \"" + optifineEn + "\"" : "absent")
+                + ", mod string " + injected + ", reload " + ms + " ms");
     }
 
     private static void locale() {

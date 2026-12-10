@@ -249,13 +249,28 @@ public final class Hooks {
     // Fast language switching: picking a language reloaded every resource (textures, models, sounds), which takes
     // seconds with mods. Only the language files change, so only the language manager reloads.
 
+    // Mods can also add strings from their own full-reload listeners (OptiFine does, for every "of.*" key): OptiFine
+    // is asked to reload its strings, and any other key that the language reload dropped is put back.
+
     public static void reloadLanguage(Object minecraft) {
         try {
             Class<?> mc = minecraft.getClass();
             Object languages = mc.getMethod("func_135016_M").invoke(minecraft);
             Object resources = mc.getMethod("func_110442_L").invoke(minecraft);
+            java.util.Map<String, String> strings = localeStrings();
+            java.util.Map<String, String> before = new java.util.HashMap<String, String>(strings);
             languages.getClass().getMethod("func_110549_a", Class.forName("net.minecraft.client.resources.IResourceManager"))
                     .invoke(languages, resources);
+            try {
+                Class.forName("net.optifine.Lang", false, Hooks.class.getClassLoader()).getMethod("resourcesReloaded").invoke(null);
+            } catch (ClassNotFoundException e) {
+                // no OptiFine
+            }
+            for (java.util.Map.Entry<String, String> entry : before.entrySet()) {
+                if (!strings.containsKey(entry.getKey())) {
+                    strings.put(entry.getKey(), entry.getValue());
+                }
+            }
         } catch (ReflectiveOperationException e) {
             NineFix.LOG.warn("fast language reload failed, reloading all resources", e);
             try {
@@ -264,6 +279,16 @@ public final class Hooks {
                 throw new RuntimeException(e2);
             }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    static java.util.Map<String, String> localeStrings() throws ReflectiveOperationException {
+        java.lang.reflect.Field locale = Class.forName("net.minecraft.client.resources.I18n").getDeclaredField("field_135054_a");
+        locale.setAccessible(true);
+        Object current = locale.get(null);
+        java.lang.reflect.Field strings = current.getClass().getDeclaredField("field_135032_a");
+        strings.setAccessible(true);
+        return (java.util.Map<String, String>) strings.get(current);
     }
 
     // Smooth scrolling for GuiSlot lists (servers, worlds, resource packs, languages...): the mouse wheel sets a
