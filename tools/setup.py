@@ -184,7 +184,7 @@ def main():
     classpath.append(client_jar)
     # default: shim first so its org.lwjgl.* LWJGL 2 classes win, then LWJGL 3
     shim = os.path.join(ROOT, "build", "lwjgl2shim.jar")
-    shims = [os.path.join(ROOT, "build", n) for n in ("log4jshim.jar", "guavashim.jar")]
+    shims = [os.path.join(ROOT, "build", n) for n in ("log4jshim.jar", "guavashim.jar", "fmlplugin.jar")]
     with open(os.path.join(RUN, "classpath.txt"), "w") as f:
         f.write(os.pathsep.join([shim] + shims + lwjgl3 + classpath))
     with open(os.path.join(RUN, "classpath-lwjgl2.txt"), "w") as f:

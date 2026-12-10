@@ -33,6 +33,7 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
 | Prism Launcher / MultiMC instance | 🧪 new | `tools/build_prism.py`, see [Running](#running) |
 | Scala 2.11.1 → 2.11.12 | ✅ done | 2.11.1 throws on Java 9+ version checks; 2.11.12 is binary compatible |
+| Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms button removed ([details](#client-tweaks)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
 ## Runtime
@@ -76,6 +77,11 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks |
 | Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
 | Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
+
+`fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
+sets. It changes no bytecode and only uses Forge events:
+- modern189 is listed in the Mods screen, with logo, version and links, and named in the main menu corner and window title;
+- the Realms button is gone (Realms for 1.8.9 is shut down), and the Mods button takes its row. Realms code never runs.
 
 ## Performance
 

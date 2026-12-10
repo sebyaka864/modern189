@@ -30,6 +30,9 @@ public final class Boot {
 
     public static void main(String[] args) throws Throwable {
         dropLegacyLogConfig();
+        String coreMods = System.getProperty("fml.coreMods.load", "");
+        System.setProperty("fml.coreMods.load",
+                coreMods.isEmpty() ? "modern189.fml.Modern189Plugin" : coreMods + ",modern189.fml.Modern189Plugin");
         String cpFile = System.getProperty("m189.classpath");
         List<URL> urls = new ArrayList<>();
         if (cpFile != null) {

@@ -2,6 +2,7 @@
 #   lwjgl2shim/ -> build/lwjgl2shim.jar  (LWJGL 2 API on LWJGL 3)
 #   log4jshim/  -> build/log4jshim.jar   (Log4j 2.0-beta9 API on modern Log4j 2)
 #   guavashim/  -> build/guavashim.jar   (Guava 17 API removed from modern Guava)
+#   fmlplugin/  -> build/fmlplugin.jar   (modern189 entry in the mod list, main menu tweaks)
 # Java 8 bytecode: FML scans classpath jars with ASM 5, which cannot read newer class files.
 $root = Split-Path -Parent $PSScriptRoot
 $L = Join-Path $root "run\libraries"
@@ -9,7 +10,10 @@ $shims = @(
   @{ name = "lwjgl2shim"; cp = (Get-Content (Join-Path $root "run\lwjgl3-compile.txt") -Raw).Trim() },
   @{ name = "log4jshim"; cp = (@("$L\org\apache\logging\log4j\log4j-api\2.24.3\log4j-api-2.24.3.jar",
                                 "$L\org\apache\logging\log4j\log4j-core\2.24.3\log4j-core-2.24.3.jar") -join ";") },
-  @{ name = "guavashim"; cp = "$L\com\google\guava\guava\33.4.0-jre\guava-33.4.0-jre.jar" }
+  @{ name = "guavashim"; cp = "$L\com\google\guava\guava\33.4.0-jre\guava-33.4.0-jre.jar" },
+  @{ name = "fmlplugin"; cp = (@("$L\net\minecraftforge\forge\1.8.9-11.15.1.2318-1.8.9\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar",
+                                (Join-Path $root "run\versions\1.8.9\1.8.9.jar"), "$L\com\google\guava\guava\17.0\guava-17.0.jar",
+                                (Join-Path $root "build\lwjgl2shim.jar")) -join ";") }
 )
 foreach ($s in $shims) {
   $out = Join-Path $root "build\$($s.name)"
@@ -21,6 +25,8 @@ foreach ($s in $shims) {
     ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' } | Set-Content -Encoding ascii $argfile
   javac "@$argfile" 2>&1 | Where-Object { $_ -notmatch "^(warning|Note|\d+ warning)" }
   if ($LASTEXITCODE -ne 0) { throw "javac failed for $($s.name)" }
+  $res = Join-Path $root "$($s.name)\resources"
+  if (Test-Path $res) { Copy-Item -Recurse -Force "$res\*" $out }
   jar --create --file (Join-Path $root "build\$($s.name).jar") -C $out .
   "built build/$($s.name).jar"
 }

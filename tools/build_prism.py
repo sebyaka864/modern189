@@ -40,7 +40,8 @@ LIBRARIES = [
     "org.scala-lang:scala-compiler:2.11.12",
 ]
 
-LOCAL_JARS = {"boot": "boot.jar", "lwjgl2shim": "lwjgl2shim.jar", "log4jshim": "log4jshim.jar", "guavashim": "guavashim.jar"}
+LOCAL_JARS = {"boot": "boot.jar", "lwjgl2shim": "lwjgl2shim.jar", "log4jshim": "log4jshim.jar", "guavashim": "guavashim.jar",
+              "fmlplugin": "fmlplugin.jar"}
 
 INSTANCE_CFG = """InstanceType=OneSix
 name=modern189
@@ -81,7 +82,7 @@ def modern189_patch():
             "compatibleJavaMajors": [25], "compatibleJavaName": "java-runtime-epsilon",
             "mainClass": "dev.modern189.boot.Boot", "+traits": ["FirstThreadOnMacOS"],
             "+agents": [local("boot")], "+jvmArgs": JVM_ARGS,
-            "libraries": [local("log4jshim"), local("guavashim")] + [maven(n) for n in LIBRARIES]}
+            "libraries": [local("log4jshim"), local("guavashim"), local("fmlplugin")] + [maven(n) for n in LIBRARIES]}
 
 
 def mmc_pack():

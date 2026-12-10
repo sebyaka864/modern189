@@ -119,7 +119,8 @@ public final class Hooks {
             return !p.contains("/net/minecraftforge/forge/");
         }
         String n = f.getName();
-        return n.startsWith("boot") || n.startsWith("lwjgl2shim") || n.startsWith("log4jshim") || n.startsWith("guavashim");
+        return n.startsWith("boot") || n.startsWith("lwjgl2shim") || n.startsWith("log4jshim") || n.startsWith("guavashim")
+                || n.startsWith("fmlplugin");
     }
 
     /** Java 18+ refuses to install a SecurityManager; ignore the request. */
