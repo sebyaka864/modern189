@@ -40,7 +40,11 @@ Click **Launch**. The main menu shows `modern189 <version>` in the bottom-left c
 
 ## Updating
 
-Import the new zip as a new instance and move your `minecraft/saves`, `minecraft/mods`, `minecraft/config` and
+From an instance made with 0.8.1 or later: when a new version is out, the main menu shows **Update to ...** next to
+Mods. Click it, wait for **Restart to update**, quit and start the instance again. Worlds, options, your mods and the
+instance's Java and memory settings stay. If Prism still starts the old version, close and reopen Prism once.
+
+Older instances: import the new zip as a new instance and move your `minecraft/saves`, `minecraft/mods`, `minecraft/config` and
 `options.txt` over, or copy the new `libraries/` folder and `patches/` folder over the old instance's.
 
 ## Do not

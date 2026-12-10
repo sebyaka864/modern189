@@ -652,13 +652,12 @@ public class Mouse {
                     grab_x = x;
                     grab_y = y;
                 }
-                else if (!grab && grabbed) {
-                    // move mouse back to location it was grabbed before ungrabbing
-//                    if ((Cursor.getCapabilities() & Cursor.CURSOR_ONE_BIT_TRANSPARENCY) != 0)
-                        implementation.setCursorPosition(grab_x, grab_y);
-                }
-
                 implementation.grabMouse(grab);
+                if (!grab && grabbed) {
+                    // After the mode switch: leaving GLFW_CURSOR_DISABLED puts the cursor back where it was when the
+                    // grab started, which would undo Minecraft's "center the cursor when a screen opens".
+                    implementation.setCursorPosition(grab_x, grab_y);
+                }
                 // Get latest values from native side
                 poll();
                 event_x = x;

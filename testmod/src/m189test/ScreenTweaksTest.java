@@ -1,0 +1,126 @@
+package m189test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/**
+ * 3D Anaglyph is gone from the video settings (vanilla's screen and OptiFine's Other screen when present), and
+ * letting go of the mouse, as Esc or the inventory do, puts the cursor in the middle of the window.
+ */
+public final class ScreenTweaksTest {
+    private int ticks;
+
+    static void register() {
+        FMLCommonHandler.instance().bus().register(new ScreenTweaksTest());
+    }
+
+    @SubscribeEvent
+    public void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || ++ticks < 3) {
+            return;
+        }
+        FMLCommonHandler.instance().bus().unregister(this);
+        try {
+            anaglyph();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT anaglyph-removed FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
+            cursor();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT cursor-centered FAIL " + t);
+            t.printStackTrace();
+        }
+    }
+
+    private static void anaglyph() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
+        Class<?> settingsClass = Class.forName("net.minecraft.client.settings.GameSettings");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Object settings = minecraft.getField("field_71474_y").get(mc);
+        Method display = minecraft.getMethod("func_147108_a", guiScreen);
+        List<String> screens = new ArrayList<String>();
+        List<String> found = new ArrayList<String>();
+        String[] names = {"net.minecraft.client.gui.GuiVideoSettings", "net.optifine.gui.GuiOtherSettingsOF"};
+        for (String name : names) {
+            Class<?> screenClass;
+            try {
+                screenClass = Class.forName(name);
+            } catch (ClassNotFoundException e) {
+                continue;
+            }
+            Object screen = screenClass.getConstructor(guiScreen, settingsClass).newInstance(null, settings);
+            display.invoke(mc, screen);
+            screens.add(screenClass.getSimpleName());
+            if (mentionsAnaglyph(screen)) {
+                found.add(screenClass.getSimpleName());
+            }
+        }
+        display.invoke(mc, (Object) null);
+        Field field = settingsClass.getDeclaredField("field_74337_g");
+        field.setAccessible(true);
+        boolean off = !field.getBoolean(settings);
+        boolean ok = !screens.isEmpty() && found.isEmpty() && off;
+        System.out.println("[m189test] RESULT anaglyph-removed " + (ok ? "PASS" : "FAIL") + " checked " + screens
+                + ", still there in " + found + ", setting off: " + off);
+    }
+
+    /** Looks at the button list and, for vanilla's screen, the two-column option rows. */
+    private static boolean mentionsAnaglyph(Object screen) throws Exception {
+        Class<?> optionButton = Class.forName("net.minecraft.client.gui.GuiOptionButton");
+        Method option = optionButton.getMethod("func_146136_c");
+        List<Object> buttons = new ArrayList<Object>();
+        Field list = Class.forName("net.minecraft.client.gui.GuiScreen").getDeclaredField("field_146292_n");
+        list.setAccessible(true);
+        buttons.addAll((List<?>) list.get(screen));
+        try {
+            Field rowList = screen.getClass().getDeclaredField("field_146501_h");
+            rowList.setAccessible(true);
+            Object rows = rowList.get(screen);
+            Field rowsField = rows.getClass().getDeclaredField("field_148184_k");
+            rowsField.setAccessible(true);
+            Class<?> rowClass = Class.forName("net.minecraft.client.gui.GuiOptionsRowList$Row");
+            for (Object row : (List<?>) rowsField.get(rows)) {
+                for (String side : new String[] {"field_148323_b", "field_148324_c"}) {
+                    Field f = rowClass.getDeclaredField(side);
+                    f.setAccessible(true);
+                    buttons.add(f.get(row));
+                }
+            }
+        } catch (NoSuchFieldException ignored) {
+        }
+        for (Object b : buttons) {
+            if (b != null && optionButton.isInstance(b) && String.valueOf(option.invoke(b)).equals("ANAGLYPH")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void cursor() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Object helper = minecraft.getField("field_71417_B").get(mc);
+        int width = minecraft.getField("field_71443_c").getInt(mc), height = minecraft.getField("field_71440_d").getInt(mc);
+        long window = (Long) Class.forName("org.lwjgl.opengl.Display").getMethod("getHandle").invoke(null);
+        Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
+        glfw.getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, window, 5.0, 5.0);
+        helper.getClass().getMethod("func_74372_a").invoke(helper);
+        helper.getClass().getMethod("func_74373_b").invoke(helper);
+        double[] x = new double[1], y = new double[1];
+        glfw.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, window, x, y);
+        int[] w = new int[1], h = new int[1];
+        glfw.getMethod("glfwGetWindowSize", long.class, int[].class, int[].class).invoke(null, window, w, h);
+        boolean ok = Math.abs(x[0] - w[0] / 2.0) <= 2 && Math.abs(y[0] - h[0] / 2.0) <= 2;
+        System.out.println("[m189test] RESULT cursor-centered " + (ok ? "PASS" : "FAIL") + " cursor at " + (int) x[0] + ","
+                + (int) y[0] + " after grab and release, window " + w[0] + "x" + h[0] + " (display " + width + "x" + height + ")");
+    }
+}

@@ -92,6 +92,7 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
             tweaks.setWindowTitle();
             tweaks.disableRealmsNotifications();
+            tweaks.disableAnaglyph();
         }
     }
 }

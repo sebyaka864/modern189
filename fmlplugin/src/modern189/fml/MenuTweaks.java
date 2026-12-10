@@ -53,6 +53,8 @@ public class MenuTweaks {
                 if (removeButton(event.buttonList, REALMS_BUTTON)) {
                     widenModsButton(event.gui, event.buttonList);
                 }
+            } else if (screen.contains("Settings")) {
+                removeAnaglyph(event.gui, event.buttonList);
             } else if (screen.equals("net.minecraft.client.gui.GuiOptions")) {
                 Object option = realmsNotificationsOption();
                 int id = (Integer) option.getClass().getMethod("func_74381_c").invoke(option);
@@ -63,6 +65,82 @@ public class MenuTweaks {
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("modern189: " + screen, e);
+        }
+    }
+
+    /** 3D Anaglyph (red/cyan glasses) is forced off at start, so its switch leaves the video settings. */
+    void disableAnaglyph() {
+        try {
+            Object settings = gameSettings();
+            field(settings.getClass(), "field_74337_g").setBoolean(settings, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("modern189: anaglyph", e);
+        }
+    }
+
+    /**
+     * Vanilla's video settings keep their buttons in a two-column row list; OptiFine's screens keep them in the
+     * button list. Either way the switch goes and every later option moves up one place, so no gap is left.
+     */
+    @SuppressWarnings("unchecked")
+    private void removeAnaglyph(Object gui, List<?> buttons) throws ReflectiveOperationException {
+        initFields();
+        Object anaglyph = Enum.valueOf((Class) Class.forName("net.minecraft.client.settings.GameSettings$Options"), "ANAGLYPH");
+        Class<?> optionButton = Class.forName("net.minecraft.client.gui.GuiOptionButton");
+        Class<?> optionSlider = Class.forName("net.minecraft.client.gui.GuiOptionSlider");
+        Method option = optionButton.getMethod("func_146136_c");
+        for (int i = 0; i < buttons.size(); i++) {
+            Object b = buttons.get(i);
+            if (optionButton.isInstance(b) && option.invoke(b) == anaglyph) {
+                int x = buttonX.getInt(b), y = buttonY.getInt(b);
+                for (int j = i + 1; j < buttons.size(); j++) {
+                    Object next = buttons.get(j);
+                    if (!optionButton.isInstance(next) && !optionSlider.isInstance(next)) {
+                        break;
+                    }
+                    int nx = buttonX.getInt(next), ny = buttonY.getInt(next);
+                    buttonX.setInt(next, x);
+                    buttonY.setInt(next, y);
+                    x = nx;
+                    y = ny;
+                }
+                buttons.remove(i);
+                return;
+            }
+        }
+        Field rowList;
+        try {
+            rowList = field(gui.getClass(), "field_146501_h");
+        } catch (NoSuchFieldException e) {
+            return;
+        }
+        Object list = rowList.get(gui);
+        Class<?> rowClass = Class.forName("net.minecraft.client.gui.GuiOptionsRowList$Row");
+        Field rows = field(list.getClass(), "field_148184_k"), left = field(rowClass, "field_148323_b"),
+                right = field(rowClass, "field_148324_c");
+        List<Object> rowObjects = (List<Object>) rows.get(list);
+        List<Object> inOrder = new java.util.ArrayList<Object>();
+        boolean found = false;
+        for (Object row : rowObjects) {
+            for (Field side : new Field[] {left, right}) {
+                Object b = side.get(row);
+                if (b != null && optionButton.isInstance(b) && option.invoke(b) == anaglyph) {
+                    found = true;
+                } else if (b != null) {
+                    inOrder.add(b);
+                }
+            }
+        }
+        if (!found) {
+            return;
+        }
+        int needed = (inOrder.size() + 1) / 2;
+        for (int r = 0; r < rowObjects.size(); r++) {
+            left.set(rowObjects.get(r), 2 * r < inOrder.size() ? inOrder.get(2 * r) : null);
+            right.set(rowObjects.get(r), 2 * r + 1 < inOrder.size() ? inOrder.get(2 * r + 1) : null);
+        }
+        while (rowObjects.size() > needed) {
+            rowObjects.remove(rowObjects.size() - 1);
         }
     }
 

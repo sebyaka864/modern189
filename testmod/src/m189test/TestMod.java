@@ -28,6 +28,7 @@ public class TestMod {
         NetworkTest.run();
         ScreenshotTest.register();
         ConfigScreenTest.register();
+        ScreenTweaksTest.register();
         WorldTest.register();
     }
 

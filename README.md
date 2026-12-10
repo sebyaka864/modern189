@@ -4,7 +4,7 @@ modern189 brings **Minecraft Forge 1.8.9** to the modern Java platform, in the s
 [Cleanroom](https://github.com/CleanroomMC/Cleanroom) for 1.12.2.
 
 - Runs on modern Java (**Java 25**), with ZGC and compact object headers.
-- Uses **LWJGL 3.3.6** (GLFW + OpenAL) through a shim for the LWJGL 2 API.
+- Uses **LWJGL 3.4.3** (GLFW + OpenAL) through a shim for the LWJGL 2 API.
 - Ships **current libraries** (Log4j 2.24, Guava 33), with the Log4Shell hole closed.
 - Aims to run existing 1.8.9 Forge mods **unmodified**.
 
@@ -69,7 +69,7 @@ runtime.
 ## Runtime
 
 - Java 25 (tested with Temurin 25.0.5)
-- LWJGL 3.3.6, with `lwjgl2shim` for the LWJGL 2 API (based on
+- LWJGL 3.4.3, with `lwjgl2shim` for the LWJGL 2 API (based on
   [legacy-lwjgl3](https://github.com/Zarzelcow/legacy-lwjgl3))
 - Log4j 2.24.3, Guava 33.4.0, commons-compress 1.27 (replaces the removed `java.util.jar.Pack200`)
 - Netty 4.0.23 (Mojang's build)
@@ -118,6 +118,10 @@ sets. It changes no bytecode and only uses Forge events:
   4 by 2 grid. A mod that rearranges the screen keeps its layout.
 - Realms for 1.8.9 is shut down: its main menu button and the Realms Notifications switch in Options are gone, and the
   notifications (which contact the Realms servers from the main menu) are turned off. The Mods button takes the free row.
+- 3D Anaglyph (red/cyan glasses) is turned off and its switch leaves the video settings, vanilla's and OptiFine's;
+  the options after it move up, so no gap is left.
+- Opening a screen (Esc, the inventory, chat) puts the cursor in the middle of the window, as with LWJGL 2. GLFW put it
+  back where it was before the game captured the mouse.
 
 The Mods screen gets Cleanroom-style extras: **Website** and **Report Bug** (GitHub issues) for the selected mod,
 **Favorite** (favorites are starred and kept on top) and **Hide Libs** (hides Forge, FML, MCP and library mods; favorites
@@ -164,12 +168,13 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 31 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 33 in total, and the release script
 needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
 - NineFix against vanilla: every crafting and furnace recipe, chat, language switch, scrolling, patched classes.
 - Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
+- 3D Anaglyph is gone from vanilla's and OptiFine's video screens; the cursor is centered after the mouse is released.
 - **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
   (sometimes two, when they scatter far apart) with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
   numbers and that a level VI potion tooltip reads "Speed VI". The game then quits by itself.
@@ -189,7 +194,7 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 31/31 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 33/33 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.

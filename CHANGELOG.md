@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.8.1-alpha
+
+### Install
+
+Download `modern189-0.8.1-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**. Worlds and settings from an older instance can be copied over from its
+`minecraft/saves` and `minecraft/options.txt`. This is the last time: from this version on, updates come from the game.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### In-game update
+
+- When a newer modern189 is out, the main menu shows **Update to ...** next to Mods. It downloads the release's Prism
+  zip and puts it into the instance; the next start runs the new version. Worlds, options, your mods and the
+  instance's Java settings stay.
+
+### Fixes
+
+- **The cursor stays where it was when a screen opens** (Esc, inventory, chat): it is back in the middle of the window,
+  as with LWJGL 2.
+- **3D Anaglyph** is turned off and removed from the video settings (vanilla and OptiFine).
+
+### Runtime
+
+- **LWJGL 3.4.3** (was 3.3.6), the version Cleanroom uses.
+
+### Tests
+
+- New checks: anaglyph gone from the video screens, cursor centered after the mouse is released (33 in total), and the
+  updater on the release zip.
+
 ## 0.8.0-alpha
 
 ### Install
