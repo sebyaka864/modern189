@@ -1,0 +1,115 @@
+"""Build build/modern189-prism.zip: a Prism Launcher / MultiMC instance to import.
+
+Minecraft 1.8.9 and Forge 11.15.1.2318 come from the launcher's own metadata. Two local patches do the rest:
+patches/org.lwjgl.json swaps LWJGL 2 for LWJGL 3 plus the LWJGL 2 API shim, and patches/dev.modern189.json
+loads the agent, sets the entry point and brings current Log4j, Guava and commons libraries (when a library
+is listed twice the launcher keeps the higher version).
+"""
+import hashlib
+import json
+import os
+import urllib.request
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build")
+VERSION = "0.5.0"
+MAVEN = "https://repo1.maven.org/maven2/"
+LWJGL = "3.3.6"
+LWJGL_META = "https://meta.prismlauncher.org/v1/org.lwjgl3/%s.json" % LWJGL
+LWJGL_MODULES = ("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal")
+
+JVM_ARGS = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"] + [
+    "--add-opens=%s=ALL-UNNAMED" % m for m in (
+        "java.base/java.lang", "java.base/java.lang.reflect", "java.base/java.lang.invoke", "java.base/java.util",
+        "java.base/java.io", "java.base/java.nio", "java.base/sun.nio.ch", "java.base/java.net",
+        "java.base/jdk.internal.misc", "java.base/jdk.internal.loader", "java.base/java.security",
+        "java.desktop/sun.awt", "java.desktop/java.awt")]
+
+LIBRARIES = [
+    "org.apache.logging.log4j:log4j-api:2.24.3",
+    "org.apache.logging.log4j:log4j-core:2.24.3",
+    "com.google.guava:guava:33.4.0-jre",
+    "com.google.guava:failureaccess:1.0.2",
+    "org.apache.commons:commons-lang3:3.17.0",
+    "commons-io:commons-io:2.16.1",
+    "org.apache.commons:commons-compress:1.27.1",
+    "javax.annotation:javax.annotation-api:1.3.2",
+    "org.scala-lang:scala-library:2.11.12",
+    "org.scala-lang:scala-reflect:2.11.12",
+    "org.scala-lang:scala-compiler:2.11.12",
+]
+
+LOCAL_JARS = {"boot": "boot.jar", "lwjgl2shim": "lwjgl2shim.jar", "log4jshim": "log4jshim.jar", "guavashim": "guavashim.jar"}
+
+INSTANCE_CFG = """InstanceType=OneSix
+name=modern189
+iconKey=default
+OverrideJavaArgs=true
+JvmArgs=-XX:+UseZGC -XX:+UseCompactObjectHeaders
+OverrideMemory=true
+MinMemAlloc=4096
+MaxMemAlloc=4096
+IgnoreJavaCompatibility=true
+"""
+
+
+def local(name):
+    return {"name": "dev.modern189:%s:%s" % (name, VERSION), "MMC-hint": "local"}
+
+
+def maven(name):
+    group, artifact, version = name.split(":")
+    path = "%s/%s/%s/%s-%s.jar" % (group.replace(".", "/"), artifact, version, artifact, version)
+    with open(os.path.join(ROOT, "run", "libraries", path), "rb") as f:
+        data = f.read()
+    return {"name": name, "downloads": {"artifact": {
+        "url": MAVEN + path, "sha1": hashlib.sha1(data).hexdigest(), "size": len(data)}}}
+
+
+def lwjgl_patch():
+    with urllib.request.urlopen(LWJGL_META) as r:
+        meta = json.load(r)
+    libs = [lib for lib in meta["libraries"] if lib["name"].split(":")[1].split("-natives-")[0] in LWJGL_MODULES]
+    return {"formatVersion": 1, "uid": "org.lwjgl", "name": "LWJGL 3 (modern189)", "version": LWJGL,
+            "order": -1, "type": "release", "libraries": [local("lwjgl2shim")] + libs}
+
+
+def modern189_patch():
+    return {"formatVersion": 1, "uid": "dev.modern189", "name": "modern189", "version": VERSION, "order": 20,
+            "type": "release", "requires": [{"uid": "net.minecraft", "equals": "1.8.9"}],
+            "compatibleJavaMajors": [25], "compatibleJavaName": "java-runtime-epsilon",
+            "mainClass": "dev.modern189.boot.Boot", "+traits": ["FirstThreadOnMacOS"],
+            "+agents": [local("boot")], "+jvmArgs": JVM_ARGS,
+            "libraries": [local("log4jshim"), local("guavashim")] + [maven(n) for n in LIBRARIES]}
+
+
+def mmc_pack():
+    def comp(uid, version, name, **extra):
+        return dict({"uid": uid, "version": version, "cachedName": name, "cachedVersion": version}, **extra)
+    return {"formatVersion": 1, "components": [
+        comp("org.lwjgl", LWJGL, "LWJGL 3 (modern189)"),
+        comp("net.minecraft", "1.8.9", "Minecraft", important=True),
+        comp("net.minecraftforge", "11.15.1.2318", "Forge"),
+        comp("dev.modern189", VERSION, "modern189"),
+    ]}
+
+
+def main():
+    for jar in LOCAL_JARS.values():
+        if not os.path.isfile(os.path.join(BUILD, jar)):
+            raise SystemExit("missing build/%s: run tools/build.ps1 and tools/build-shim.ps1 first" % jar)
+    out = os.path.join(BUILD, "modern189-prism.zip")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("modern189/instance.cfg", INSTANCE_CFG)
+        z.writestr("modern189/mmc-pack.json", json.dumps(mmc_pack(), indent=2))
+        z.writestr("modern189/patches/org.lwjgl.json", json.dumps(lwjgl_patch(), indent=2))
+        z.writestr("modern189/patches/dev.modern189.json", json.dumps(modern189_patch(), indent=2))
+        for name, jar in LOCAL_JARS.items():
+            z.write(os.path.join(BUILD, jar), "modern189/libraries/%s-%s.jar" % (name, VERSION))
+        z.writestr("modern189/minecraft/mods/.keep", "")
+    print("built " + os.path.relpath(out, ROOT))
+
+
+if __name__ == "__main__":
+    main()

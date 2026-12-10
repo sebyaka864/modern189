@@ -11,8 +11,7 @@ modern189 brings **Minecraft Forge 1.8.9** to the modern Java platform, in the s
 Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mods as their classes load.
 
 > [!WARNING]
-> Early alpha. It is tested on Windows 11 with an AMD GPU only, and there is no installer yet.
-> Back up your worlds.
+> Early alpha. It is tested on Windows 11 with an AMD GPU only. Back up your worlds.
 
 ## If you want to...
 
@@ -32,6 +31,8 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Mod compatibility layer | ✅ done | reflection unlocked, "remove final" hack, removed JDK APIs, Mixin 0.7 ([details](#mod-compatibility)) |
 | OptiFine | ✅ works | 1.8.9 HD U M6_pre2: menu, world, connected textures; ~1700 FPS in the bench world |
 | Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
+| Prism Launcher / MultiMC instance | 🧪 new | `tools/build_prism.py`, see [Running](#running) |
+| Scala 2.11.1 → 2.11.12 | ✅ done | 2.11.1 throws on Java 9+ version checks; 2.11.12 is binary compatible |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
 ## Runtime
@@ -42,6 +43,7 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 - Log4j 2.24.3, Guava 33.4.0, commons-compress 1.27 (replaces the removed `java.util.jar.Pack200`)
 - Netty 4.0.23 (Mojang's build)
 - javax.annotation-api 1.3.2 (`javax.annotation.*` left the JDK in Java 11; Mixin 0.7 needs it)
+- Scala 2.11.12 (Forge 1.8.9 ships 2.11.1)
 
 ## Mod compatibility
 
@@ -87,6 +89,19 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 
 ## Running
 
+### Prism Launcher (or another MultiMC-based launcher)
+
+1. Build the instance: `python tools/build_prism.py` (after the build steps below) writes `build/modern189-prism.zip`.
+2. In Prism Launcher: **Add Instance → Import**, and pick the zip.
+3. In the instance settings, under **Java**, select the `javaw.exe` of a Java 25 installation.
+4. Put your mods in the instance's `minecraft/mods` folder and launch.
+
+The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two local components do the rest:
+- `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
+- `dev.modern189` adds the agent, the entry point and the newer libraries.
+
+### From source
+
 Requirements: a **JDK 25** and **Python 3**, on Windows.
 
 ```powershell
@@ -108,6 +123,7 @@ python tools/setup.py        # downloads Minecraft 1.8.9, Forge 11.15.1.2318, li
 | `-Lwjgl2` | Uses the original LWJGL 2.9.4 instead of LWJGL 3, to compare behavior |
 | `-JvmArgs '...'` | Extra JVM arguments |
 | `-TimeoutSec N` | Stops the game after N seconds (for automated tests) |
+| `-Flat` | Puts every library on `-cp`, the way Prism Launcher does |
 
 Minecraft and Forge jars are **not** in this repository. `setup.py` downloads them from Mojang and Forge.
 
@@ -122,9 +138,7 @@ No. Forge 1.8.9 and Minecraft are used exactly as published.
 Most plain Forge mods should, and so should mods that use Mixin 0.7. The compatibility layer
 ([Mod compatibility](#mod-compatibility)) handles the Java 8 tricks that old mods rely on.
 
-These are not tested yet:
-- OptiFine;
-- mods that bundle their own LWJGL 2 natives.
+Not tested yet: mods that bundle their own LWJGL 2 natives.
 
 If a mod crashes, please open an issue and attach the crash report.
 

@@ -14,6 +14,8 @@ UA = {"User-Agent": "forge189-modern-setup"}
 LWJGL3 = "3.3.6"
 LOG4J = "2.24.3"
 GUAVA = "33.4.0-jre"
+SCALA = "2.11.12"
+SCALA_CORE = ("scala-library", "scala-reflect", "scala-compiler")
 
 
 def get(url):
@@ -108,6 +110,9 @@ def main():
         name = lib["name"]
         if name.startswith("net.minecraftforge:forge:"):
             continue
+        if name.split(":")[1] in SCALA_CORE:
+            # 2.11.1 fails on Java 9+ (isJavaAtLeast, runtime reflection); 2.11.12 is binary compatible
+            name = f"org.scala-lang:{name.split(':')[1]}:{SCALA}"
         path = maven_path(name)
         dest = os.path.join(LIBS, path)
         if os.path.normcase(dest) in have:

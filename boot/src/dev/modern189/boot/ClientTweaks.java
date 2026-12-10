@@ -35,7 +35,7 @@ public final class ClientTweaks {
                 }
             }
             CONFIG.putAll(fromFile);
-            if (!fromFile.keySet().containsAll(DEFAULTS.keySet())) { // first start or new options: write them out
+            if (!fromFile.keySet().containsAll(DEFAULTS.keySet())) {
                 Files.createDirectories(FILE.getParent());
                 try (Writer w = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
                     CONFIG.store(w, "modern189 client tweaks (true/false)\n"
@@ -57,7 +57,6 @@ public final class ClientTweaks {
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
     private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
 
-    // ---------------------------------------------------------------------------------------------
     // No hit delay: Minecraft.clickMouse() sets leftClickCounter = 10 after a swing that hits nothing,
     // blocking attacks for half a second (MC-2178-style "hit delay"). Every write to that field inside
     // clickMouse goes through here.
@@ -66,7 +65,6 @@ public final class ClientTweaks {
         return NO_HIT_DELAY ? 0 : ticks;
     }
 
-    // ---------------------------------------------------------------------------------------------
     // Better keybind handling (as in 1.12+ / Patcher): when a GUI closes, keys that are physically held
     // become pressed at once, instead of having to be released and pressed again.
 
@@ -91,7 +89,7 @@ public final class ClientTweaks {
                 isKeyDown = Class.forName("org.lwjgl.input.Keyboard", true, cl).getMethod("isKeyDown", int.class);
             }
             if (currentScreen.get(minecraft) != null) {
-                return; // a GUI is (still) open
+                return;
             }
             Object[] binds = (Object[]) keyBindings.get(gameSettings.get(minecraft));
             for (Object b : binds) {

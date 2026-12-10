@@ -1,5 +1,5 @@
 # Launch Forge 1.8.9 client from ./run. Extra JVM args via -JvmArgs, extra classpath (prepended) via -ExtraCp.
-param([string[]]$JvmArgs = @(), [string]$ExtraCp = "", [int]$TimeoutSec = 0, [switch]$Lwjgl2, [string]$Memory = "4G")
+param([string[]]$JvmArgs = @(), [string]$ExtraCp = "", [int]$TimeoutSec = 0, [switch]$Lwjgl2, [string]$Memory = "4G", [switch]$Flat)
 $root = Split-Path -Parent $PSScriptRoot
 $run = Join-Path $root "run"
 $bootJar = Join-Path $root "build\boot.jar"
@@ -10,7 +10,10 @@ $opens = @("java.base/java.lang", "java.base/java.lang.reflect", "java.base/java
   "java.base/jdk.internal.loader", "java.base/java.security", "java.desktop/sun.awt", "java.desktop/java.awt") |
   ForEach-Object { "--add-opens=$_=ALL-UNNAMED" }
 $cpFile = if ($Lwjgl2) { "classpath-lwjgl2.txt" } else { "classpath.txt" }
-$JvmArgs = @("-javaagent:$bootJar", "-Dm189.classpath=$(Join-Path $run $cpFile)",
+# -Flat launches like Prism Launcher: every library on -cp, no -Dm189.classpath.
+$cpArg = if ($Flat) { @() } else { @("-Dm189.classpath=$(Join-Path $run $cpFile)") }
+if ($Flat) { $cp = (Get-Content (Join-Path $run $cpFile) -Raw).Trim() }
+$JvmArgs = @("-javaagent:$bootJar") + $cpArg + @(
   "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow") + $opens + $JvmArgs
 $game = Join-Path $run "game"
 New-Item -ItemType Directory -Force $game | Out-Null

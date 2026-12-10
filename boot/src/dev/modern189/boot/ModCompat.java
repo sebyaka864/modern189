@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 public final class ModCompat {
     private ModCompat() {}
 
-    // ---------------------------------------------------------------------------------------------
     // "Remove final" hack: Field.modifiers is cleared, then field.set(null, v) on a static final.
     // Java 18+ field accessors refuse that write even with the modifiers changed, so when a write
     // fails on a field whose final bit was cleared by the mod, we do the write ourselves.
@@ -76,7 +75,6 @@ public final class ModCompat {
         try { f.setDouble(o, v); } catch (IllegalAccessException | InternalError e) { fallback(f, o, v, e); }
     }
 
-    // ---------------------------------------------------------------------------------------------
     // ClassLoader.getSystemClassLoader(): mods cast it to URLClassLoader (addURL, getURLs). On Java 9+
     // the app loader is not one; the game classpath lives in our URLClassLoader, which delegates to it.
 
@@ -85,7 +83,6 @@ public final class ModCompat {
         return l != null ? l : ClassLoader.getSystemClassLoader();
     }
 
-    // ---------------------------------------------------------------------------------------------
     // sun.reflect.Reflection.getCallerClass (removed in Java 9). Frame 0 is this hook, standing in
     // for Reflection.getCallerClass itself, so the depths match the original.
 
@@ -104,7 +101,6 @@ public final class ModCompat {
         return frames.size() > 2 ? frames.get(2) : null;
     }
 
-    // ---------------------------------------------------------------------------------------------
     // Thread.stop/suspend/resume throw UnsupportedOperationException since Java 20.
 
     public static void threadStop(Thread t) {
@@ -116,10 +112,8 @@ public final class ModCompat {
     }
 
     public static void threadResume(Thread t) {
-        // no-op, pairs with threadSuspend
     }
 
-    // ---------------------------------------------------------------------------------------------
     // sun.misc.Unsafe.defineClass (removed in Java 11).
 
     private static volatile MethodHandle defineClass;

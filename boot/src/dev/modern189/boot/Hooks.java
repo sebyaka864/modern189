@@ -109,30 +109,20 @@ public final class Hooks {
         FinalFields.setHidden(Class.class, "enumConstantDirectory", enumClass, null);
     }
 
-    /** Java 18+ refuses to install a SecurityManager; ignore the request. */
-    private static final String LIBRARIES = librariesDir();
-
-    private static String librariesDir() {
-        String cp = System.getProperty("m189.classpath"); // .../run/classpath.txt -> .../run/libraries/
-        if (cp == null) {
-            return null;
-        }
-        java.io.File dir = new java.io.File(new java.io.File(cp).getAbsoluteFile().getParentFile(), "libraries");
-        return dir.getAbsolutePath() + java.io.File.separator;
-    }
-
     /**
-     * Used by FML's ModClassLoader.isDefaultLibrary: jars in run/libraries (other than Forge itself) and our
-     * build/*.jar shims never contain mods, so FML need not scan them.
+     * Used by FML's ModClassLoader.isDefaultLibrary: classpath jars under a libraries/ folder (ours or a
+     * launcher's), other than Forge itself, and our shims never contain mods, so FML need not scan them.
      */
     public static boolean isKnownLibrary(java.io.File f) {
-        String p = f.getAbsolutePath();
-        if (LIBRARIES != null && p.startsWith(LIBRARIES)) {
-            return !p.replace('\\', '/').contains("/net/minecraftforge/forge/");
+        String p = f.getAbsolutePath().replace('\\', '/');
+        if (p.contains("/libraries/")) {
+            return !p.contains("/net/minecraftforge/forge/");
         }
         String n = f.getName();
-        return n.equals("boot.jar") || n.equals("lwjgl2shim.jar") || n.equals("log4jshim.jar") || n.equals("guavashim.jar");
+        return n.startsWith("boot") || n.startsWith("lwjgl2shim") || n.startsWith("log4jshim") || n.startsWith("guavashim");
     }
+
+    /** Java 18+ refuses to install a SecurityManager; ignore the request. */
 
     public static void setSecurityManager(SecurityManager sm) {
         System.out.println("[modern189] ignored setSecurityManager(" + (sm == null ? "null" : sm.getClass().getName()) + ")");

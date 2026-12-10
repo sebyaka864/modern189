@@ -46,8 +46,8 @@ final class Remaps {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
             ByteArrayOutputStream bout = new ByteArrayOutputStream(bytes.length + 256);
             DataOutputStream out = new DataOutputStream(bout);
-            out.writeInt(in.readInt()); // magic
-            out.writeInt(in.readInt()); // minor + major
+            out.writeInt(in.readInt());
+            out.writeInt(in.readInt());
             int count = in.readUnsignedShort();
             out.writeShort(count);
             for (int i = 1; i < count; i++) {

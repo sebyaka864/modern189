@@ -91,7 +91,6 @@ public final class WindowTheme {
                         + (hr == 0 ? "" : " (DWM refused, hr=0x" + Integer.toHexString(hr) + ")"));
             }
         } catch (Throwable t) {
-            // cosmetic only
         }
     }
 
@@ -100,6 +99,6 @@ public final class WindowTheme {
         for (int i = 0; i < s.length(); i++) {
             m.set(ValueLayout.JAVA_CHAR_UNALIGNED, i * 2L, s.charAt(i));
         }
-        return m; // zero-terminated: arena memory starts zeroed
+        return m;
     }
 }

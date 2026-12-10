@@ -27,7 +27,7 @@ public final class Agent implements ClassFileTransformer {
 
     static {
         // FML recognises libraries by a fixed list of 2015 file names, so it scans every new jar (LWJGL 3, Guava 33,
-        // our shims, ...) for @Mod classes on each start. Anything under run/libraries (except Forge) is a library.
+        // our shims, ...) for @Mod classes on each start. Anything under a libraries/ folder (except Forge) is a library.
         PATCHES.put("net/minecraftforge/fml/common/ModClassLoader", b -> returnTrueIf(b, "isDefaultLibrary",
                 "isKnownLibrary", "(Ljava/io/File;)Z"));
         // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
