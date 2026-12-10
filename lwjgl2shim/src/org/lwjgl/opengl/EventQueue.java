@@ -68,6 +68,25 @@ public class EventQueue {
     }
 
     /**
+     * modern189: run {@code merger} on the last queued event in place (absolute index into the queue
+     * buffer) and return true, if there is a last event and {@code canMerge} accepts it. Used to fold
+     * consecutive mouse-motion events into one, so high polling-rate mice (1000-8000 Hz) cannot fill the
+     * queue and push out button events.
+     */
+    public synchronized boolean mergeLast(Merger merger) {
+        int pos = queue.position();
+        if (pos < event_size) {
+            return false;
+        }
+        return merger.merge(queue, pos - event_size);
+    }
+
+    /** modern189: in-place update of the last event; return false to leave it alone. */
+    public interface Merger {
+        boolean merge(ByteBuffer queue, int offset);
+    }
+
+    /**
      * Put an event into the queue.
      * @return true if the event fitted into the queue, false otherwise
      */

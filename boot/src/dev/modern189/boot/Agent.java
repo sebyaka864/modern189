@@ -21,9 +21,18 @@ import java.util.function.Function;
  */
 public final class Agent implements ClassFileTransformer {
     static final ClassDesc HOOKS = ClassDesc.of("dev.modern189.boot.Hooks");
+    /** -Dm189.debug=true: log every class the agent rewrites. */
+    static final boolean DEBUG = Boolean.getBoolean("m189.debug");
     private static final Map<String, Function<byte[], byte[]>> PATCHES = new HashMap<>();
 
     static {
+        // FML recognises libraries by a fixed list of 2015 file names, so it scans every new jar (LWJGL 3, Guava 33,
+        // our shims, ...) for @Mod classes on each start. Anything under run/libraries (except Forge) is a library.
+        PATCHES.put("net/minecraftforge/fml/common/ModClassLoader", b -> returnTrueIf(b, "isDefaultLibrary",
+                "isKnownLibrary", "(Ljava/io/File;)Z"));
+        // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
+        // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
+        PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
         // Log4Shell defence in depth: should an old Log4j ever be on the classpath, JNDI lookups resolve to nothing.
         PATCHES.put("org/apache/logging/log4j/core/lookup/JndiLookup", b -> returnNull(b, "lookup"));
         // Java 18+ throws on setSecurityManager. FML only uses it to trap System.exit from mods.
@@ -77,6 +86,75 @@ public final class Agent implements ClassFileTransformer {
             });
         };
         return cf.transformClass(cf.parse(bytes), ct);
+    }
+
+    private static final ClassDesc CLIENT_TWEAKS = ClassDesc.of("dev.modern189.boot.ClientTweaks");
+
+    /**
+     * Minecraft.clickMouse (func_147116_af): every write to leftClickCounter (field_71429_W) passes through
+     * ClientTweaks.missPenalty. Minecraft.displayGuiScreen (func_147108_a): ClientTweaks.afterDisplayGuiScreen
+     * runs before each return.
+     */
+    static byte[] patchMinecraft(byte[] bytes) {
+        int[] hits = new int[2];
+        ClassFile cf = ClassFile.of();
+        ClassTransform ct = (clb, ce) -> {
+            if (ce instanceof MethodModel m && m.methodName().equalsString("func_147116_af")
+                    && m.methodType().equalsString("()V")) {
+                clb.transformMethod(m, java.lang.classfile.MethodTransform.transformingCode((cb, e) -> {
+                    if (e instanceof java.lang.classfile.instruction.FieldInstruction fi
+                            && fi.opcode() == java.lang.classfile.Opcode.PUTFIELD
+                            && fi.owner().asInternalName().equals("net/minecraft/client/Minecraft")
+                            && fi.name().equalsString("field_71429_W")) {
+                        cb.invokestatic(CLIENT_TWEAKS, "missPenalty", MethodTypeDesc.ofDescriptor("(I)I"));
+                        hits[0]++;
+                    }
+                    cb.with(e);
+                }));
+            } else if (ce instanceof MethodModel m && m.methodName().equalsString("func_147108_a")) {
+                clb.transformMethod(m, java.lang.classfile.MethodTransform.transformingCode((cb, e) -> {
+                    if (e instanceof java.lang.classfile.instruction.ReturnInstruction) {
+                        cb.aload(0);
+                        cb.invokestatic(CLIENT_TWEAKS, "afterDisplayGuiScreen",
+                                MethodTypeDesc.ofDescriptor("(Ljava/lang/Object;)V"));
+                        hits[1]++;
+                    }
+                    cb.with(e);
+                }));
+            } else {
+                clb.with(ce);
+            }
+        };
+        byte[] out = cf.transformClass(cf.parse(bytes), ct);
+        System.out.println("[modern189] client tweaks: hit-delay sites=" + hits[0] + ", gui-close hooks=" + hits[1]);
+        return out;
+    }
+
+    /**
+     * Prepend to the boolean instance method `name(arg1)` : {@code if (Hooks.hookName(arg1)) return true;}.
+     * The original body runs unchanged when the hook says false.
+     */
+    static byte[] returnTrueIf(byte[] bytes, String name, String hookName, String hookDesc) {
+        ClassFile cf = ClassFile.of();
+        CodeTransform prefix = new CodeTransform() {
+            @Override
+            public void atStart(java.lang.classfile.CodeBuilder cb) {
+                java.lang.classfile.Label orig = cb.newLabel();
+                cb.aload(1);
+                cb.invokestatic(HOOKS, hookName, MethodTypeDesc.ofDescriptor(hookDesc));
+                cb.ifeq(orig);
+                cb.iconst_1();
+                cb.ireturn();
+                cb.labelBinding(orig);
+            }
+
+            @Override
+            public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
+                cb.with(e);
+            }
+        };
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString(name), prefix));
     }
 
     /** Replace the body of every method with this name that returns an object by `return null`. */
@@ -144,17 +222,25 @@ public final class Agent implements ClassFileTransformer {
                 out = patch.apply(out);
                 System.out.println("[modern189] patched " + name);
             }
+            // One cheap pass over the constant pool decides whether the expensive transforms below are needed.
+            String[] cp = ConstantPool.utf8(out);
+            if (cp == null) {
+                return out == bytes ? null : out;
+            }
             // Library methods removed/moved in the versions we ship (Log4j 2, Guava 33): before Remaps renames types.
-            if (MethodRedirects.needed(out) && !name.startsWith("com/google/common/") && !name.startsWith("org/apache/logging/")) {
+            if (MethodRedirects.needed(cp) && !name.startsWith("com/google/common/") && !name.startsWith("org/apache/logging/")) {
                 out = MethodRedirects.apply(out);
             }
-            if (Remaps.needed(out)) {
+            if (Remaps.needed(cp)) {
                 // Callers of the JDK unpacker expect output without closing the stream (see Hooks).
                 out = redirect(out, "java/util/jar/Pack200$Unpacker", "unpack",
                         "(Ljava/io/InputStream;Ljava/util/jar/JarOutputStream;)V",
                         "unpackPack200", "(Ljava/lang/Object;Ljava/io/InputStream;Ljava/util/jar/JarOutputStream;)V");
                 out = Remaps.apply(out);
-                System.out.println("[modern189] remapped removed APIs in " + name);
+                if (DEBUG) {
+                    // off by default: under FML every println captures a stack trace (TracingPrintStream)
+                    System.out.println("[modern189] remapped removed APIs in " + name);
+                }
             }
         } catch (Throwable t) {
             System.err.println("[modern189] FAILED to patch " + name);

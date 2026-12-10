@@ -87,10 +87,40 @@ public final class Display {
         if (cachedIcons != null) {
             applyIcons();
         }
+        applyWindowTheme();
+        // the Windows theme can change while the game runs: re-apply whenever the window gets focus
+        GLFW.glfwSetWindowFocusCallback(handle, (w, focused) -> {
+            if (focused) {
+                applyWindowTheme();
+            }
+        });
         GLFW.glfwShowWindow(handle);
         GLFW.glfwFocusWindow(handle);
         if (fullscreen) {
             applyFullscreen();
+        }
+    }
+
+    private static java.lang.reflect.Method windowTheme;
+    private static boolean windowThemeMissing;
+
+    /**
+     * Light or dark title bar following the Windows app theme (like Cleanroom). The Win32 calls live in
+     * boot.jar (dev.modern189.boot.WindowTheme, Java 25 FFM); this jar is Java 8 bytecode, so we reach it
+     * by reflection. Does nothing on other systems or without the agent.
+     */
+    private static void applyWindowTheme() {
+        if (windowThemeMissing || org.lwjgl.LWJGLUtil.getPlatform() != org.lwjgl.LWJGLUtil.PLATFORM_WINDOWS) {
+            return;
+        }
+        try {
+            if (windowTheme == null) {
+                windowTheme = Class.forName("dev.modern189.boot.WindowTheme").getMethod("apply", long.class);
+            }
+            windowTheme.invoke(null, org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(handle));
+        } catch (Throwable t) {
+            windowThemeMissing = true;
+            System.err.println("[modern189] window theme unavailable: " + t);
         }
     }
 

@@ -19,6 +19,7 @@ public class TestMod {
         event.getModLog().info("[m189test] LOG4SHELL-PROBE ${jndi:ldap://127.0.0.1:1/m189} ${java:version}");
         guava17();
         JavaCompatTests.runAll();
+        Bench.install();
     }
 
     /** Guava 17 APIs that modern Guava removed; this mod is compiled against Guava 17 like real 1.8.9 mods. */

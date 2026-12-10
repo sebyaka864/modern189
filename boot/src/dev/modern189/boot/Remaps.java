@@ -6,7 +6,6 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -22,7 +21,6 @@ final class Remaps {
 
     /** Internal-name prefix -> replacement prefix. */
     private static final Map<String, String> MAP = new LinkedHashMap<>();
-    private static final byte[][] NEEDLES;
 
     static {
         // Pack200 was removed in Java 14; commons-compress carries an API-identical copy (incl. $Packer/$Unpacker).
@@ -34,21 +32,13 @@ final class Remaps {
         // JDK APIs removed after Java 8 that mods still use: replacements live in boot.jar (dev.modern189.compat).
         MAP.put("sun/misc/BASE64", "dev/modern189/compat/BASE64");
         MAP.put("javax/xml/bind/DatatypeConverter", "dev/modern189/compat/DatatypeConverter");
-        NEEDLES =MAP.keySet().stream().map(s -> s.getBytes(StandardCharsets.UTF_8)).toArray(byte[][]::new);
     }
 
-    /** Cheap pre-check on the raw bytes before parsing. */
-    static boolean needed(byte[] bytes) {
-        for (byte[] n : NEEDLES) {
-            if (indexOf(bytes, n) >= 0) {
-                return true;
-            }
-        }
-        return false;
-    }
+    private static final String[] KEYS = MAP.keySet().toArray(new String[0]);
 
-    static boolean contains(byte[] bytes, String text) {
-        return indexOf(bytes, text.getBytes(StandardCharsets.UTF_8)) >= 0;
+    /** Pre-check on the class's UTF8 constants (see {@link ConstantPool}). */
+    static boolean needed(String[] cp) {
+        return ConstantPool.containsAny(cp, KEYS);
     }
 
     static byte[] apply(byte[] bytes) {
@@ -102,16 +92,4 @@ final class Remaps {
         return s;
     }
 
-    private static int indexOf(byte[] hay, byte[] needle) {
-        outer:
-        for (int i = 0; i <= hay.length - needle.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (hay[i + j] != needle[j]) {
-                    continue outer;
-                }
-            }
-            return i;
-        }
-        return -1;
-    }
 }

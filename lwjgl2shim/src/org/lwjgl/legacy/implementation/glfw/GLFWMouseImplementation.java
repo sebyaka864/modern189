@@ -59,9 +59,9 @@ public class GLFWMouseImplementation implements MouseImplementation {
                 last_y = y;
                 long nanos = System.nanoTime();
                 if (grabbed) {
-                    putMouseEventWithCoords((byte)-1, (byte)0, dx, dy, 0, nanos);
+                    putMotion(dx, dy, true, nanos);
                 } else {
-                    putMouseEventWithCoords((byte)-1, (byte)0, x, y, 0, nanos);
+                    putMotion(x, y, false, nanos);
                 }
             }
         });
@@ -82,6 +82,30 @@ public class GLFWMouseImplementation implements MouseImplementation {
             putMouseEventWithCoords(button, state, 0, 0, dz, nanos);
         else
             putMouseEventWithCoords(button, state, last_x, last_y, dz, nanos);
+    }
+
+    /**
+     * modern189: a motion event right after another motion event is folded into it (deltas added when
+     * grabbed, position replaced otherwise). Minecraft 1.8.9 reads mouse events only 20 times a second,
+     * so a 4000 Hz mouse would otherwise produce ~200 events per tick, fill the 200-slot queue and lose
+     * clicks. Button and wheel events are never merged, so clicks keep their order and are never dropped.
+     * Event layout: button(1) state(1) x(4) y(4) dz(4) nanos(8).
+     */
+    private void putMotion(final int c1, final int c2, final boolean relative, final long nanos) {
+        boolean merged = event_queue.mergeLast((q, off) -> {
+            if (q.get(off) != (byte) -1 || q.getInt(off + 10) != 0) {
+                return false; // last event is a button or wheel event
+            }
+            q.putInt(off + 2, relative ? q.getInt(off + 2) + c1 : c1);
+            q.putInt(off + 6, relative ? q.getInt(off + 6) + c2 : c2);
+            q.putLong(off + 14, nanos);
+            return true;
+        });
+        if (merged) {
+            last_event_nanos = nanos;
+        } else {
+            putMouseEventWithCoords((byte) -1, (byte) 0, c1, c2, 0, nanos);
+        }
     }
 
     private void putMouseEventWithCoords(byte button, byte state, int coord1, int coord2, int dz, long nanos) {

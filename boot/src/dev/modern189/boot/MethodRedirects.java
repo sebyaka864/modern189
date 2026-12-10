@@ -23,7 +23,7 @@ final class MethodRedirects {
     private record Target(ClassDesc owner, String name, MethodTypeDesc type, boolean isInterface) {}
 
     private static final Map<String, Target> MAP = new HashMap<>();
-    private static final String[] OWNERS;
+    private static final java.util.Set<String> OWNER_SET;
 
     private static final String GUAVA = "com/google/common/legacy/GuavaCompat";
     private static final String LOG4J = "org/apache/logging/log4j/legacy/Log4jCompat";
@@ -86,7 +86,7 @@ final class MethodRedirects {
         virtual("sun/misc/Unsafe", "defineClass", "(Ljava/lang/String;[BIILjava/lang/ClassLoader;"
                 + "Ljava/security/ProtectionDomain;)Ljava/lang/Class;", COMPAT, "unsafeDefineClass");
 
-        OWNERS = MAP.keySet().stream().map(k -> k.substring(0, k.indexOf('.'))).distinct().toArray(String[]::new);
+        OWNER_SET = java.util.Set.copyOf(MAP.keySet().stream().map(k -> k.substring(0, k.indexOf('.'))).toList());
     }
 
     /** Same name and descriptor, static method on another class. */
@@ -107,9 +107,10 @@ final class MethodRedirects {
                 new Target(ClassDesc.ofInternalName(newOwner), newName, MethodTypeDesc.ofDescriptor(newDesc), itf));
     }
 
-    static boolean needed(byte[] bytes) {
-        for (String o : OWNERS) {
-            if (Remaps.contains(bytes, o)) {
+    /** Every call or field access names its owner as an exact class constant, so a set lookup suffices. */
+    static boolean needed(String[] cp) {
+        for (String e : cp) {
+            if (OWNER_SET.contains(e)) {
                 return true;
             }
         }

@@ -31,7 +31,8 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Netty | ⏸ stays 4.0.23 | see the [FAQs](#faqs) |
 | Mod compatibility layer | ✅ done | reflection unlocked, "remove final" hack, removed JDK APIs, Mixin 0.7 ([details](#mod-compatibility)) |
 | OptiFine | ❓ untested | |
-| Performance | 📋 planned | |
+| Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
+| Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
 ## Runtime
 
@@ -61,6 +62,27 @@ never modified on disk.
 | Mixin 0.7 (`MixinTweaker`) | Java 11 | Ships `javax.annotation.Resource` |
 
 `testmod/` and `mixintest/` check every row above in game. Look for `RESULT ... PASS` in the log.
+
+## Client tweaks
+
+Small fixes in the spirit of Patcher, each with a switch in `config/modern189.properties` (written on first start).
+They change no Minecraft class signatures, so mods that use or mix into the same code keep working.
+
+| Tweak | Switch | What it does |
+|---|---|---|
+| High polling-rate mice | always on | Mouse motion events that follow each other are merged into one. A 4000 Hz mouse used to fill the 200-event queue between two game ticks and lose clicks. Button and wheel events are never merged or dropped. |
+| No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks |
+| Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
+| Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
+
+## Performance
+
+- The agent reads each class's constant pool once and skips classes with nothing to patch. It used to search the raw
+  bytes for every needle, which took about 11% of startup.
+- Forge's library jars are no longer scanned for mods.
+- Startup to the main menu: 6.70 s → 6.42 s (median of 5 runs, `tools/bench-startup.ps1`). The rest is texture,
+  sound and OpenGL setup.
+- `-Dm189.bench=true` with `testmod` opens a test world and logs the FPS every second.
 - Default JVM flags: `-XX:+UseZGC -XX:+UseCompactObjectHeaders`, `-Xms` = `-Xmx` (4G)
 
 ## Running

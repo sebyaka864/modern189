@@ -1,0 +1,108 @@
+package dev.modern189.boot;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/**
+ * Small client behaviour fixes, each switchable in config/modern189.properties (created with the
+ * defaults on first start). Called from Minecraft code patched by the agent; Minecraft is reached by
+ * reflection with SRG names, since this class lives outside the game class loader.
+ */
+public final class ClientTweaks {
+    private ClientTweaks() {}
+
+    private static final Path FILE = Path.of("config", "modern189.properties");
+    private static final Properties DEFAULTS = new Properties();
+    private static final Properties CONFIG = new Properties();
+
+    static {
+        DEFAULTS.setProperty("noHitDelay", "true");
+        DEFAULTS.setProperty("betterKeybinds", "true");
+        DEFAULTS.setProperty("windowTheme", "true");
+        CONFIG.putAll(DEFAULTS);
+        try {
+            Properties fromFile = new Properties();
+            if (Files.exists(FILE)) {
+                try (Reader r = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
+                    fromFile.load(r);
+                }
+            }
+            CONFIG.putAll(fromFile);
+            if (!fromFile.keySet().containsAll(DEFAULTS.keySet())) { // first start or new options: write them out
+                Files.createDirectories(FILE.getParent());
+                try (Writer w = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
+                    CONFIG.store(w, "modern189 client tweaks (true/false)\n"
+                            + " noHitDelay     - no 10-tick attack cooldown after a swing that hits nothing\n"
+                            + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
+                            + " windowTheme    - window title bar follows the Windows light/dark setting");
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("[modern189] could not read/write " + FILE.toAbsolutePath() + ": " + e);
+        }
+    }
+
+    public static boolean config(String key, boolean def) {
+        String v = CONFIG.getProperty(key);
+        return v == null ? def : Boolean.parseBoolean(v.trim());
+    }
+
+    private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
+    private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
+
+    // ---------------------------------------------------------------------------------------------
+    // No hit delay: Minecraft.clickMouse() sets leftClickCounter = 10 after a swing that hits nothing,
+    // blocking attacks for half a second (MC-2178-style "hit delay"). Every write to that field inside
+    // clickMouse goes through here.
+
+    public static int missPenalty(int ticks) {
+        return NO_HIT_DELAY ? 0 : ticks;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Better keybind handling (as in 1.12+ / Patcher): when a GUI closes, keys that are physically held
+    // become pressed at once, instead of having to be released and pressed again.
+
+    private static volatile boolean keybindsBroken;
+    private static Field currentScreen, gameSettings, keyBindings;
+    private static Method getKeyCode, setKeyBindState, isKeyDown;
+
+    public static void afterDisplayGuiScreen(Object minecraft) {
+        if (!BETTER_KEYBINDS || keybindsBroken) {
+            return;
+        }
+        try {
+            Class<?> mc = minecraft.getClass();
+            if (currentScreen == null) {
+                ClassLoader cl = mc.getClassLoader();
+                currentScreen = mc.getField("field_71462_r");
+                gameSettings = mc.getField("field_71474_y");
+                keyBindings = gameSettings.getType().getField("field_74324_K");
+                Class<?> kb = keyBindings.getType().getComponentType();
+                getKeyCode = kb.getMethod("func_151463_i");
+                setKeyBindState = kb.getMethod("func_74510_a", int.class, boolean.class);
+                isKeyDown = Class.forName("org.lwjgl.input.Keyboard", true, cl).getMethod("isKeyDown", int.class);
+            }
+            if (currentScreen.get(minecraft) != null) {
+                return; // a GUI is (still) open
+            }
+            Object[] binds = (Object[]) keyBindings.get(gameSettings.get(minecraft));
+            for (Object b : binds) {
+                int code = (int) getKeyCode.invoke(b);
+                if (code > 0 && code < 256) { // keyboard keys only, like 1.12's updateKeyBindState
+                    setKeyBindState.invoke(null, code, (boolean) isKeyDown.invoke(null, code));
+                }
+            }
+        } catch (Throwable t) {
+            keybindsBroken = true;
+            System.err.println("[modern189] betterKeybinds disabled: " + t);
+        }
+    }
+}

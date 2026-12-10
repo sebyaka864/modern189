@@ -9,7 +9,9 @@ import os, re, shutil, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = glob.glob(os.path.join(ROOT, "third_party", "legacy-lwjgl3-*", "src", "main", "java"))[0]
 DST = os.path.join(ROOT, "lwjgl2shim", "src")
-OWN = {"org/lwjgl/LWJGLUtil.java", "org/lwjgl/opengl/PixelFormat.java","org/lwjgl/opengl/GLContext.java", "org/lwjgl/legacy/ALExtensions.java"}
+OWN = {"org/lwjgl/LWJGLUtil.java", "org/lwjgl/opengl/PixelFormat.java","org/lwjgl/opengl/GLContext.java", "org/lwjgl/legacy/ALExtensions.java",
+       # modified here (high polling-rate mouse fix): keep our versions
+       "org/lwjgl/opengl/EventQueue.java", "org/lwjgl/legacy/implementation/glfw/GLFWMouseImplementation.java"}
 SKIP = re.compile(r"(EarlyRiser|LegacyLWJGL3\.java|/mixin/|\.kt$)")
 
 n = 0

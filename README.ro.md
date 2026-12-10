@@ -88,6 +88,20 @@ Verificat în joc:
 
 Netestat încă: OptiFine, mixin-uri direct pe clasele Minecraft (au nevoie de refmap).
 
+## Etapa 5: performanță și ajustări pentru client
+
+Performanță:
+- agentul citește o singură dată constant pool-ul fiecărei clase și sare peste clasele fără nimic de modificat (înainte, căutarea lua ~11% din pornire);
+- jar-urile din `libraries/` nu mai sunt scanate de Forge ca mod-uri;
+- pornirea până la meniu: 6,70 s → 6,42 s (mediana a 5 rulări, `tools/bench-startup.ps1`).
+
+Ajustări (fiecare se poate opri din `config/modern189.properties`):
+- **mouse cu polling rate mare** (mereu activ): mișcările consecutive se unesc într-un singur eveniment, așa că un mouse de 4000 Hz nu mai umple coada și nu mai pierde click-uri;
+- **no hit delay** (`noHitDelay`): un swing în aer nu mai blochează atacul 10 tick-uri;
+- **keybind-uri ca în 1.12+** (`betterKeybinds`): tastele ținute apăsate când se închide un GUI se aplică imediat;
+- **bara de titlu după tema Windows** (`windowTheme`): întunecată sau deschisă, ca pe Cleanroom.
+
 ## Urmează
 
-5. Performanță / extra
+- OptiFine și pachete mari de mod-uri
+- un mod separat cu ajustări (ca Fugue sau Patcher), fără să strice compatibilitatea
