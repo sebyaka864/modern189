@@ -103,6 +103,9 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
             MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
+            ClientExtras extras = new ClientExtras();
+            MinecraftForge.EVENT_BUS.register(extras);
+            FMLCommonHandler.instance().bus().register(extras);
             if (ShiftDrag.enabled()) {
                 MinecraftForge.EVENT_BUS.register(new ShiftDrag());
             }

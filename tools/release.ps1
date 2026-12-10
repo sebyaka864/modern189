@@ -32,11 +32,11 @@ foreach ($run in @(if (-not $NoLaunch) { @{ flat = $false; official = $false }, 
     $label = "flat=$($run.flat), official Forge=$($run.official)"
     ./tools/launch.ps1 -Flat:$run.flat -OfficialForge:$run.official -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 41) { throw "tests: $pass/41 PASS ($label)" }
+    if ($pass -ne 44) { throw "tests: $pass/44 PASS ($label)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook ($label)" }
     $forge = if ($run.official) { "official build" } else { "modern189 build" }
     if (-not (Get-Content run/last-launch.log | Select-String "Forge: $forge")) { throw "wrong Forge jar ($label)" }
-    "tests: 41/41 PASS ($label)"
+    "tests: 41/44 PASS ($label)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py

@@ -53,7 +53,7 @@ public final class ConfigScreenTest {
             Properties after = read(file);
             display.invoke(mc, (Object) null);
             boolean comments = new java.util.Scanner(file, "ISO-8859-1").useDelimiter("\\A").next().contains("# noHitDelay");
-            boolean ok = open && rows == 10 && "true".equals(on) && "false".equals(after.getProperty("noHitDelayMultiplayer"))
+            boolean ok = open && rows == 12 && "true".equals(on) && "false".equals(after.getProperty("noHitDelayMultiplayer"))
                     && "60".equals(after.getProperty("menuFramerate")) && comments;
             System.out.println("[m189test] RESULT modern189-config-screen " + (ok ? "PASS" : "FAIL") + " open: " + open + ", "
                     + rows + " options, noHitDelayMultiplayer saved as " + on + " then "

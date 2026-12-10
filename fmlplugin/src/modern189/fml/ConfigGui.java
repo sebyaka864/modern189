@@ -35,6 +35,8 @@ public class ConfigGui extends GuiConfig {
         {"rawMouseInput", "true", "Raw mouse input", "Mouse movement in the game without the system's pointer acceleration, like 1.15+"},
         {"borderlessFullscreen", "true", "Borderless fullscreen", "F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash"},
         {"shiftDrag", "true", "Shift-drag in inventories", "Shift + held left button moves every slot the mouse passes over (off with Mouse Tweaks)"},
+        {"muteInBackground", "false", "Mute in background", "No sound while another window has the focus"},
+        {"reconnectButton", "true", "Reconnect button", "Reconnect on the screen shown after losing a server connection"},
     };
     private static volatile List<Option> shown = new ArrayList<Option>();
 
@@ -56,17 +58,17 @@ public class ConfigGui extends GuiConfig {
         }
         options.add(new Option("menuFramerate", "Menu framerate", "Frame cap in menus outside a world (vanilla: 30); "
                 + "the video setting still applies if lower", ConfigGuiType.INTEGER, Integer.valueOf(60),
-                Integer.valueOf(number(current, "menuFramerate", 60, 10)), Integer.valueOf(10), Integer.valueOf(260)));
+                Integer.valueOf(number(current, "menuFramerate", 60, 10, 260)), Integer.valueOf(10), Integer.valueOf(260)));
         options.add(new Option("backgroundFramerate", "Background framerate", "Frame cap while another window has the "
                 + "focus (10 when minimized); 0 turns it off", ConfigGuiType.INTEGER, Integer.valueOf(60),
-                Integer.valueOf(number(current, "backgroundFramerate", 60, 0)), Integer.valueOf(0), Integer.valueOf(260)));
+                Integer.valueOf(number(current, "backgroundFramerate", 60, 0, 260)), Integer.valueOf(0), Integer.valueOf(260)));
         shown = options;
         return new ArrayList<IConfigElement>(options);
     }
 
-    private static int number(Properties current, String key, int def, int min) {
+    private static int number(Properties current, String key, int def, int min, int max) {
         try {
-            return Math.max(min, Math.min(260, Integer.parseInt(current.getProperty(key, String.valueOf(def)).trim())));
+            return Math.max(min, Math.min(max, Integer.parseInt(current.getProperty(key, String.valueOf(def)).trim())));
         } catch (NumberFormatException e) {
             return def;
         }

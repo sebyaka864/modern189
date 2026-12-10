@@ -33,6 +33,8 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("shiftDrag", "true");
         DEFAULTS.setProperty("menuFramerate", "60");
         DEFAULTS.setProperty("backgroundFramerate", "60");
+        DEFAULTS.setProperty("muteInBackground", "false");
+        DEFAULTS.setProperty("reconnectButton", "true");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -55,7 +57,9 @@ public final class ClientTweaks {
                             + " borderlessFullscreen - F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash\n"
                             + " shiftDrag      - in inventories, shift + held left button moves every slot the mouse passes over\n"
                             + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower\n"
-                            + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off");
+                            + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off\n"
+                            + " muteInBackground - no sound while another window has the focus\n"
+                            + " reconnectButton - Reconnect on the screen shown after losing a server connection");
                 }
             }
         } catch (IOException e) {

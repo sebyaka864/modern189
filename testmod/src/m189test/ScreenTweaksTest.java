@@ -50,6 +50,12 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            reconnect();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT reconnect-button FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
             twitch();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT twitch-removed FAIL " + t);
@@ -241,6 +247,33 @@ public final class ScreenTweaksTest {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Object now = minecraft.getField("field_71462_r").get(minecraft.getMethod("func_71410_x").invoke(null));
         return id == 0x6d189011 ? (now == null ? "none" : now.getClass().getName()) : label;
+    }
+
+    /** The disconnected screen after a server connection: Reconnect under Back to server list, for that server. */
+    private static void reconnect() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Field last = Class.forName("modern189.fml.ClientExtras").getDeclaredField("lastServer");
+        last.setAccessible(true);
+        last.set(null, Class.forName("net.minecraft.client.multiplayer.ServerData")
+                .getConstructor(String.class, String.class, boolean.class).newInstance("m189test", "127.0.0.1:1", false));
+        Object disconnected = Class.forName("net.minecraft.client.gui.GuiDisconnected")
+                .getConstructor(guiScreen, String.class, Class.forName("net.minecraft.util.IChatComponent"))
+                .newInstance(null, "disconnect.lost", Class.forName("net.minecraft.util.ChatComponentText")
+                        .getConstructor(String.class).newInstance("m189test"));
+        Method display = minecraft.getMethod("func_147108_a", guiScreen);
+        display.invoke(mc, disconnected);
+        Object back = findButton(disconnected, 0);
+        Object again = findButton(disconnected, 0x6d189013);
+        Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
+        Field y = button.getField("field_146129_i");
+        String label = again == null ? null : (String) button.getField("field_146126_j").get(again);
+        boolean ok = back != null && again != null && "Reconnect".equals(label) && y.getInt(again) > y.getInt(back);
+        last.set(null, null);
+        display.invoke(mc, (Object) null);
+        System.out.println("[m189test] RESULT reconnect-button " + (ok ? "PASS" : "FAIL") + " "
+                + (again == null ? "no Reconnect button" : "\"" + label + "\" under Back to server list"));
     }
 
     /** No stream key in the key list or bound to a key, and the stream is the game's NullStream (no Twitch SDK). */

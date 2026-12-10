@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.1-alpha
+
+### Install
+
+In a 0.8.2 or later instance: **Update to 0.9.1-alpha** in the main menu, then restart the game. Otherwise download
+`modern189-0.9.1-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25
+under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New
+
+- **Reconnect** on the screen shown after losing a server connection: joins the same server again.
+- **Mute in background** (modern189 Settings, off by default): no sound while another window has the focus.
+- **F3** shows the modern189 and LWJGL versions.
+- `tools/release.ps1 -NoLaunch` publishes without starting the game, for code that already passed the tests.
+
+### Tests
+
+- Reconnect button, muting in the background, the F3 line (44 checks in total).
+
+
 ## 0.9.0-alpha
 
 ### Install
