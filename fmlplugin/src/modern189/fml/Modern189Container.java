@@ -11,6 +11,7 @@ import com.google.common.eventbus.Subscribe;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.ICrashCallable;
 import net.minecraftforge.fml.common.LoadController;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -56,6 +57,18 @@ public class Modern189Container extends DummyModContainer {
 
     @Subscribe
     public void preInit(FMLPreInitializationEvent event) {
+        FMLCommonHandler.instance().registerCrashCallable(new ICrashCallable() {
+            @Override
+            public String getLabel() {
+                return "modern189";
+            }
+
+            @Override
+            public String call() {
+                return VERSION + " on Java " + System.getProperty("java.version") + " ("
+                        + System.getProperty("java.vendor") + "), LWJGL " + org.lwjgl.Sys.getVersion();
+            }
+        });
         if (FMLCommonHandler.instance().getSide().isClient()) {
             MenuTweaks tweaks = new MenuTweaks();
             MinecraftForge.EVENT_BUS.register(tweaks);

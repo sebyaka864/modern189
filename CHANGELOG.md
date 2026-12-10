@@ -41,6 +41,7 @@ Minecraft and Forge are downloaded by the launcher; the zip only holds modern189
 - Realms is gone: no main menu button, no notifications, no Options switch.
 - modern189 is listed in the Mods screen and named in the main menu and window title.
 - The Mods screen's search label reads "Search:" instead of Forge's "Search\:".
+- Crash reports name the modern189, Java and LWJGL versions.
 
 Each client tweak can be switched off in `config/modern189.properties`.
 
