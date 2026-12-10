@@ -151,9 +151,16 @@ Step-by-step guide and troubleshooting: [docs/INSTALL-PRISM.md](docs/INSTALL-PRI
 3. In the instance settings, under **Java**, select the `javaw.exe` of a Java 25 installation.
 4. Put your mods in the instance's `minecraft/mods` folder and launch.
 
-The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two local components do the rest:
+The instance takes Minecraft 1.8.9 from the launcher. Three local components do the rest:
+- `net.minecraftforge` is the launcher's Forge 11.15.1.2318 component with the modern189 Forge build as its jar;
 - `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
 - `dev.modern189` adds the agent, the entry point and the newer libraries.
+
+**Updating** (from an instance made with 0.8.1 or later): when a new version is out, the main menu shows
+**Update to …** next to Mods. It downloads the release's Prism zip and puts its jars and launcher files into the
+instance; the next start runs the new version. Worlds, options, your mods and the instance's Java and memory
+settings stay. Every jar carries its version in its name, so nothing the running game holds open is overwritten;
+old jars Windows keeps locked are removed on the next start. Older instances need one more import.
 
 ### Tests
 
@@ -183,7 +190,8 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
 it builds everything, requires 31/31 PASS with the modern189 Forge in both launch modes and with the official Forge
-jar, writes `update.json`, commits, tags, pushes and creates
+jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
+the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
 
 ### From source

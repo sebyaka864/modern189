@@ -38,6 +38,11 @@ foreach ($run in @(@{ flat = $false; official = $false }, @{ flat = $true; offic
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py
 $zip = "build/modern189-$Version-prism.zip"
+# The in-game updater on this zip: an older instance updated in place; also downloads the last published zip.
+$published = ([regex]::Match((git show HEAD:update.json) -join "`n", '"1.8.9-latest": "([^"]+)"')).Groups[1].Value
+$updater = java -cp build/boot.jar dev.modern189.boot.UpdaterTest $zip build/updater-test $published
+$updater
+if ($LASTEXITCODE -ne 0 -or -not ($updater -match "RESULT updater PASS")) { throw "updater test failed" }
 
 $notes = $changelog -replace "(?s)^.*?\n## $([regex]::Escape($Version))\s*\n", "" -replace "(?s)\n## .*$", ""
 $notesFile = Join-Path $root "build/release-notes.md"

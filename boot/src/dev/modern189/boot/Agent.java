@@ -311,6 +311,7 @@ public final class Agent implements ClassFileTransformer {
     }
 
     public static void premain(String args, Instrumentation inst) {
+        Updater.finishPending();
         ReflectionUnlock.run();
         inst.addTransformer(new Agent());
     }

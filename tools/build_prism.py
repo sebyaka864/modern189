@@ -22,6 +22,9 @@ LWJGL_META = "https://meta.prismlauncher.org/v1/org.lwjgl3/%s.json" % LWJGL
 LWJGL_MODULES = ("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal")
 FORGE_META = "https://meta.prismlauncher.org/v1/net.minecraftforge/11.15.1.2318.json"
 FORGE_JAR = "forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
+# The version in the file name lets the in-game updater add a new Forge jar while the old one is open.
+FORGE_LOCAL = "net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9:universal-m189-%s" % VERSION
+FORGE_LOCAL_FILE = "forge-1.8.9-11.15.1.2318-1.8.9-universal-m189-%s.jar" % VERSION
 
 JVM_ARGS = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"] + [
     "--add-opens=%s=ALL-UNNAMED" % m for m in (
@@ -84,7 +87,7 @@ def forge_patch():
     """The launcher's Forge component, with the modern189 Forge build (tools/build-forge.ps1) as its jar."""
     with urllib.request.urlopen(FORGE_META) as r:
         meta = json.load(r)
-    libs = [{"name": lib["name"], "MMC-hint": "local"} if lib["name"].startswith("net.minecraftforge:forge:") else lib
+    libs = [{"name": FORGE_LOCAL, "MMC-hint": "local"} if lib["name"].startswith("net.minecraftforge:forge:") else lib
             for lib in meta["libraries"]]
     if libs == meta["libraries"]:
         raise SystemExit("Forge library not found in " + FORGE_META)
@@ -126,7 +129,7 @@ def main():
         z.writestr("modern189/patches/org.lwjgl.json", json.dumps(lwjgl_patch(), indent=2))
         z.writestr("modern189/patches/dev.modern189.json", json.dumps(modern189_patch(), indent=2))
         z.writestr("modern189/patches/net.minecraftforge.json", json.dumps(forge_patch(), indent=2))
-        z.write(os.path.join(BUILD, FORGE_JAR), "modern189/libraries/" + FORGE_JAR)
+        z.write(os.path.join(BUILD, FORGE_JAR), "modern189/libraries/" + FORGE_LOCAL_FILE)
         for name, jar in LOCAL_JARS.items():
             z.write(os.path.join(BUILD, jar), "modern189/libraries/%s-%s.jar" % (name, VERSION))
         ninefix = sorted(glob.glob(os.path.join(BUILD, "ninefix-*.jar")))
