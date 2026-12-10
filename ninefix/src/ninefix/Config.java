@@ -27,6 +27,8 @@ final class Config {
     static final boolean LOCALE_FIX = get("localeFix");
     static final boolean XP_ORB_CLUMPING = get("xpOrbClumping");
     static final boolean PING_NUMBERS = get("pingNumbers");
+    static final boolean FAST_LANGUAGE_SWITCH = get("fastLanguageSwitch");
+    static final boolean SMOOTH_SCROLLING = get("smoothScrolling");
 
     private static boolean get(String key) {
         return Boolean.parseBoolean(PROPS.getProperty(key, "true").trim());
@@ -55,6 +57,8 @@ final class Config {
         defaults.setProperty("localeFix", "true");
         defaults.setProperty("xpOrbClumping", "true");
         defaults.setProperty("pingNumbers", "true");
+        defaults.setProperty("fastLanguageSwitch", "true");
+        defaults.setProperty("smoothScrolling", "true");
         Properties props = new Properties();
         props.putAll(defaults);
         File file = new File("config", "ninefix.properties");
@@ -84,7 +88,9 @@ final class Config {
                             + " noNightVisionFlash - no flashing when night vision is about to run out\n"
                             + " localeFix     - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes\n"
                             + " xpOrbClumping - nearby XP orbs merge into one (same total XP), fewer entities at mob farms\n"
-                            + " pingNumbers   - the tab list shows ping in milliseconds instead of bars");
+                            + " pingNumbers   - the tab list shows ping in milliseconds instead of bars\n"
+                            + " fastLanguageSwitch - picking a language reloads only the language files, not every resource\n"
+                            + " smoothScrolling - lists (servers, worlds, resource packs) scroll smoothly with the mouse wheel");
                 } finally {
                     out.close();
                 }

@@ -23,6 +23,7 @@ final class SelfTest {
             entityNaN();
             locale();
             patchedClassesLoad();
+            smoothScrolling();
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
         } catch (Throwable t) {
             System.out.println("[ninefix] RESULT selftest FAIL " + t);
@@ -112,6 +113,12 @@ final class SelfTest {
         public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().unregister(this);
             try {
+                language();
+            } catch (Throwable t) {
+                System.out.println("[ninefix] RESULT language FAIL " + t);
+                t.printStackTrace();
+            }
+            try {
                 chat();
             } catch (Throwable t) {
                 System.out.println("[ninefix] RESULT chat FAIL " + t);
@@ -150,7 +157,8 @@ final class SelfTest {
     private static void patchedClassesLoad() {
         String[] names = {"net.minecraft.entity.item.EntityXPOrb", "net.minecraft.client.gui.GuiPlayerTabOverlay",
                 "net.minecraft.client.renderer.EntityRenderer", "net.minecraft.client.renderer.InventoryEffectRenderer",
-                "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase"};
+                "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase", "net.minecraft.client.gui.GuiSlot",
+                "net.minecraft.client.gui.GuiLanguage$List"};
         StringBuilder failed = new StringBuilder();
         for (String name : names) {
             try {
@@ -160,6 +168,58 @@ final class SelfTest {
             }
         }
         System.out.println("[ninefix] RESULT patched-classes-load " + (failed.length() == 0 ? "PASS " + names.length + " classes" : "FAIL" + failed));
+    }
+
+    private static void smoothScrolling() throws InterruptedException {
+        Object slot = new Object();
+        float shown = 0;
+        Hooks.scrollWheel(slot, 30, shown);
+        StringBuilder path = new StringBuilder();
+        boolean increasing = true;
+        for (int frame = 0; frame < 40 && shown != 30; frame++) {
+            Thread.sleep(16);
+            float next = Hooks.scrollFrame(slot, shown);
+            increasing &= next >= shown;
+            shown = next;
+            if (frame < 5) {
+                path.append(Math.round(shown)).append(' ');
+            }
+        }
+        Hooks.scrollWheel(slot, 60, shown);
+        float dragged = Hooks.scrollFrame(slot, 5);
+        float afterDrag = Hooks.scrollFrame(slot, dragged);
+        boolean ok = increasing && shown == 30 && dragged == 5 && afterDrag == 5;
+        System.out.println("[ninefix] RESULT smooth-scrolling " + (ok ? "PASS" : "FAIL") + " 0 -> 30: " + path + "... "
+                + shown + "; drag to 5 stops the animation: " + afterDrag);
+    }
+
+    private static void language() throws ReflectiveOperationException {
+        Class<?> minecraftClass = Class.forName("net.minecraft.client.Minecraft");
+        Object mc = minecraftClass.getMethod("func_71410_x").invoke(null);
+        Object manager = minecraftClass.getMethod("func_135016_M").invoke(mc);
+        Class<?> languageClass = Class.forName("net.minecraft.client.resources.Language");
+        java.lang.reflect.Method code = languageClass.getMethod("func_135034_a");
+        java.lang.reflect.Method select = manager.getClass().getMethod("func_135045_a", languageClass);
+        java.lang.reflect.Method format = Class.forName("net.minecraft.client.resources.I18n").getMethod("func_135052_a", String.class, Object[].class);
+        Object english = null, romanian = null;
+        for (Object language : (java.util.Collection<?>) manager.getClass().getMethod("func_135040_d").invoke(manager)) {
+            if ("en_US".equals(code.invoke(language))) {
+                english = language;
+            } else if ("ro_RO".equals(code.invoke(language))) {
+                romanian = language;
+            }
+        }
+        select.invoke(manager, romanian);
+        long start = System.nanoTime();
+        Hooks.reloadLanguage(mc);
+        long ms = (System.nanoTime() - start) / 1000000;
+        String translated = (String) format.invoke(null, "gui.done", new Object[0]);
+        select.invoke(manager, english);
+        Hooks.reloadLanguage(mc);
+        String back = (String) format.invoke(null, "gui.done", new Object[0]);
+        boolean ok = !translated.equals(back) && back.equals("Done");
+        System.out.println("[ninefix] RESULT language " + (ok ? "PASS" : "FAIL") + " ro_RO \"" + translated + "\", en_US \""
+                + back + "\", reload " + ms + " ms");
     }
 
     private static void locale() {

@@ -57,6 +57,8 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | Locale fix | `localeFix` | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
 | XP orb clumping | `xpOrbClumping` | Nearby XP orbs merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without NineFix |
 | Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
+| Fast language switch | `fastLanguageSwitch` | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
+| Smooth scrolling | `smoothScrolling` | Lists such as servers, worlds, resource packs and languages glide to where the mouse wheel sends them; dragging the scrollbar stays instant |
 
 Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at

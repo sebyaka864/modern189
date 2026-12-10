@@ -195,7 +195,61 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 2);
         }
-        if (Config.NO_NIGHT_VISION_FLASH &&"net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
+        if (Config.FAST_LANGUAGE_SWITCH && "net.minecraft.client.gui.GuiLanguage$List".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_148144_a") || !m.desc.equals("(IZII)V")) {
+                        return 0;
+                    }
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (isCall(insn, INVOKEVIRTUAL, "net/minecraft/client/Minecraft", "func_110436_a")) {
+                            m.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "reloadLanguage",
+                                    "(Ljava/lang/Object;)V", false));
+                            return 1;
+                        }
+                    }
+                    return 0;
+                }
+            }, 1);
+        }
+        if (Config.SMOOTH_SCROLLING && "net.minecraft.client.gui.GuiSlot".equals(transformedName)) {
+            final String slot = "net/minecraft/client/gui/GuiSlot";
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (m.name.equals("func_148128_a") && m.desc.equals("(IIF)V")) {
+                        InsnList code = new InsnList();
+                        code.add(new VarInsnNode(ALOAD, 0));
+                        code.add(new VarInsnNode(ALOAD, 0));
+                        code.add(new VarInsnNode(ALOAD, 0));
+                        code.add(new FieldInsnNode(GETFIELD, slot, "field_148169_q", "F"));
+                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "scrollFrame", "(Ljava/lang/Object;F)F", false));
+                        code.add(new FieldInsnNode(PUTFIELD, slot, "field_148169_q", "F"));
+                        m.instructions.insert(code);
+                        return 1;
+                    }
+                    if (m.name.equals("func_178039_p") && m.desc.equals("()V")) {
+                        boolean afterWheel = false;
+                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                            if (isCall(insn, INVOKESTATIC, "org/lwjgl/input/Mouse", "getEventDWheel")) {
+                                afterWheel = true;
+                            } else if (afterWheel && insn.getOpcode() == PUTFIELD
+                                    && ((FieldInsnNode) insn).name.equals("field_148169_q")) {
+                                InsnList code = new InsnList();
+                                code.add(new VarInsnNode(ALOAD, 0));
+                                code.add(new InsnNode(SWAP));
+                                code.add(new VarInsnNode(ALOAD, 0));
+                                code.add(new FieldInsnNode(GETFIELD, slot, "field_148169_q", "F"));
+                                code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "scrollWheel", "(Ljava/lang/Object;FF)F", false));
+                                m.instructions.insertBefore(insn, code);
+                                return 1;
+                            }
+                        }
+                    }
+                    return 0;
+                }
+            }, 2);
+        }
+        if (Config.NO_NIGHT_VISION_FLASH && "net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_180438_a") || !m.desc.equals("(L" + ENTITY + ";F)F")) {

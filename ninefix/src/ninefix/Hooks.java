@@ -209,4 +209,70 @@ public final class Hooks {
         font.func_175063_a(text, x + width - 1 - font.func_78256_a(text), y, color);
         return true;
     }
+
+    // Fast language switching: picking a language reloaded every resource (textures, models, sounds), which takes
+    // seconds with mods. Only the language files change, so only the language manager reloads.
+
+    public static void reloadLanguage(Object minecraft) {
+        try {
+            Class<?> mc = minecraft.getClass();
+            Object languages = mc.getMethod("func_135016_M").invoke(minecraft);
+            Object resources = mc.getMethod("func_110442_L").invoke(minecraft);
+            languages.getClass().getMethod("func_110549_a", Class.forName("net.minecraft.client.resources.IResourceManager"))
+                    .invoke(languages, resources);
+        } catch (ReflectiveOperationException e) {
+            NineFix.LOG.warn("fast language reload failed, reloading all resources", e);
+            try {
+                minecraft.getClass().getMethod("func_110436_a").invoke(minecraft);
+            } catch (ReflectiveOperationException e2) {
+                throw new RuntimeException(e2);
+            }
+        }
+    }
+
+    // Smooth scrolling for GuiSlot lists (servers, worlds, resource packs, languages...): the mouse wheel sets a
+    // target and each frame moves part of the way there. Dragging or clamping cancels the animation.
+
+    private static final class Scroll {
+        float target, shown;
+        long lastFrame;
+        boolean active;
+    }
+
+    private static final java.util.Map<Object, Scroll> SCROLLS = new java.util.WeakHashMap<Object, Scroll>();
+
+    public static float scrollWheel(Object slot, float wanted, float current) {
+        Scroll s = SCROLLS.get(slot);
+        if (s == null) {
+            s = new Scroll();
+            SCROLLS.put(slot, s);
+        }
+        s.target = (s.active ? s.target : current) + (wanted - current);
+        s.shown = current;
+        if (!s.active) {
+            s.active = true;
+            s.lastFrame = System.nanoTime();
+        }
+        return current;
+    }
+
+    public static float scrollFrame(Object slot, float amount) {
+        Scroll s = SCROLLS.get(slot);
+        if (s == null || !s.active) {
+            return amount;
+        }
+        if (amount != s.shown) {
+            s.active = false;
+            return amount;
+        }
+        long now = System.nanoTime();
+        float seconds = Math.min(0.1F, (now - s.lastFrame) / 1.0E9F);
+        s.lastFrame = now;
+        float step = (s.target - s.shown) * (1.0F - (float) Math.exp(-seconds * 18.0F));
+        s.shown = Math.abs(s.target - s.shown - step) < 0.5F ? s.target : s.shown + step;
+        if (s.shown == s.target) {
+            s.active = false;
+        }
+        return s.shown;
+    }
 }
