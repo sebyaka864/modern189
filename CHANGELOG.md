@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.1-alpha
+
+### Install
+
+Download `modern189-0.7.1-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixes
+
+- **Taking a screenshot (F2) crashed the game** with `NoSuchMethodError: ClientTweaks.writeScreenshot` since
+  0.3.0-alpha: the background screenshot writer was deleted by mistake while its patch stayed. It is back.
+- The agent now checks that every hook a patch calls exists before patching; a missing hook skips that patch and
+  logs `missing hook` instead of crashing later. The release script fails on that message.
+- New test: every launch takes a real screenshot and waits for the PNG (24 results).
 ## 0.7.0-alpha
 
 ### Install

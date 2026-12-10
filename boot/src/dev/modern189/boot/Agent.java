@@ -97,12 +97,35 @@ public final class Agent implements ClassFileTransformer {
     private static final ClassDesc CLIENT_TWEAKS = ClassDesc.of("dev.modern189.boot.ClientTweaks");
 
     /**
+     * A patch that calls a hook which does not exist would only fail when the game reaches that code (a screenshot
+     * crashed this way in 0.3.0 to 0.7.0), so every patch checks its hooks first and is skipped if one is missing.
+     */
+    static boolean hookExists(ClassDesc owner, String name, String desc) {
+        String className = owner.descriptorString().substring(1, owner.descriptorString().length() - 1).replace('/', '.');
+        try {
+            for (java.lang.reflect.Method m : Class.forName(className, false, Agent.class.getClassLoader()).getDeclaredMethods()) {
+                if (m.getName().equals(name) && java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                        && java.lang.invoke.MethodType.methodType(m.getReturnType(), m.getParameterTypes())
+                                .toMethodDescriptorString().equals(desc)) {
+                    return true;
+                }
+            }
+        } catch (ClassNotFoundException e) {
+            // reported below
+        }
+        System.err.println("[modern189] ERROR missing hook " + className + "." + name + desc + ", patch skipped");
+        return false;
+    }
+    /**
      * Minecraft.clickMouse (func_147116_af): every write to leftClickCounter (field_71429_W) passes through
      * ClientTweaks.missPenalty. Minecraft.displayGuiScreen (func_147108_a): ClientTweaks.afterDisplayGuiScreen
      * runs before each return.
      */
     /** Calls ClientTweaks.hook(this) before every return of the instance methods with this name. */
     static byte[] beforeReturn(byte[] bytes, String method, String hook) {
+        if (!hookExists(CLIENT_TWEAKS, hook, "(Ljava/lang/Object;)V")) {
+            return bytes;
+        }
         ClassFile cf = ClassFile.of();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString(method),
@@ -117,6 +140,9 @@ public final class Agent implements ClassFileTransformer {
 
     /** Passes the String result of every call to owner.name through ClientTweaks.hook(String). */
     static byte[] afterCall(byte[] bytes, String owner, String name, String hook) {
+        if (!hookExists(CLIENT_TWEAKS, hook, "(Ljava/lang/String;)Ljava/lang/String;")) {
+            return bytes;
+        }
         ClassFile cf = ClassFile.of();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
             cb.with(e);
@@ -130,6 +156,9 @@ public final class Agent implements ClassFileTransformer {
 
     /** Sends every call to the static method owner.name(desc) to ClientTweaks.hook, which has the same descriptor. */
     static byte[] redirectStatic(byte[] bytes, String owner, String name, String desc, String hook) {
+        if (!hookExists(CLIENT_TWEAKS, hook, desc)) {
+            return bytes;
+        }
         ClassFile cf = ClassFile.of();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
             if (e instanceof java.lang.classfile.instruction.InvokeInstruction inv
@@ -144,6 +173,11 @@ public final class Agent implements ClassFileTransformer {
     }
 
     static byte[] patchMinecraft(byte[] bytes) {
+        if (!hookExists(CLIENT_TWEAKS, "missPenalty", "(I)I")
+                || !hookExists(CLIENT_TWEAKS, "afterDisplayGuiScreen", "(Ljava/lang/Object;)V")
+                || !hookExists(CLIENT_TWEAKS, "menuFramerate", "(Ljava/lang/Object;)I")) {
+            return bytes;
+        }
         int[] hits = new int[3];
         ClassFile cf = ClassFile.of();
         ClassTransform ct = (clb, ce) -> {
@@ -196,6 +230,9 @@ public final class Agent implements ClassFileTransformer {
      * The original body runs unchanged when the hook says false.
      */
     static byte[] returnTrueIf(byte[] bytes, String name, String hookName, String hookDesc) {
+        if (!hookExists(HOOKS, hookName, hookDesc)) {
+            return bytes;
+        }
         ClassFile cf = ClassFile.of();
         CodeTransform prefix = new CodeTransform() {
             @Override
@@ -319,6 +356,9 @@ public final class Agent implements ClassFileTransformer {
     /** Replace every call owner.name(desc) with a static call hookOwner.hookName(hookDesc); unchanged bytes if none. */
     static byte[] redirect(byte[] bytes, String owner, String name, String desc, ClassDesc hookOwner, String hookName,
                            String hookDesc) {
+        if (!hookExists(hookOwner, hookName, hookDesc)) {
+            return bytes;
+        }
         ClassDesc ownerDesc = ClassDesc.ofInternalName(owner);
         MethodTypeDesc target = MethodTypeDesc.ofDescriptor(desc);
         MethodTypeDesc hook = MethodTypeDesc.ofDescriptor(hookDesc);

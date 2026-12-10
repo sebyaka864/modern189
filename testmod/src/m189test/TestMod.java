@@ -26,6 +26,7 @@ public class TestMod {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         NetworkTest.run();
+        ScreenshotTest.register();
     }
 
     /** Guava 17 APIs that modern Guava removed; this mod is compiled against Guava 17 like real 1.8.9 mods. */
