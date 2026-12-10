@@ -144,7 +144,7 @@ public final class Agent implements ClassFileTransformer {
     }
 
     static byte[] patchMinecraft(byte[] bytes) {
-        int[] hits = new int[2];
+        int[] hits = new int[3];
         ClassFile cf = ClassFile.of();
         ClassTransform ct = (clb, ce) -> {
             if (ce instanceof MethodModel m && m.methodName().equalsString("func_147116_af")
@@ -169,12 +169,25 @@ public final class Agent implements ClassFileTransformer {
                     }
                     cb.with(e);
                 }));
+            } else if (ce instanceof MethodModel m && m.methodName().equalsString("func_90020_K")
+                    && m.methodType().equalsString("()I")) {
+                clb.transformMethod(m, java.lang.classfile.MethodTransform.transformingCode((cb, e) -> {
+                    if (e instanceof java.lang.classfile.instruction.ConstantInstruction c
+                            && Integer.valueOf(30).equals(c.constantValue())) {
+                        cb.aload(0);
+                        cb.invokestatic(CLIENT_TWEAKS, "menuFramerate", MethodTypeDesc.ofDescriptor("(Ljava/lang/Object;)I"));
+                        hits[2]++;
+                    } else {
+                        cb.with(e);
+                    }
+                }));
             } else {
                 clb.with(ce);
             }
         };
         byte[] out = cf.transformClass(cf.parse(bytes), ct);
-        System.out.println("[modern189] client tweaks: hit-delay sites=" + hits[0] + ", gui-close hooks=" + hits[1]);
+        System.out.println("[modern189] client tweaks: hit-delay sites=" + hits[0] + ", gui-close hooks=" + hits[1]
+                + ", menu framerate sites=" + hits[2]);
         return out;
     }
 

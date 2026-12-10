@@ -78,6 +78,7 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
 | Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
 | Async screenshots | `asyncScreenshots` | F2 encodes the PNG on a background thread, so the game does not freeze |
+| Menu framerate | `menuFramerate` | Menus outside a world run at up to 60 FPS (vanilla: 30) |
 
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
 sets. It changes no bytecode and only uses Forge events:
@@ -90,6 +91,9 @@ sets. It changes no bytecode and only uses Forge events:
 The Mods screen gets Cleanroom-style extras: **Website** and **Report Bug** (GitHub issues) for the selected mod,
 **Favorite** (favorites are starred and kept on top) and **Hide Libs** (hides Forge, FML, MCP and library mods; favorites
 stay). Both choices are saved in `config/modern189-modlist.properties`.
+
+modern189 also joins Forge's version check (`update.json` in this repository), so the Mods screen says when a newer
+release is out.
 
 The agent also replaces the "Powered by Forge" line of the main menu with "modern189 <version>", as Cleanroom does.
 The Forge version stays visible in the Mods screen.
@@ -119,6 +123,12 @@ Step-by-step guide and troubleshooting: [docs/INSTALL-PRISM.md](docs/INSTALL-PRI
 The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two local components do the rest:
 - `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
 - `dev.modern189` adds the agent, the entry point and the newer libraries.
+
+### Releasing
+
+`./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
+it builds everything, requires 13/13 PASS in both launch modes, writes `update.json`, commits, tags, pushes and creates
+the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
 
 ### From source
 

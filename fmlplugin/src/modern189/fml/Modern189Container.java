@@ -2,6 +2,8 @@ package modern189.fml;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.util.Arrays;
 import java.util.Scanner;
 
@@ -53,6 +55,15 @@ public class Modern189Container extends DummyModContainer {
     public boolean registerBus(EventBus bus, LoadController controller) {
         bus.register(this);
         return true;
+    }
+
+    @Override
+    public URL getUpdateUrl() {
+        try {
+            return new URL("https://raw.githubusercontent.com/sebyaka864/modern189/main/update.json");
+        } catch (MalformedURLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Subscribe

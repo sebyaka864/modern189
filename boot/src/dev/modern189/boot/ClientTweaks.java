@@ -27,6 +27,7 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("betterKeybinds", "true");
         DEFAULTS.setProperty("windowTheme", "true");
         DEFAULTS.setProperty("asyncScreenshots", "true");
+        DEFAULTS.setProperty("menuFramerate", "60");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -43,7 +44,8 @@ public final class ClientTweaks {
                             + " noHitDelay     - no 10-tick attack cooldown after a swing that hits nothing\n"
                             + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
                             + " windowTheme    - window title bar follows the Windows light/dark setting\n"
-                            + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game");
+                            + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game\n"
+                            + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower");
                 }
             }
         } catch (IOException e) {
@@ -93,32 +95,32 @@ public final class ClientTweaks {
     }
 
     private static final boolean ASYNC_SCREENSHOTS = config("asyncScreenshots", true);
-    private static java.util.concurrent.ExecutorService screenshotWriter;
+    private static final int MENU_FRAMERATE = menuFramerateConfig();
 
-    /** Replaces ImageIO.write in ScreenShotHelper.saveScreenshot. The image is a copy, so it can be encoded later. */
-    public static synchronized boolean writeScreenshot(java.awt.image.RenderedImage image, String format, java.io.File file)
-            throws IOException {
-        if (!ASYNC_SCREENSHOTS) {
-            return javax.imageio.ImageIO.write(image, format, file);
+    private static int menuFramerateConfig() {
+        try {
+            return Math.max(10, Integer.parseInt(CONFIG.getProperty("menuFramerate", "60").trim()));
+        } catch (NumberFormatException e) {
+            return 60;
         }
-        file.createNewFile();
-        if (screenshotWriter == null) {
-            screenshotWriter = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "modern189 screenshot writer");
-                t.setDaemon(true);
-                return t;
-            });
-        }
-        screenshotWriter.execute(() -> {
-            try {
-                javax.imageio.ImageIO.write(image, format, file);
-            } catch (IOException | RuntimeException e) {
-                System.err.println("[modern189] screenshot " + file + " not saved: " + e);
-            }
-        });
-        return true;
     }
 
+    private static Field settingsField, limitFramerate;
+
+    /** Minecraft.getLimitFramerate in menus; the player's own limit wins when it is lower (260 means unlimited). */
+    public static int menuFramerate(Object minecraft) {
+        try {
+            if (limitFramerate == null) {
+                settingsField = minecraft.getClass().getDeclaredField("field_71474_y");
+                settingsField.setAccessible(true);
+                limitFramerate = settingsField.getType().getDeclaredField("field_74350_i");
+                limitFramerate.setAccessible(true);
+            }
+            return Math.min(MENU_FRAMERATE, limitFramerate.getInt(settingsField.get(minecraft)));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return MENU_FRAMERATE;
+        }
+    }
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
     private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
 

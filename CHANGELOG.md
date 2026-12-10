@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0-alpha
+
+### Install
+
+Download `modern189-0.3.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New
+
+- Update notifications: modern189 takes part in Forge's version check, so the Mods screen shows
+  "Update Available" with a link when a newer release is out. Turn it off with Forge's `version_checking` config.
+- Menus outside a world run at up to 60 FPS instead of vanilla's 30 (`menuFramerate` in
+  `config/modern189.properties`; a lower frame limit in Video Settings still wins).
+
+### For developers
+
+- `tools/release.ps1 -Version x -Message "..."` builds, runs both test launches, writes `update.json`, tags and
+  publishes a GitHub prerelease with the Prism zip.
 ## 0.2.0-alpha
 
 ### Install
