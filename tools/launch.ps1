@@ -19,7 +19,7 @@ $game = Join-Path $run "game"
 New-Item -ItemType Directory -Force $game | Out-Null
 # GC per https://exa.y2k.diy/newsitetmp/jvm-args for Java 25: ZGC (generational) + compact object headers,
 # Xms = Xmx to avoid heap resizing. Nothing else: the JVM defaults are already tuned.
-$argsList = @("-Xms$Memory", "-Xmx$Memory", "-XX:+UseZGC", "-XX:+UseCompactObjectHeaders", "-XX:+UseStringDeduplication","-Djava.library.path=$(Join-Path $run 'natives')") + $JvmArgs + @(
+$argsList = @("-Xms$Memory", "-Xmx$Memory", "-XX:+UseZGC", "-XX:+UseCompactObjectHeaders", "-XX:+UseStringDeduplication", "-Dninefix.selftest=true","-Djava.library.path=$(Join-Path $run 'natives')") + $JvmArgs + @(
   "-cp", $cp, "dev.modern189.boot.Boot",
   "--username", "Dev", "--version", "1.8.9", "--gameDir", $game,
   "--assetsDir", (Join-Path $run "assets"), "--assetIndex", "1.8",

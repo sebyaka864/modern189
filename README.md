@@ -36,6 +36,21 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms removed ([details](#client-tweaks)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
+## NineFix
+
+`ninefix/` (built into `build/ninefix-<version>.jar` by `tools/build-ninefix.ps1`) is a separate Forge 1.8.9 coremod with
+performance fixes, in the spirit of Chibi. It targets Java 8 bytecode and Forge's own ASM 5, so it does not depend on
+modern189. The Prism instance ships it in `minecraft/mods`.
+
+| Fix | Switch | What it does |
+|---|---|---|
+| Fast Workbench | `fastWorkbench` | Crafting tries the last matching recipe before scanning them all (7.8 µs → 0.07 µs per lookup) |
+| Fast Furnace | `fastFurnace` | Smelting results are remembered per item and metadata (459 ns → 67 ns) |
+
+Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
+cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at
+runtime.
+
 ## Runtime
 
 - Java 25 (tested with Temurin 25.0.5)

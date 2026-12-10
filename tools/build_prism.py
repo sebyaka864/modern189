@@ -6,6 +6,7 @@ loads the agent, sets the entry point and brings current Log4j, Guava and common
 is listed twice the launcher keeps the higher version).
 """
 import hashlib
+import glob
 import json
 import os
 import urllib.request
@@ -108,7 +109,10 @@ def main():
         z.writestr("modern189/patches/dev.modern189.json", json.dumps(modern189_patch(), indent=2))
         for name, jar in LOCAL_JARS.items():
             z.write(os.path.join(BUILD, jar), "modern189/libraries/%s-%s.jar" % (name, VERSION))
-        z.writestr("modern189/minecraft/mods/.keep", "")
+        ninefix = sorted(glob.glob(os.path.join(BUILD, "ninefix-*.jar")))
+        if not ninefix:
+            raise SystemExit("build/ninefix-*.jar missing: run tools/build-ninefix.ps1")
+        z.write(ninefix[-1], "modern189/minecraft/mods/" + os.path.basename(ninefix[-1]))
     print("built " + os.path.relpath(out, ROOT))
 
 

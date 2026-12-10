@@ -22,11 +22,12 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 
 ./tools/build.ps1 | Out-Null
 ./tools/build-shim.ps1 | Out-Null
+./tools/build-ninefix.ps1 | Out-Null
 foreach ($flat in $false, $true) {
     ./tools/launch.ps1 -Flat:$flat -TimeoutSec 60 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 13) { throw "tests: $pass/13 PASS (flat=$flat)" }
-    "tests: 13/13 PASS (flat=$flat)"
+    if ($pass -ne 15) { throw "tests: $pass/15 PASS (flat=$flat)" }
+    "tests: 15/15 PASS (flat=$flat)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py
@@ -45,4 +46,5 @@ git tag -a "v$Version" -m "modern189 $Version"
 $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
-& $gh release create "v$Version" $zip --title "modern189 $Version" --notes-file $notesFile --prerelease
+$ninefix = (Get-ChildItem build/ninefix-*.jar)[0].FullName
+& $gh release create "v$Version" $zip $ninefix --title "modern189 $Version" --notes-file $notesFile --prerelease

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0-alpha
+
+### Install
+
+Download `modern189-0.4.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New: NineFix
+
+A separate performance mod, included in the Prism instance and attached below as `ninefix-0.1.0.jar`.
+It is built for Java 8, so it can also be dropped into a plain Forge 1.8.9 `mods` folder (not tested there yet).
+
+- **Fast Workbench**: crafting tries the recipe that matched last before scanning every recipe, so shift-click
+  crafting and refilling the grid stay fast in big modpacks. Lookup in the test setup: 7.8 µs → 0.07 µs.
+- **Fast Furnace**: smelting results are remembered per item and metadata; the cache resets when the smelting list
+  changes size. Lookup: 459 ns → 67 ns.
+
+Both are on by default and can be switched off in `config/ninefix.properties`.
+A self test (`-Dninefix.selftest=true`) checks every cached answer against vanilla: 119 shaped recipes and
+26 smelting recipes give identical results.
+
+If two recipes match the same grid, the cached one can win over the one Forge registered first. Turn off
+`fastWorkbench` if a modpack relies on that order.
 ## 0.3.0-alpha
 
 ### Install
