@@ -33,7 +33,7 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
 | Prism Launcher / MultiMC instance | 🧪 new | `tools/build_prism.py`, see [Running](#running) |
 | Scala 2.11.1 → 2.11.12 | ✅ done | 2.11.1 throws on Java 9+ version checks; 2.11.12 is binary compatible |
-| Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms button removed ([details](#client-tweaks)) |
+| Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms removed ([details](#client-tweaks)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
 ## Runtime
@@ -80,8 +80,12 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
 sets. It changes no bytecode and only uses Forge events:
-- modern189 is listed in the Mods screen, with logo, version and links, and named in the main menu corner and window title;
-- the Realms button is gone (Realms for 1.8.9 is shut down), and the Mods button takes its row. Realms code never runs.
+- modern189 is listed in the Mods screen, with logo, version and links, and named in the window title;
+- Realms for 1.8.9 is shut down: its main menu button and the Realms Notifications switch in Options are gone, and the
+  notifications (which contact the Realms servers from the main menu) are turned off. The Mods button takes the free row.
+
+The agent also replaces the "Powered by Forge" line of the main menu with "modern189 <version>", as Cleanroom does.
+The Forge version stays visible in the Mods screen.
 
 ## Performance
 
@@ -97,7 +101,8 @@ sets. It changes no bytecode and only uses Forge events:
 
 ### Prism Launcher (or another MultiMC-based launcher)
 
-1. Build the instance: `python tools/build_prism.py` (after the build steps below) writes `build/modern189-prism.zip`.
+1. Download `modern189-<version>-prism.zip` from the [releases](https://github.com/sebyaka864/modern189/releases), or build it:
+   `python tools/build_prism.py` (after the build steps below) writes it to `build/`.
 2. In Prism Launcher: **Add Instance → Import**, and pick the zip.
 3. In the instance settings, under **Java**, select the `javaw.exe` of a Java 25 installation.
 4. Put your mods in the instance's `minecraft/mods` folder and launch.

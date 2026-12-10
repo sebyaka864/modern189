@@ -54,6 +54,38 @@ public final class ClientTweaks {
         return v == null ? def : Boolean.parseBoolean(v.trim());
     }
 
+    public static final String VERSION = readVersion();
+
+    private static String readVersion() {
+        try (java.io.InputStream in = ClientTweaks.class.getResourceAsStream("/modern189.version")) {
+            return in == null ? "dev" : new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            return "dev";
+        }
+    }
+
+    /** End of FMLCommonHandler.computeBranding: the "Powered by Forge" line names modern189, as Cleanroom does. */
+    public static void rebrand(Object handler) {
+        try {
+            for (String name : new String[] {"brandings", "brandingsNoMC"}) {
+                Field f = handler.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                java.util.List<?> old = (java.util.List<?>) f.get(handler);
+                if (old == null) {
+                    continue;
+                }
+                java.util.List<String> out = new java.util.ArrayList<>(old.size());
+                for (Object line : old) {
+                    String s = String.valueOf(line);
+                    out.add(s.startsWith("Powered by Forge") ? "modern189 " + VERSION : s);
+                }
+                f.set(handler, java.util.Collections.unmodifiableList(out));
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            System.err.println("[modern189] branding unchanged: " + e);
+        }
+    }
+
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
     private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
 

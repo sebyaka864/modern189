@@ -27,6 +27,7 @@ foreach ($s in $shims) {
   if ($LASTEXITCODE -ne 0) { throw "javac failed for $($s.name)" }
   $res = Join-Path $root "$($s.name)\resources"
   if (Test-Path $res) { Copy-Item -Recurse -Force "$res\*" $out }
+  if ($s.name -eq "fmlplugin") { Copy-Item (Join-Path $root "VERSION") (Join-Path $out "modern189.version") }
   jar --create --file (Join-Path $root "build\$($s.name).jar") -C $out .
   "built build/$($s.name).jar"
 }

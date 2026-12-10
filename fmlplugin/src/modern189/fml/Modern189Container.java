@@ -1,6 +1,9 @@
 package modern189.fml;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Scanner;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
@@ -13,7 +16,22 @@ import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 public class Modern189Container extends DummyModContainer {
-    public static final String VERSION = "0.5.0";
+    public static final String VERSION = readVersion();
+
+    private static String readVersion() {
+        InputStream in = Modern189Container.class.getResourceAsStream("/modern189.version");
+        if (in == null) {
+            return "dev";
+        }
+        try {
+            return new Scanner(in, "UTF-8").useDelimiter("\\A").next().trim();
+        } finally {
+            try {
+                in.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
 
     public Modern189Container() {
         super(new ModMetadata());
@@ -42,6 +60,7 @@ public class Modern189Container extends DummyModContainer {
             MenuTweaks tweaks = new MenuTweaks();
             MinecraftForge.EVENT_BUS.register(tweaks);
             tweaks.setWindowTitle();
+            tweaks.disableRealmsNotifications();
         }
     }
 }

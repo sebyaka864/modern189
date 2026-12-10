@@ -1,4 +1,4 @@
-"""Build build/modern189-prism.zip: a Prism Launcher / MultiMC instance to import.
+"""Build build/modern189-<version>-prism.zip: a Prism Launcher / MultiMC instance to import.
 
 Minecraft 1.8.9 and Forge 11.15.1.2318 come from the launcher's own metadata. Two local patches do the rest:
 patches/org.lwjgl.json swaps LWJGL 2 for LWJGL 3 plus the LWJGL 2 API shim, and patches/dev.modern189.json
@@ -13,7 +13,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
-VERSION = "0.5.0"
+VERSION = open(os.path.join(ROOT, "VERSION")).read().strip()
 MAVEN = "https://repo1.maven.org/maven2/"
 LWJGL = "3.3.6"
 LWJGL_META = "https://meta.prismlauncher.org/v1/org.lwjgl3/%s.json" % LWJGL
@@ -100,7 +100,7 @@ def main():
     for jar in LOCAL_JARS.values():
         if not os.path.isfile(os.path.join(BUILD, jar)):
             raise SystemExit("missing build/%s: run tools/build.ps1 and tools/build-shim.ps1 first" % jar)
-    out = os.path.join(BUILD, "modern189-prism.zip")
+    out = os.path.join(BUILD, "modern189-%s-prism.zip" % VERSION)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modern189/instance.cfg", INSTANCE_CFG)
         z.writestr("modern189/mmc-pack.json", json.dumps(mmc_pack(), indent=2))

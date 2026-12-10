@@ -33,6 +33,7 @@ public final class Agent implements ClassFileTransformer {
         // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
         // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
         PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
+        PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
         // Log4Shell defence in depth: should an old Log4j ever be on the classpath, JNDI lookups resolve to nothing.
         PATCHES.put("org/apache/logging/log4j/core/lookup/JndiLookup", b -> returnNull(b, "lookup"));
         // Java 18+ throws on setSecurityManager. FML only uses it to trap System.exit from mods.
@@ -95,6 +96,20 @@ public final class Agent implements ClassFileTransformer {
      * ClientTweaks.missPenalty. Minecraft.displayGuiScreen (func_147108_a): ClientTweaks.afterDisplayGuiScreen
      * runs before each return.
      */
+    /** Calls ClientTweaks.hook(this) before every return of the instance methods with this name. */
+    static byte[] beforeReturn(byte[] bytes, String method, String hook) {
+        ClassFile cf = ClassFile.of();
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString(method),
+                (cb, e) -> {
+                    if (e instanceof java.lang.classfile.instruction.ReturnInstruction) {
+                        cb.aload(0);
+                        cb.invokestatic(CLIENT_TWEAKS, hook, MethodTypeDesc.ofDescriptor("(Ljava/lang/Object;)V"));
+                    }
+                    cb.with(e);
+                }));
+    }
+
     static byte[] patchMinecraft(byte[] bytes) {
         int[] hits = new int[2];
         ClassFile cf = ClassFile.of();
