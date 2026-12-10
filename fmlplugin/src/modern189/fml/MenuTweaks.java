@@ -50,6 +50,32 @@ public class MenuTweaks {
         }
     }
 
+    /** Twitch's stream keys (start/stop, pause, commercial, microphone): off Controls, unbound, never pressed. */
+    static final String[] TWITCH_KEYS = {"field_152396_an", "field_152397_ao", "field_152398_ap", "field_152399_aq"};
+
+    void disableTwitchKeys() {
+        try {
+            Object settings = gameSettings();
+            Class<?> keyBinding = Class.forName("net.minecraft.client.settings.KeyBinding");
+            Field all = field(settings.getClass(), "field_74324_K");
+            List<Object> kept = new java.util.ArrayList<Object>(java.util.Arrays.asList((Object[]) all.get(settings)));
+            @SuppressWarnings("unchecked")
+            List<Object> registry = (List<Object>) field(keyBinding, "field_74516_a").get(null);
+            Method setKey = keyBinding.getMethod("func_151462_b", int.class);
+            for (String name : TWITCH_KEYS) {
+                Object key = field(settings.getClass(), name).get(settings);
+                setKey.invoke(key, 0);
+                kept.remove(key);
+                registry.remove(key);
+            }
+            Object array = java.lang.reflect.Array.newInstance(keyBinding, kept.size());
+            all.set(settings, kept.toArray((Object[]) array));
+            keyBinding.getMethod("func_74508_b").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("modern189: Twitch keys", e);
+        }
+    }
+
     /**
      * The snooper sent hardware and play statistics to Mojang every 15 minutes, from the client and from the
      * singleplayer server; both ask this setting before each send. Its server is gone, and the switch leaves Options.

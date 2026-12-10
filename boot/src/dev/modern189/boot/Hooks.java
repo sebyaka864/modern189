@@ -23,11 +23,15 @@ public final class Hooks {
      * We unpack completely into a private jar, then copy the entries into the caller's stream.
      * It also closes System.out on the way, so it runs with a guarded System.out.
      */
-    /** GL11.glGetString, or a note when no OpenGL context is current on this thread. */
+    /**
+     * GL11.glGetString, or a note when no OpenGL context is current on this thread. LWJGL as the game loaded it (the
+     * client thread's context loader): another copy of the class would have no context and abort the JVM.
+     */
     public static String glGetString(int name) {
         try {
-            Class.forName("org.lwjgl.opengl.GL").getMethod("getCapabilities").invoke(null);
-            return (String) Class.forName("org.lwjgl.opengl.GL11").getMethod("glGetString", int.class).invoke(null, name);
+            ClassLoader lwjgl = Thread.currentThread().getContextClassLoader();
+            Class.forName("org.lwjgl.opengl.GL", true, lwjgl).getMethod("getCapabilities").invoke(null);
+            return (String) Class.forName("org.lwjgl.opengl.GL11", true, lwjgl).getMethod("glGetString", int.class).invoke(null, name);
         } catch (Throwable t) {
             return "(no OpenGL context)";
         }

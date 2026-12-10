@@ -54,16 +54,22 @@ public class ConfigGui extends GuiConfig {
             options.add(new Option(option[0], option[2], option[3], ConfigGuiType.BOOLEAN, def,
                     Boolean.valueOf(current.getProperty(option[0], option[1]).trim()), null, null));
         }
-        int framerate = 60;
-        try {
-            framerate = Math.max(10, Math.min(260, Integer.parseInt(current.getProperty("menuFramerate", "60").trim())));
-        } catch (NumberFormatException ignored) {
-        }
         options.add(new Option("menuFramerate", "Menu framerate", "Frame cap in menus outside a world (vanilla: 30); "
                 + "the video setting still applies if lower", ConfigGuiType.INTEGER, Integer.valueOf(60),
-                Integer.valueOf(framerate), Integer.valueOf(10), Integer.valueOf(260)));
+                Integer.valueOf(number(current, "menuFramerate", 60, 10)), Integer.valueOf(10), Integer.valueOf(260)));
+        options.add(new Option("backgroundFramerate", "Background framerate", "Frame cap while another window has the "
+                + "focus (10 when minimized); 0 turns it off", ConfigGuiType.INTEGER, Integer.valueOf(60),
+                Integer.valueOf(number(current, "backgroundFramerate", 60, 0)), Integer.valueOf(0), Integer.valueOf(260)));
         shown = options;
         return new ArrayList<IConfigElement>(options);
+    }
+
+    private static int number(Properties current, String key, int def, int min) {
+        try {
+            return Math.max(min, Math.min(260, Integer.parseInt(current.getProperty(key, String.valueOf(def)).trim())));
+        } catch (NumberFormatException e) {
+            return def;
+        }
     }
 
     private static Properties read() {

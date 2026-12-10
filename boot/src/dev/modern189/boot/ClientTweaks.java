@@ -32,6 +32,7 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("borderlessFullscreen", "true");
         DEFAULTS.setProperty("shiftDrag", "true");
         DEFAULTS.setProperty("menuFramerate", "60");
+        DEFAULTS.setProperty("backgroundFramerate", "60");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -53,7 +54,8 @@ public final class ClientTweaks {
                             + " rawMouseInput  - mouse movement in the game without the system's pointer acceleration, like 1.15+\n"
                             + " borderlessFullscreen - F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash\n"
                             + " shiftDrag      - in inventories, shift + held left button moves every slot the mouse passes over\n"
-                            + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower");
+                            + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower\n"
+                            + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off");
                 }
             }
         } catch (IOException e) {
@@ -136,6 +138,48 @@ public final class ClientTweaks {
             return 60;
         }
     }
+
+    private static final int BACKGROUND_FRAMERATE = backgroundFramerateConfig();
+    private static java.lang.invoke.MethodHandle displayActive, displayVisible;
+
+    private static int backgroundFramerateConfig() {
+        try {
+            int fps = Integer.parseInt(CONFIG.getProperty("backgroundFramerate", "60").trim());
+            return fps <= 0 ? 0 : Math.max(10, fps);
+        } catch (NumberFormatException e) {
+            return 60;
+        }
+    }
+
+    /** Minecraft.getLimitFramerate: lower while the window is in the background, lowest while minimized. */
+    public static int backgroundFramerate(int fps) {
+        if (BACKGROUND_FRAMERATE == 0) {
+            return fps;
+        }
+        try {
+            if (displayActive == null) {
+                Class<?> display = Class.forName("org.lwjgl.opengl.Display", true,
+                        Thread.currentThread().getContextClassLoader());
+                java.lang.invoke.MethodType type = java.lang.invoke.MethodType.methodType(boolean.class);
+                displayVisible = java.lang.invoke.MethodHandles.publicLookup().findStatic(display, "isVisible", type);
+                displayActive = java.lang.invoke.MethodHandles.publicLookup().findStatic(display, "isActive", type);
+            }
+            if (!(boolean) displayVisible.invokeExact()) {
+                return Math.min(fps, 10);
+            }
+            if (!(boolean) displayActive.invokeExact()) {
+                return Math.min(fps, BACKGROUND_FRAMERATE);
+            }
+        } catch (Throwable t) {
+            if (!backgroundFramerateOff) {
+                backgroundFramerateOff = true;
+                System.err.println("[modern189] background framerate cap off: " + t);
+            }
+        }
+        return fps;
+    }
+
+    private static boolean backgroundFramerateOff;
 
     private static Field settingsField, limitFramerate;
 

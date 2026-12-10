@@ -45,6 +45,40 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            twitch();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT twitch-removed FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
+            final Method gl = Class.forName("dev.modern189.boot.Hooks").getMethod("glGetString", int.class);
+            String vendor = (String) gl.invoke(null, 0x1F00);
+            final String[] noContext = new String[1];
+            Thread other = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        noContext[0] = (String) gl.invoke(null, 0x1F00);
+                    } catch (Exception e) {
+                        noContext[0] = String.valueOf(e);
+                    }
+                }
+            });
+            other.setContextClassLoader(Thread.currentThread().getContextClassLoader());
+            other.start();
+            other.join();
+            boolean ok = vendor != null && !vendor.startsWith("(no OpenGL") && "(no OpenGL context)".equals(noContext[0]);
+            System.out.println("[m189test] RESULT crash-report-gl " + (ok ? "PASS" : "FAIL") + " the crash report's OpenGL lines read " + vendor
+                    + " on the game thread, " + noContext[0] + " on a thread without a context");
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT crash-report-gl FAIL " + t);
+        }
+        try {
+            minimizedFramerate();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT background-framerate FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
             fullscreen();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT borderless-fullscreen FAIL " + t);
@@ -181,6 +215,72 @@ public final class ScreenTweaksTest {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Object now = minecraft.getField("field_71462_r").get(minecraft.getMethod("func_71410_x").invoke(null));
         return id == 0x6d189011 ? (now == null ? "none" : now.getClass().getName()) : label;
+    }
+
+    /** No stream key in the key list or bound to a key, and the stream is the game's NullStream (no Twitch SDK). */
+    private static void twitch() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Object settings = minecraft.getField("field_71474_y").get(mc);
+        Field all = settings.getClass().getDeclaredField("field_74324_K");
+        all.setAccessible(true);
+        List<Object> keys = java.util.Arrays.asList((Object[]) all.get(settings));
+        int listed = 0, bound = 0;
+        for (String name : new String[] {"field_152396_an", "field_152397_ao", "field_152398_ap", "field_152399_aq"}) {
+            Field f = settings.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            Object key = f.get(settings);
+            listed += keys.contains(key) ? 1 : 0;
+            bound += (Integer) key.getClass().getMethod("func_151463_i").invoke(key) != 0 ? 1 : 0;
+        }
+        Object stream = minecraft.getMethod("func_152346_Z").invoke(mc);
+        boolean sdk = isLoaded("tv.twitch.Core");
+        String streamClass = stream.getClass().getName();
+        boolean ok = listed == 0 && bound == 0 && streamClass.equals("net.minecraft.client.stream.NullStream") && !sdk;
+        System.out.println("[m189test] RESULT twitch-removed " + (ok ? "PASS" : "FAIL") + " stream keys in Controls: " + listed
+                + ", bound: " + bound + "; stream " + streamClass + ", Twitch SDK " + (sdk ? "loaded" : "not loaded"));
+    }
+
+    private static boolean isLoaded(String name) throws Exception {
+        Method find = ClassLoader.class.getDeclaredMethod("findLoadedClass", String.class);
+        find.setAccessible(true);
+        return find.invoke(ClassLoader.getSystemClassLoader(), name) != null
+                || find.invoke(Class.forName("net.minecraft.client.Minecraft").getClassLoader(), name) != null;
+    }
+
+    /** Minimized, the frame cap drops to 10; restored, it is back to what it was. Waits for the window to follow. */
+    private static void minimizedFramerate() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Method limit = minecraft.getMethod("func_90020_K");
+        Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
+        long window = (Long) Class.forName("org.lwjgl.opengl.Display").getMethod("getHandle").invoke(null);
+        setMinimized(glfw, window, false);
+        int before = (Integer) limit.invoke(mc);
+        boolean wentDown = setMinimized(glfw, window, true);
+        int minimized = (Integer) limit.invoke(mc);
+        boolean cameBack = setMinimized(glfw, window, false);
+        int after = (Integer) limit.invoke(mc);
+        boolean ok = wentDown && cameBack && minimized == Math.min(before, 10) && after == before;
+        System.out.println("[m189test] RESULT background-framerate " + (ok ? "PASS" : "FAIL") + " frame cap " + before
+                + ", minimized " + minimized + (wentDown ? "" : " (window did not minimize)") + ", restored " + after
+                + (cameBack ? "" : " (window did not come back)"));
+    }
+
+    private static boolean setMinimized(Class<?> glfw, long window, boolean minimized) throws Exception {
+        glfw.getMethod(minimized ? "glfwIconifyWindow" : "glfwRestoreWindow", long.class).invoke(null, window);
+        if (!minimized) {
+            glfw.getMethod("glfwFocusWindow", long.class).invoke(null, window);
+        }
+        Method visible = Class.forName("org.lwjgl.opengl.Display").getMethod("isVisible");
+        for (int i = 0; i < 40; i++) {
+            glfw.getMethod("glfwPollEvents").invoke(null);
+            if ((Boolean) visible.invoke(null) != minimized) {
+                return true;
+            }
+            Thread.sleep(50);
+        }
+        return false;
     }
 
     /** Looks at the button list and, for vanilla's screen, the two-column option rows. */

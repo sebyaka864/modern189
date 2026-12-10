@@ -196,10 +196,11 @@ public final class Agent implements ClassFileTransformer {
     static byte[] patchMinecraft(byte[] bytes) {
         if (!hookExists(CLIENT_TWEAKS, "missPenalty", "(I)I")
                 || !hookExists(CLIENT_TWEAKS, "afterDisplayGuiScreen", "(Ljava/lang/Object;)V")
-                || !hookExists(CLIENT_TWEAKS, "menuFramerate", "(Ljava/lang/Object;)I")) {
+                || !hookExists(CLIENT_TWEAKS, "menuFramerate", "(Ljava/lang/Object;)I")
+                || !hookExists(CLIENT_TWEAKS, "backgroundFramerate", "(I)I")) {
             return bytes;
         }
-        int[] hits = new int[3];
+        int[] hits = new int[5];
         ClassFile cf = ClassFile.of();
         ClassTransform ct = (clb, ce) -> {
             if (ce instanceof MethodModel m && m.methodName().equalsString("func_147116_af")
@@ -232,17 +233,43 @@ public final class Agent implements ClassFileTransformer {
                         cb.aload(0);
                         cb.invokestatic(CLIENT_TWEAKS, "menuFramerate", MethodTypeDesc.ofDescriptor("(Ljava/lang/Object;)I"));
                         hits[2]++;
+                    } else if (e instanceof ReturnInstruction) {
+                        cb.invokestatic(CLIENT_TWEAKS, "backgroundFramerate", MethodTypeDesc.ofDescriptor("(I)I"));
+                        cb.with(e);
+                        hits[3]++;
                     } else {
                         cb.with(e);
                     }
                 }));
+            } else if (ce instanceof MethodModel m && m.methodName().equalsString("func_175595_al")
+                    && m.methodType().equalsString("()V")) {
+                // Twitch broadcasting was shut down in 2016: the stream is the game's own NullStream from the start,
+                // so the Twitch SDK and its native libraries are never loaded.
+                clb.transformMethod(m, (mb, me) -> {
+                    if (me instanceof java.lang.classfile.CodeModel) {
+                        ClassDesc nullStream = ClassDesc.ofInternalName("net/minecraft/client/stream/NullStream");
+                        ClassDesc throwable = ClassDesc.ofInternalName("java/lang/Throwable");
+                        mb.withCode(cb -> cb.aload(0)
+                                .new_(nullStream).dup()
+                                .new_(throwable).dup().ldc("Twitch broadcasting was shut down in 2016")
+                                .invokespecial(throwable, "<init>", MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)V"))
+                                .invokespecial(nullStream, "<init>", MethodTypeDesc.ofDescriptor("(Ljava/lang/Throwable;)V"))
+                                .putfield(ClassDesc.ofInternalName("net/minecraft/client/Minecraft"), "field_152353_at",
+                                        ClassDesc.ofInternalName("net/minecraft/client/stream/IStream"))
+                                .return_());
+                        hits[4]++;
+                    } else {
+                        mb.with(me);
+                    }
+                });
             } else {
                 clb.with(ce);
             }
         };
         byte[] out = cf.transformClass(cf.parse(bytes), ct);
         System.out.println("[modern189] client tweaks: hit-delay sites=" + hits[0] + ", gui-close hooks=" + hits[1]
-                + ", menu framerate sites=" + hits[2]);
+                + ", menu framerate sites=" + hits[2] + ", background framerate sites=" + hits[3]
+                + ", Twitch skipped=" + hits[4]);
         return out;
     }
 

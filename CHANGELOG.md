@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.3-alpha
+
+### Install
+
+In a 0.8.2 instance: **Update to 0.8.3-alpha** in the main menu, then restart the game. Otherwise download
+`modern189-0.8.3-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25
+under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Twitch removed
+
+- The four stream keys (start/stop, pause, commercial, microphone) leave **Controls**, are unbound and never fire, so
+  F6 and the others are free for mods.
+- The game starts with its own empty stream instead of Twitch's: the Twitch SDK and its native libraries are not
+  loaded at all.
+
+### New
+
+- **Background framerate** (`backgroundFramerate`, default 60): a frame cap while another window has the focus, and
+  10 FPS while minimized, to spare the GPU and the fans. The game keeps running at full speed; 0 turns it off.
+
+### Fixes
+
+- The crash report's OpenGL lines from 0.8.2 read LWJGL through the wrong class loader: they always said there was no
+  OpenGL context, and with a second copy of LWJGL they could stop the JVM. They now use the game's own LWJGL.
+
+### Tests
+
+- Twitch keys and SDK gone, the frame cap when minimized, the crash report's OpenGL lines with and without a context
+  (40 checks in total).
+
 ## 0.8.2-alpha
 
 **0.8.1 does not start in Prism Launcher**: the launcher's LWJGL 3.4.3 follows Mojang's set, which no longer has GLFW,
