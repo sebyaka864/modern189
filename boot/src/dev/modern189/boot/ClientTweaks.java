@@ -24,6 +24,7 @@ public final class ClientTweaks {
 
     static {
         DEFAULTS.setProperty("noHitDelay", "true");
+        DEFAULTS.setProperty("noHitDelayMultiplayer", "false");
         DEFAULTS.setProperty("betterKeybinds", "true");
         DEFAULTS.setProperty("windowTheme", "true");
         DEFAULTS.setProperty("asyncScreenshots", "true");
@@ -41,7 +42,8 @@ public final class ClientTweaks {
                 Files.createDirectories(FILE.getParent());
                 try (Writer w = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
                     CONFIG.store(w, "modern189 client tweaks (true/false)\n"
-                            + " noHitDelay     - no 10-tick attack cooldown after a swing that hits nothing\n"
+                            + " noHitDelay     - no 10-tick attack cooldown after a swing that hits nothing (singleplayer)\n"
+                            + " noHitDelayMultiplayer - also on servers; some anti-cheats flag it, so off by default\n"
                             + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
                             + " windowTheme    - window title bar follows the Windows light/dark setting\n"
                             + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game\n"
@@ -122,14 +124,38 @@ public final class ClientTweaks {
         }
     }
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);
+    private static final boolean NO_HIT_DELAY_MULTIPLAYER = config("noHitDelayMultiplayer", false);
+    private static volatile Object minecraft;
+    private static Method isSingleplayer;
     private static final boolean BETTER_KEYBINDS = config("betterKeybinds", true);
 
     // No hit delay: Minecraft.clickMouse() sets leftClickCounter = 10 after a swing that hits nothing,
     // blocking attacks for half a second (MC-2178-style "hit delay"). Every write to that field inside
     // clickMouse goes through here.
 
+    // Servers see when the attack packets arrive, and some anti-cheats count a swing right after a miss as a hack,
+    // so on servers the vanilla delay stays unless noHitDelayMultiplayer says otherwise.
+
     public static int missPenalty(int ticks) {
-        return NO_HIT_DELAY ? 0 : ticks;
+        if (!NO_HIT_DELAY) {
+            return ticks;
+        }
+        return NO_HIT_DELAY_MULTIPLAYER || singleplayer() ? 0 : ticks;
+    }
+
+    private static boolean singleplayer() {
+        Object mc = minecraft;
+        try {
+            if (mc == null) {
+                return false;
+            }
+            if (isSingleplayer == null) {
+                isSingleplayer = mc.getClass().getMethod("func_71356_B");
+            }
+            return (Boolean) isSingleplayer.invoke(mc);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
     }
 
     // Better keybind handling (as in 1.12+ / Patcher): when a GUI closes, keys that are physically held
@@ -140,6 +166,7 @@ public final class ClientTweaks {
     private static Method getKeyCode, setKeyBindState, isKeyDown;
 
     public static void afterDisplayGuiScreen(Object minecraft) {
+        ClientTweaks.minecraft = minecraft;
         if (!BETTER_KEYBINDS || keybindsBroken) {
             return;
         }

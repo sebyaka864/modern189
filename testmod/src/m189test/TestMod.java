@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import net.minecraftforge.common.util.EnumHelper;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /** Smoke test for the Java 25 fixes: exercises EnumHelper like real mods do. Results go to the log. */
@@ -20,6 +21,11 @@ public class TestMod {
         guava17();
         JavaCompatTests.runAll();
         Bench.install();
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        NetworkTest.run();
     }
 
     /** Guava 17 APIs that modern Guava removed; this mod is compiled against Guava 17 like real 1.8.9 mods. */

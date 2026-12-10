@@ -93,7 +93,7 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | Tweak | Switch | What it does |
 |---|---|---|
 | High polling-rate mice | always on | Mouse motion events that follow each other are merged into one. A 4000 Hz mouse used to fill the 200-event queue between two game ticks and lose clicks. Button and wheel events are never merged or dropped. |
-| No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks |
+| No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks. Singleplayer only, unless `noHitDelayMultiplayer=true` (some server anti-cheats flag it) |
 | Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
 | Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
 | Async screenshots | `asyncScreenshots` | F2 encodes the PNG on a background thread, so the game does not freeze |
@@ -143,7 +143,19 @@ The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two
 - `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
 - `dev.modern189` adds the agent, the entry point and the newer libraries.
 
-### Releasing
+### Multiplayer
+
+modern189 and NineFix are client-side and do not change the network protocol, so you can join vanilla and Forge
+1.8.9 servers, and servers do not need either of them installed:
+
+- Neither registers itself as a network mod, so Forge's mod list check on servers ignores them.
+- Nothing changes packets. Crafting and furnace caches only answer the same question faster, and the server stays in
+  charge of the real result.
+- No hit delay is off on servers by default (see the table above).
+- The test mod pings a local fake server with the game's own server-list pinger on every launch
+  (`network-ping`): Netty 4.0 on Java 25, 1.8 packet framing and status parsing.
+
+## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
 it builds everything, requires 13/13 PASS in both launch modes, writes `update.json`, commits, tags, pushes and creates
