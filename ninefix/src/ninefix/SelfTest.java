@@ -25,6 +25,7 @@ final class SelfTest {
             patchedClassesLoad();
             smoothScrolling();
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
+            WorldTest.register();
         } catch (Throwable t) {
             System.out.println("[ninefix] RESULT selftest FAIL " + t);
             t.printStackTrace();

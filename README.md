@@ -55,7 +55,7 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | No potion shift | `noPotionShift` | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
 | No night vision flash | `noNightVisionFlash` | No flashing in the last 10 seconds of night vision |
 | Locale fix | `localeFix` | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
-| XP orb clumping | `xpOrbClumping` | Nearby XP orbs merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without NineFix |
+| XP orb clumping | `xpOrbClumping` | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without NineFix |
 | Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 | Fast language switch | `fastLanguageSwitch` | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
 | Smooth scrolling | `smoothScrolling` | Lists such as servers, worlds, resource packs and languages glide to where the mouse wheel sends them; dragging the scrollbar stays instant |
@@ -154,7 +154,18 @@ The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two
 - `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
 - `dev.modern189` adds the agent, the entry point and the newer libraries.
 
-### Multiplayer
+### Tests
+
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 29 in total, and the release script
+needs all of them in both launch modes:
+
+- Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
+- NineFix against vanilla: every crafting and furnace recipe, chat, language switch, scrolling, patched classes.
+- **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
+  with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
+  numbers and that a level VI potion tooltip reads "Speed VI". The game then quits by itself.
+
+## Multiplayer
 
 modern189 and NineFix are client-side and do not change the network protocol, so you can join vanilla and Forge
 1.8.9 servers, and servers do not need either of them installed:

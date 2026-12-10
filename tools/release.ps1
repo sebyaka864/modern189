@@ -24,11 +24,11 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 ./tools/build-shim.ps1 | Out-Null
 ./tools/build-ninefix.ps1 | Out-Null
 foreach ($flat in $false, $true) {
-    ./tools/launch.ps1 -Flat:$flat -TimeoutSec 60 | Out-Null
+    ./tools/launch.ps1 -Flat:$flat -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 24) { throw "tests: $pass/24 PASS (flat=$flat)" }
+    if ($pass -ne 29) { throw "tests: $pass/29 PASS (flat=$flat)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook (flat=$flat)" }
-    "tests: 24/24 PASS (flat=$flat)"
+    "tests: 29/29 PASS (flat=$flat)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py

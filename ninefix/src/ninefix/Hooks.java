@@ -139,6 +139,7 @@ public final class Hooks {
     public static void potionParticle(net.minecraft.world.World world, net.minecraft.util.EnumParticleTypes type,
             double x, double y, double z, double dx, double dy, double dz, int[] args, Object entity) {
         if (world.field_72995_K && isFirstPersonPlayer(entity)) {
+            hiddenPotionParticles++;
             return;
         }
         world.func_175688_a(type, x, y, z, dx, dy, dz, args);
@@ -206,7 +207,10 @@ public final class Hooks {
     // XP orb clumping (as in Clumps/Fixeroo): every second an orb absorbs the orbs around it, so mob farms do not
     // leave hundreds of entities. The total XP is unchanged; only the server side merges, clients just see orbs vanish.
 
-    private static final double CLUMP_RADIUS = 1.5;
+    private static final double CLUMP_RADIUS = 4.0;
+
+    /** Counted for the in-world self test. */
+    static int hiddenPotionParticles, pingsDrawn;
 
     public static void clumpXp(net.minecraft.entity.item.EntityXPOrb orb) {
         if (orb.field_70128_L || orb.field_70170_p == null || orb.field_70170_p.field_72995_K || orb.field_70173_aa % 20 != 0) {
@@ -243,6 +247,7 @@ public final class Hooks {
         String text = String.valueOf(Math.min(ping, 9999));
         net.minecraft.client.gui.FontRenderer font = net.minecraft.client.Minecraft.func_71410_x().field_71466_p;
         font.func_175063_a(text, x + width - 1 - font.func_78256_a(text), y, color);
+        pingsDrawn++;
         return true;
     }
 
