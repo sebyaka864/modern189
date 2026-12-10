@@ -111,4 +111,59 @@ public final class Hooks {
         }
         return roman.toString();
     }
+
+    // Compact chat: a repeated message takes the previous one's line id, so GuiNewChat deletes the old line itself.
+    // Every other message gets its own id from a range vanilla and mods leave alone (they use 0 or small ids).
+
+    private static final int CHAT_ID_BASE = 0x6D180000;
+    private static String lastChat;
+    private static int lastChatId, chatRepeats, nextChatId;
+    private static net.minecraft.util.IChatComponent repeatedChat;
+
+    public static int compactChatId(net.minecraft.util.IChatComponent message, int id) {
+        repeatedChat = null;
+        if (id != 0 || message == null) {
+            return id;
+        }
+        String text = message.func_150254_d();
+        if (text.equals(lastChat)) {
+            chatRepeats++;
+            repeatedChat = message.func_150259_f().func_150258_a(" §7(" + chatRepeats + ")");
+            return lastChatId;
+        }
+        lastChat = text;
+        chatRepeats = 1;
+        lastChatId = CHAT_ID_BASE + (nextChatId++ & 0xffff);
+        return lastChatId;
+    }
+
+    public static net.minecraft.util.IChatComponent compactChatMessage(net.minecraft.util.IChatComponent message) {
+        net.minecraft.util.IChatComponent repeated = repeatedChat;
+        repeatedChat = null;
+        return repeated != null ? repeated : message;
+    }
+
+    // No potion shift: the effect list is drawn 124 px left of the inventory, so only center when that still fits.
+
+    public static int inventoryLeft(int shiftedLeft, int screenWidth, int inventoryWidth) {
+        int centered = (screenWidth - inventoryWidth) / 2;
+        return centered >= 124 ? centered : shiftedLeft;
+    }
+
+    // Locale fix: String.toLowerCase() without a locale turns "I" into a dotless i on Turkish and Azerbaijani systems,
+    // which breaks registry names, resource paths and enum lookups. Number and date formats keep the user's locale.
+
+    static void fixLocale() {
+        java.util.Locale original = java.util.Locale.getDefault();
+        String language = original.getLanguage();
+        if (!Config.LOCALE_FIX || !("tr".equals(language) || "az".equals(language))) {
+            return;
+        }
+        java.util.Locale format = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
+        java.util.Locale display = java.util.Locale.getDefault(java.util.Locale.Category.DISPLAY);
+        java.util.Locale.setDefault(java.util.Locale.ROOT);
+        java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, format);
+        java.util.Locale.setDefault(java.util.Locale.Category.DISPLAY, display);
+        NineFix.LOG.info("default locale {} lowercases with dotless i; using the root locale for case mapping", original);
+    }
 }

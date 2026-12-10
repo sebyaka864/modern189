@@ -20,9 +20,22 @@ final class Config {
     static final boolean KEEP_SENT_MESSAGES = get("keepSentMessages");
     static final boolean FAST_WORLD_LOADING = get("fastWorldLoading");
     static final boolean ENTITY_NAN = get("entityNaN");
+    static final boolean COMPACT_CHAT = get("compactChat");
+    static final int CHAT_LINES = number("chatLines", 100, 32767);
+    static final boolean NO_POTION_SHIFT = get("noPotionShift");
+    static final boolean NO_NIGHT_VISION_FLASH = get("noNightVisionFlash");
+    static final boolean LOCALE_FIX = get("localeFix");
 
     private static boolean get(String key) {
         return Boolean.parseBoolean(PROPS.getProperty(key, "true").trim());
+    }
+
+    private static int number(String key, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(PROPS.getProperty(key).trim())));
+        } catch (RuntimeException e) {
+            return min;
+        }
     }
 
     private static Properties load() {
@@ -33,6 +46,11 @@ final class Config {
         defaults.setProperty("keepSentMessages", "true");
         defaults.setProperty("fastWorldLoading", "true");
         defaults.setProperty("entityNaN", "true");
+        defaults.setProperty("compactChat", "true");
+        defaults.setProperty("chatLines", "500");
+        defaults.setProperty("noPotionShift", "true");
+        defaults.setProperty("noNightVisionFlash", "true");
+        defaults.setProperty("localeFix", "true");
         Properties props = new Properties();
         props.putAll(defaults);
         File file = new File("config", "ninefix.properties");
@@ -49,13 +67,18 @@ final class Config {
                 file.getParentFile().mkdirs();
                 OutputStream out = new FileOutputStream(file);
                 try {
-                    props.store(out, "NineFix (true/false)\n"
+                    props.store(out, "NineFix (true/false, chatLines is a number)\n"
                             + " fastWorkbench - crafting tries the last matching recipe first\n"
                             + " fastFurnace   - furnaces remember smelting results per item\n"
                             + " enchantmentLevels - levels above X show as roman numerals instead of enchantment.level.N\n"
                             + " keepSentMessages  - the chat input history (up arrow) survives leaving a world\n"
                             + " fastWorldLoading  - no forced garbage collection when a world loads or unloads\n"
-                            + " entityNaN     - NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity");
+                            + " entityNaN     - NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity\n"
+                            + " compactChat   - a repeated chat message replaces the previous one with a (2), (3)... counter\n"
+                            + " chatLines     - chat history kept for scrolling, 100 in vanilla (100-32767)\n"
+                            + " noPotionShift - the inventory stays centered when potion effects are active, if they still fit on the left\n"
+                            + " noNightVisionFlash - no flashing when night vision is about to run out\n"
+                            + " localeFix     - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes");
                 } finally {
                     out.close();
                 }

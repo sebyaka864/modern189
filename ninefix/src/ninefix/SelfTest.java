@@ -21,6 +21,8 @@ final class SelfTest {
             crafting();
             enchantmentLevels();
             entityNaN();
+            locale();
+            net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
         } catch (Throwable t) {
             System.out.println("[ninefix] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -101,6 +103,55 @@ final class SelfTest {
             manager.func_82787_a(inv, null);
         }
         return (System.nanoTime() - start) / 5000;
+    }
+
+    /** GuiNewChat needs the in-game GUI, which exists only from the first client tick on. */
+    public static final class ChatTest {
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+            net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().unregister(this);
+            try {
+                chat();
+            } catch (Throwable t) {
+                System.out.println("[ninefix] RESULT chat FAIL " + t);
+                t.printStackTrace();
+            }
+        }
+    }
+
+    private static void chat() throws ReflectiveOperationException {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object chat = Class.forName("net.minecraft.client.gui.GuiNewChat").getConstructor(minecraft)
+                .newInstance(minecraft.getMethod("func_71410_x").invoke(null));
+        Class<?> component = Class.forName("net.minecraft.util.IChatComponent");
+        java.lang.reflect.Constructor<?> text = Class.forName("net.minecraft.util.ChatComponentText").getConstructor(String.class);
+        java.lang.reflect.Method print = chat.getClass().getMethod("func_146227_a", component);
+        Field linesField = chat.getClass().getDeclaredField("field_146252_h");
+        linesField.setAccessible(true);
+        java.util.List<?> lines = (java.util.List<?>) linesField.get(chat);
+        print.invoke(chat, text.newInstance("ninefix chat test"));
+        print.invoke(chat, text.newInstance("ninefix chat test"));
+        print.invoke(chat, text.newInstance("ninefix chat test"));
+        print.invoke(chat, text.newInstance("ninefix other line"));
+        int shown = lines.size();
+        String repeated = shown > 1 ? String.valueOf(lines.get(1).getClass().getMethod("func_151461_a").invoke(lines.get(1))) : "";
+        for (int i = 0; i < Config.CHAT_LINES + 50; i++) {
+            print.invoke(chat, text.newInstance("ninefix filler " + i));
+        }
+        int kept = lines.size();
+        boolean compactOk = !Config.COMPACT_CHAT || shown == 2 && repeated.contains("(3)");
+        boolean linesOk = kept == Config.CHAT_LINES;
+        System.out.println("[ninefix] RESULT chat " + (compactOk && linesOk ? "PASS" : "FAIL") + " 3 repeats + 1 other -> "
+                + shown + " lines, \"" + repeated + "\"; history " + kept + "/" + Config.CHAT_LINES);
+    }
+
+    private static void locale() {
+        String language = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT).getLanguage();
+        String lower = "TITLE".toLowerCase();
+        boolean ok = !Config.LOCALE_FIX || lower.equals("title");
+        System.out.println("[ninefix] RESULT locale " + (ok ? "PASS" : "FAIL") + " system=" + language
+                + " \"TITLE\".toLowerCase()=\"" + lower + "\"; inventory 427/176 -> " + Hooks.inventoryLeft(160, 427, 176)
+                + ", 480/176 -> " + Hooks.inventoryLeft(212, 480, 176));
     }
 
     private static void enchantmentLevels() {

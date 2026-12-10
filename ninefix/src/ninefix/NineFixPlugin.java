@@ -9,6 +9,10 @@ import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 @IFMLLoadingPlugin.SortingIndex(1001)
 @IFMLLoadingPlugin.TransformerExclusions("ninefix.")
 public class NineFixPlugin implements IFMLLoadingPlugin {
+    public NineFixPlugin() {
+        Hooks.fixLocale();
+    }
+
     @Override
     public String[] getASMTransformerClass() {
         return new String[] {"ninefix.NineFixTransformer"};

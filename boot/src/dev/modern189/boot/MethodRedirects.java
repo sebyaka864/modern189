@@ -62,7 +62,7 @@ final class MethodRedirects {
                 "JAVA_LETTER", "JAVA_LETTER_OR_DIGIT", "JAVA_UPPER_CASE", "JAVA_LOWER_CASE", "JAVA_ISO_CONTROL",
                 "INVISIBLE", "SINGLE_WIDTH"}) {
             StringBuilder m = new StringBuilder();
-            for (String part : c.toLowerCase().split("_")) {
+            for (String part : c.toLowerCase(java.util.Locale.ROOT).split("_")) {
                 m.append(m.length() == 0 ? part : Character.toUpperCase(part.charAt(0)) + part.substring(1));
             }
             to(cm, "#" + c, "", cm, m.toString(), "()L" + cm + ";", false);

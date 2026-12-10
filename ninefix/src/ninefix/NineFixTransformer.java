@@ -12,6 +12,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -74,21 +75,91 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (Config.KEEP_SENT_MESSAGES && "net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
+        if ("net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
+            int expected = (Config.KEEP_SENT_MESSAGES ? 1 : 0) + (Config.CHAT_LINES != 100 ? 2 : 0) + (Config.COMPACT_CHAT ? 1 : 0);
+            if (expected == 0) {
+                return bytes;
+            }
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
-                    if (!m.name.equals("func_146231_a") || !m.desc.equals("()V")) {
-                        return 0;
+                    if (Config.KEEP_SENT_MESSAGES && m.name.equals("func_146231_a") && m.desc.equals("()V")) {
+                        return keepSentMessages(m);
                     }
-                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                        AbstractInsnNode next = insn.getNext();
-                        if (insn.getOpcode() == GETFIELD && ((FieldInsnNode) insn).name.equals("field_146248_g")
-                                && next != null && isCall(next, INVOKEINTERFACE, "java/util/List", "clear")) {
-                            m.instructions.set(next, new InsnNode(POP));
-                            return 1;
+                    if (Config.CHAT_LINES != 100 && m.name.equals("func_146237_a")
+                            && m.desc.equals("(L" + CHAT + ";IIZ)V")) {
+                        int sites = 0;
+                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                            if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 100) {
+                                m.instructions.set(insn, new IntInsnNode(SIPUSH, Config.CHAT_LINES));
+                                sites++;
+                                break;
+                            }
                         }
+                        for (AbstractInsnNode insn = m.instructions.getLast(); insn != null; insn = insn.getPrevious()) {
+                            if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 100) {
+                                m.instructions.set(insn, new IntInsnNode(SIPUSH, Config.CHAT_LINES));
+                                sites++;
+                                break;
+                            }
+                        }
+                        return sites;
+                    }
+                    if (Config.COMPACT_CHAT && m.name.equals("func_146234_a") && m.desc.equals("(L" + CHAT + ";I)V")) {
+                        InsnList code = new InsnList();
+                        code.add(new VarInsnNode(ALOAD, 1));
+                        code.add(new VarInsnNode(ILOAD, 2));
+                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "compactChatId", "(L" + CHAT + ";I)I", false));
+                        code.add(new VarInsnNode(ISTORE, 2));
+                        code.add(new VarInsnNode(ALOAD, 1));
+                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "compactChatMessage", "(L" + CHAT + ";)L" + CHAT + ";", false));
+                        code.add(new VarInsnNode(ASTORE, 1));
+                        m.instructions.insert(code);
+                        return 1;
                     }
                     return 0;
+                }
+            }, expected);
+        }
+        if (Config.NO_POTION_SHIFT && "net.minecraft.client.renderer.InventoryEffectRenderer".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_175378_g") || !m.desc.equals("()V")) {
+                        return 0;
+                    }
+                    String owner = "net/minecraft/client/renderer/InventoryEffectRenderer";
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (insn.getOpcode() == RETURN) {
+                            InsnList code = new InsnList();
+                            code.add(new VarInsnNode(ALOAD, 0));
+                            code.add(new VarInsnNode(ALOAD, 0));
+                            code.add(new FieldInsnNode(GETFIELD, owner, "field_147003_i", "I"));
+                            code.add(new VarInsnNode(ALOAD, 0));
+                            code.add(new FieldInsnNode(GETFIELD, owner, "field_146294_l", "I"));
+                            code.add(new VarInsnNode(ALOAD, 0));
+                            code.add(new FieldInsnNode(GETFIELD, owner, "field_146999_f", "I"));
+                            code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "inventoryLeft", "(III)I", false));
+                            code.add(new FieldInsnNode(PUTFIELD, owner, "field_147003_i", "I"));
+                            m.instructions.insertBefore(insn, code);
+                            sites++;
+                        }
+                    }
+                    return sites;
+                }
+            }, 1);
+        }
+        if (Config.NO_NIGHT_VISION_FLASH && "net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_180438_a") || !m.desc.equals("(L" + ENTITY + ";F)F")) {
+                        return 0;
+                    }
+                    InsnList code = new InsnList();
+                    code.add(new InsnNode(FCONST_1));
+                    code.add(new InsnNode(FRETURN));
+                    code.add(new FrameNode(F_NEW, 3, new Object[] {"net/minecraft/client/renderer/EntityRenderer", ENTITY, FLOAT}, 0, new Object[0]));
+                    m.instructions.insert(code);
+                    return 1;
                 }
             }, 1);
         }
@@ -130,6 +201,19 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
     }
 
     private static final String ENTITY = "net/minecraft/entity/EntityLivingBase";
+    private static final String CHAT = "net/minecraft/util/IChatComponent";
+
+    private static int keepSentMessages(MethodNode m) {
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            AbstractInsnNode next = insn.getNext();
+            if (insn.getOpcode() == GETFIELD && ((FieldInsnNode) insn).name.equals("field_146248_g")
+                    && next != null && isCall(next, INVOKEINTERFACE, "java/util/List", "clear")) {
+                m.instructions.set(next, new InsnNode(POP));
+                return 1;
+            }
+        }
+        return 0;
+    }
 
     private static boolean isCall(AbstractInsnNode insn, int opcode, String owner, String name) {
         return insn.getOpcode() == opcode && ((MethodInsnNode) insn).owner.equals(owner)

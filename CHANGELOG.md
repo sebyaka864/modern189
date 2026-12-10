@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.6.0-alpha
+
+### Install
+
+Download `modern189-0.6.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixes
+
+- **Turkish and Azerbaijani systems crashed at startup**: the Guava 17 shim built method names with
+  `toLowerCase()`, which turned `JAVA_LETTER_OR_DIGIT` into `javaLetterOrDıgıt`. It now lowercases with the root locale.
+- **Multiplayer**: no hit delay now only applies in singleplayer. Some server anti-cheats flag attacks right after a
+  miss; `noHitDelayMultiplayer=true` in `config/modern189.properties` turns it on for servers too.
+
+### NineFix 0.3.0
+
+All client-side, all switchable in `config/ninefix.properties`:
+
+- **Compact chat**: a repeated message replaces the previous line with a (2), (3)... counter.
+- **Chat history**: 500 lines instead of 100 (`chatLines`).
+- **No potion shift**: the inventory stays centered with potion effects active, as long as the effect list still fits
+  on its left.
+- **No night vision flash** in the last 10 seconds of the effect.
+- **Locale fix**: on Turkish and Azerbaijani systems, `toLowerCase()` maps `I` to `i` like English, so mods that
+  lowercase without a locale keep working. Number and date formats keep the system's locale.
+
+### Tests
+
+20 results per launch: a network test (the game's server-list pinger against a fake server on localhost), chat
+compaction and history length on a real `GuiNewChat`, and the locale check. All 20 also pass with a Turkish system
+locale.
 ## 0.5.0-alpha
 
 ### Install
