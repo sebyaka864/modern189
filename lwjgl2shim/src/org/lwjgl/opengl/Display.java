@@ -7,6 +7,7 @@ import java.util.Set;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.LWJGLException;
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWImage;
@@ -323,9 +324,9 @@ public final class Display {
         if (handle == 0) {
             return;
         }
-        if (fullscreen) {
+        if (fullscreen && newMode.isFullscreenCapable()) {
             applyFullscreen();
-        } else {
+        } else if (!fullscreen) {
             GLFW.glfwSetWindowSize(handle, newMode.getWidth(), newMode.getHeight());
         }
     }
@@ -382,6 +383,8 @@ public final class Display {
         if (value) {
             applyFullscreen();
         } else {
+            GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
+            borderless = false;
             GLFW.glfwSetWindowMonitor(handle, 0L, winX, winY, Math.max(winW, mode.getWidth()),
                     Math.max(winH, mode.getHeight()), GLFW.GLFW_DONT_CARE);
         }
@@ -397,14 +400,62 @@ public final class Display {
         }
     }
 
+    private static final boolean BORDERLESS = org.lwjgl.legacy.Modern189Config.get("borderlessFullscreen", true);
+    private static boolean borderless;
+
+    public static boolean isBorderless() {
+        return fullscreen && borderless;
+    }
+
+    /**
+     * At the desktop resolution, fullscreen is a borderless window covering the monitor the window is on: alt-tab and
+     * a second screen work without a mode switch or a black flash. Another resolution, picked in the video settings,
+     * still needs exclusive fullscreen.
+     */
     private static void applyFullscreen() {
-        long monitor = GLFW.glfwGetPrimaryMonitor();
+        long monitor = currentMonitor();
         GLFWVidMode vm = GLFW.glfwGetVideoMode(monitor);
         int w = mode.getWidth() > 0 ? mode.getWidth() : vm.width();
         int h = mode.getHeight() > 0 ? mode.getHeight() : vm.height();
         int hz = mode.getFrequency() > 0 ? mode.getFrequency() : vm.refreshRate();
-        GLFW.glfwSetWindowMonitor(handle, monitor, 0, 0, w, h, hz);
+        borderless = BORDERLESS && w == vm.width() && h == vm.height();
+        if (borderless) {
+            try (MemoryStack s = MemoryStack.stackPush()) {
+                IntBuffer mx = s.mallocInt(1), my = s.mallocInt(1);
+                GLFW.glfwGetMonitorPos(monitor, mx, my);
+                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
+                GLFW.glfwSetWindowMonitor(handle, 0L, mx.get(0), my.get(0), w, h, GLFW.GLFW_DONT_CARE);
+            }
+        } else {
+            GLFW.glfwSetWindowMonitor(handle, monitor, 0, 0, w, h, hz);
+        }
         GLFW.glfwSwapInterval(vsync ? 1 : 0);
+    }
+
+    /** The monitor holding the window's center, or the primary one. */
+    private static long currentMonitor() {
+        long primary = GLFW.glfwGetPrimaryMonitor();
+        PointerBuffer monitors = GLFW.glfwGetMonitors();
+        if (monitors == null) {
+            return primary;
+        }
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
+            GLFW.glfwGetWindowPos(handle, a, b);
+            int cx = a.get(0), cy = b.get(0);
+            GLFW.glfwGetWindowSize(handle, a, b);
+            cx += a.get(0) / 2;
+            cy += b.get(0) / 2;
+            for (int i = 0; i < monitors.limit(); i++) {
+                long m = monitors.get(i);
+                GLFWVidMode vm = GLFW.glfwGetVideoMode(m);
+                GLFW.glfwGetMonitorPos(m, a, b);
+                if (vm != null && cx >= a.get(0) && cx < a.get(0) + vm.width() && cy >= b.get(0) && cy < b.get(0) + vm.height()) {
+                    return m;
+                }
+            }
+        }
+        return primary;
     }
 
     // ---------------- icons ----------------

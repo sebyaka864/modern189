@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.2-alpha
+
+### Install
+
+In a 0.8.1 instance: **Update to 0.8.2-alpha** in the main menu. Otherwise download `modern189-0.8.2-alpha-prism.zip`
+below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New
+
+- **Shift-drag in inventories**: hold shift and the left button and move over slots to shift-click each one. Works on
+  servers (the same clicks as by hand); off when Mouse Tweaks is installed.
+- **Raw mouse input**: no Windows pointer acceleration while the game has the mouse, as in 1.15+.
+- **Borderless fullscreen**: F11 makes a borderless window over the monitor the game is on; instant alt-tab.
+- All three have a switch in the modern189 config screen (Mods → modern189 → Config).
+
+### Tests
+
+- Raw mouse, borderless fullscreen and a shift-drag in a real world (36 checks in total).
+
 ## 0.8.1-alpha
 
 ### Install

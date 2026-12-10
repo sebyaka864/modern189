@@ -14,6 +14,7 @@ import java.nio.IntBuffer;
  * @created 28/09/2022 - 8:58 PM
  */
 public class GLFWMouseImplementation implements MouseImplementation {
+    private static final boolean RAW_INPUT = org.lwjgl.legacy.Modern189Config.get("rawMouseInput", true);
     private GLFWMouseButtonCallback buttonCallback;
     private GLFWCursorPosCallback posCallback;
     private GLFWScrollCallback scrollCallback;
@@ -158,6 +159,10 @@ public class GLFWMouseImplementation implements MouseImplementation {
     @Override
     public void grabMouse(boolean grab) {
         GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_CURSOR, grab ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+        if (grab && RAW_INPUT && GLFW.glfwRawMouseMotionSupported()) {
+            // Mouse movement straight from the device, without the system's pointer acceleration (like 1.15+).
+            GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
+        }
         this.grabbed = grab;
         this.reset();
     }

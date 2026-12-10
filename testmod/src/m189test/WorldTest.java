@@ -9,7 +9,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 /** Opens a fresh flat singleplayer world, waits for in-world tests (NineFix) to finish, then quits the game. */
 public final class WorldTest {
     private int ticks, worldTicks;
-    private boolean started;
+    private boolean started, shiftDragDone;
+    private final ShiftDragTest shiftDrag = new ShiftDragTest();
 
     static void register() {
         FMLCommonHandler.instance().bus().register(new WorldTest());
@@ -44,7 +45,18 @@ public final class WorldTest {
             }
             worldTicks++;
             boolean ninefix = System.getProperty("ninefix.selftest") != null;
-            if (worldTicks >= 600 || !ninefix && worldTicks >= 40 || System.getProperty("ninefix.worldtest.done") != null) {
+            boolean othersDone = worldTicks >= 600 || !ninefix && worldTicks >= 40 || System.getProperty("ninefix.worldtest.done") != null;
+            if (othersDone && !shiftDragDone) {
+                try {
+                    shiftDragDone = shiftDrag.tick(mc);
+                } catch (Throwable t) {
+                    shiftDragDone = true;
+                    System.out.println("[m189test] RESULT shift-drag FAIL " + t);
+                    t.printStackTrace();
+                }
+                return;
+            }
+            if (othersDone) {
                 FMLCommonHandler.instance().bus().unregister(this);
                 System.out.println("[m189test] RESULT world PASS " + worldTicks + " ticks in a singleplayer world");
                 mcClass.getMethod("func_71400_g").invoke(mc);

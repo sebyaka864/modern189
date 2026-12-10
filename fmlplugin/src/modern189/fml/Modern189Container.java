@@ -90,6 +90,9 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(tweaks);
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
+            if (ShiftDrag.enabled()) {
+                MinecraftForge.EVENT_BUS.register(new ShiftDrag());
+            }
             tweaks.setWindowTitle();
             tweaks.disableRealmsNotifications();
             tweaks.disableAnaglyph();

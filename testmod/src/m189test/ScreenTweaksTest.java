@@ -38,8 +38,55 @@ public final class ScreenTweaksTest {
             System.out.println("[m189test] RESULT cursor-centered FAIL " + t);
             t.printStackTrace();
         }
+        try {
+            fullscreen();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT borderless-fullscreen FAIL " + t);
+            t.printStackTrace();
+        }
     }
 
+    /**
+     * F11 twice, the way Minecraft does it, from whichever state the game is in: fullscreen must be a borderless
+     * window over the whole monitor, windowed must have its border, and the game ends where it started.
+     */
+    private static void fullscreen() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Method toggle = minecraft.getMethod("func_71352_k");
+        Class<?> display = Class.forName("org.lwjgl.opengl.Display");
+        long window = (Long) display.getMethod("getHandle").invoke(null);
+        Object desktop = display.getMethod("getDesktopDisplayMode").invoke(null);
+        int dw = (Integer) desktop.getClass().getMethod("getWidth").invoke(desktop);
+        int dh = (Integer) desktop.getClass().getMethod("getHeight").invoke(desktop);
+        int[] start = windowState(window);
+        toggle.invoke(mc);
+        int[] other = windowState(window);
+        toggle.invoke(mc);
+        int[] back = windowState(window);
+        int[] full = (Boolean) display.getMethod("isFullscreen").invoke(null) ? back : other;
+        int[] windowed = full == back ? other : back;
+        boolean ok = full[2] == 0 && full[3] == 0 && full[0] == dw && full[1] == dh && windowed[3] == 1
+                && back[0] == start[0] && back[1] == start[1];
+        System.out.println("[m189test] RESULT borderless-fullscreen " + (ok ? "PASS" : "FAIL") + " fullscreen " + describe(full)
+                + " (desktop " + dw + "x" + dh + "), windowed " + describe(windowed) + ", back to " + back[0] + "x" + back[1]
+                + " (started " + start[0] + "x" + start[1] + ")");
+    }
+
+    /** Width, height, whether GLFW holds the window on a monitor (exclusive), whether it has a border. */
+    private static int[] windowState(long window) throws Exception {
+        Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
+        int[] w = new int[1], h = new int[1];
+        glfw.getMethod("glfwGetWindowSize", long.class, int[].class, int[].class).invoke(null, window, w, h);
+        long monitor = (Long) glfw.getMethod("glfwGetWindowMonitor", long.class).invoke(null, window);
+        int decorated = (Integer) glfw.getMethod("glfwGetWindowAttrib", long.class, int.class)
+                .invoke(null, window, glfw.getField("GLFW_DECORATED").getInt(null));
+        return new int[] {w[0], h[0], monitor == 0 ? 0 : 1, decorated};
+    }
+
+    private static String describe(int[] s) {
+        return s[0] + "x" + s[1] + (s[2] == 1 ? " exclusive" : " window") + (s[3] == 1 ? " with border" : " without border");
+    }
     private static void anaglyph() throws Exception {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
@@ -114,6 +161,11 @@ public final class ScreenTweaksTest {
         Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
         glfw.getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, window, 5.0, 5.0);
         helper.getClass().getMethod("func_74372_a").invoke(helper);
+        Method inputMode = glfw.getMethod("glfwGetInputMode", long.class, int.class);
+        boolean rawSupported = (Boolean) glfw.getMethod("glfwRawMouseMotionSupported").invoke(null);
+        int raw = (Integer) inputMode.invoke(null, window, glfw.getField("GLFW_RAW_MOUSE_MOTION").getInt(null));
+        System.out.println("[m189test] RESULT raw-mouse " + (!rawSupported || raw == 1 ? "PASS" : "FAIL")
+                + " raw motion " + (rawSupported ? (raw == 1 ? "on" : "off") : "not supported here") + " while the mouse is captured");
         helper.getClass().getMethod("func_74373_b").invoke(helper);
         double[] x = new double[1], y = new double[1];
         glfw.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, window, x, y);

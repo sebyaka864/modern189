@@ -32,6 +32,9 @@ public class ConfigGui extends GuiConfig {
         {"betterKeybinds", "true", "Better keybinds", "Keys held while a screen closes take effect at once, like 1.12+"},
         {"windowTheme", "true", "Window theme", "The window title bar follows the Windows light/dark setting"},
         {"asyncScreenshots", "true", "Async screenshots", "F2 writes the PNG on a background thread instead of freezing the game"},
+        {"rawMouseInput", "true", "Raw mouse input", "Mouse movement in the game without the system's pointer acceleration, like 1.15+"},
+        {"borderlessFullscreen", "true", "Borderless fullscreen", "F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash"},
+        {"shiftDrag", "true", "Shift-drag in inventories", "Shift + held left button moves every slot the mouse passes over (off with Mouse Tweaks)"},
     };
     private static volatile List<Option> shown = new ArrayList<Option>();
 

@@ -28,6 +28,9 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("betterKeybinds", "true");
         DEFAULTS.setProperty("windowTheme", "true");
         DEFAULTS.setProperty("asyncScreenshots", "true");
+        DEFAULTS.setProperty("rawMouseInput", "true");
+        DEFAULTS.setProperty("borderlessFullscreen", "true");
+        DEFAULTS.setProperty("shiftDrag", "true");
         DEFAULTS.setProperty("menuFramerate", "60");
         CONFIG.putAll(DEFAULTS);
         try {
@@ -47,6 +50,9 @@ public final class ClientTweaks {
                             + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
                             + " windowTheme    - window title bar follows the Windows light/dark setting\n"
                             + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game\n"
+                            + " rawMouseInput  - mouse movement in the game without the system's pointer acceleration, like 1.15+\n"
+                            + " borderlessFullscreen - F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash\n"
+                            + " shiftDrag      - in inventories, shift + held left button moves every slot the mouse passes over\n"
                             + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower");
                 }
             }
