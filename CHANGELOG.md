@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.3-alpha
+
+### Install
+
+Download `modern189-0.7.3-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixes (NineFix 0.4.2)
+
+- **XP orb clumping barely merged anything**: orbs scatter when they spawn, so a 1.5 block radius left 10 orbs as 4.
+  The radius is now 4 blocks; 10 orbs become 1 with the same XP.
+
+### Tests
+
+- The tests now play in a real world: a fresh flat singleplayer world is created, NineFix checks XP orb clumping,
+  hidden own potion particles (first vs third person), ping numbers in the tab list and a "Speed VI" potion tooltip
+  there, then the game quits by itself. 29 results in both launch modes.
 ## 0.7.2-alpha
 
 ### Install
