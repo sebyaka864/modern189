@@ -166,4 +166,47 @@ public final class Hooks {
         java.util.Locale.setDefault(java.util.Locale.Category.DISPLAY, display);
         NineFix.LOG.info("default locale {} lowercases with dotless i; using the root locale for case mapping", original);
     }
+
+    // XP orb clumping (as in Clumps/Fixeroo): every second an orb absorbs the orbs around it, so mob farms do not
+    // leave hundreds of entities. The total XP is unchanged; only the server side merges, clients just see orbs vanish.
+
+    private static final double CLUMP_RADIUS = 1.5;
+
+    public static void clumpXp(net.minecraft.entity.item.EntityXPOrb orb) {
+        if (orb.field_70128_L || orb.field_70170_p == null || orb.field_70170_p.field_72995_K || orb.field_70173_aa % 20 != 0) {
+            return;
+        }
+        java.util.List<net.minecraft.entity.item.EntityXPOrb> near = orb.field_70170_p.func_72872_a(
+                net.minecraft.entity.item.EntityXPOrb.class, orb.func_174813_aQ().func_72314_b(CLUMP_RADIUS, CLUMP_RADIUS, CLUMP_RADIUS));
+        for (net.minecraft.entity.item.EntityXPOrb other : near) {
+            if (other == orb || other.field_70128_L || other.getClass() != orb.getClass()) {
+                continue;
+            }
+            long sum = (long) orb.field_70530_e + other.field_70530_e;
+            if (sum > Integer.MAX_VALUE) {
+                continue;
+            }
+            orb.field_70530_e = (int) sum;
+            orb.field_70531_b = Math.min(orb.field_70531_b, other.field_70531_b);
+            other.func_70106_y();
+        }
+    }
+
+    // Ping numbers: the tab list shows the ping in milliseconds instead of the five bars; its column is made wider.
+
+    public static int pingColumn(int vanilla) {
+        return Config.PING_NUMBERS ? 26 : vanilla;
+    }
+
+    public static boolean drawPing(int width, int x, int y, net.minecraft.client.network.NetworkPlayerInfo player) {
+        int ping = player.func_178853_c();
+        if (!Config.PING_NUMBERS || ping < 0) {
+            return false;
+        }
+        int color = ping < 150 ? 0x55FF55 : ping < 300 ? 0xFFFF55 : ping < 600 ? 0xFFAA00 : 0xFF5555;
+        String text = String.valueOf(Math.min(ping, 9999));
+        net.minecraft.client.gui.FontRenderer font = net.minecraft.client.Minecraft.func_71410_x().field_71466_p;
+        font.func_175063_a(text, x + width - 1 - font.func_78256_a(text), y, color);
+        return true;
+    }
 }

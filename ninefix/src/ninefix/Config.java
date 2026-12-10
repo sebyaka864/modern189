@@ -25,6 +25,8 @@ final class Config {
     static final boolean NO_POTION_SHIFT = get("noPotionShift");
     static final boolean NO_NIGHT_VISION_FLASH = get("noNightVisionFlash");
     static final boolean LOCALE_FIX = get("localeFix");
+    static final boolean XP_ORB_CLUMPING = get("xpOrbClumping");
+    static final boolean PING_NUMBERS = get("pingNumbers");
 
     private static boolean get(String key) {
         return Boolean.parseBoolean(PROPS.getProperty(key, "true").trim());
@@ -51,6 +53,8 @@ final class Config {
         defaults.setProperty("noPotionShift", "true");
         defaults.setProperty("noNightVisionFlash", "true");
         defaults.setProperty("localeFix", "true");
+        defaults.setProperty("xpOrbClumping", "true");
+        defaults.setProperty("pingNumbers", "true");
         Properties props = new Properties();
         props.putAll(defaults);
         File file = new File("config", "ninefix.properties");
@@ -78,7 +82,9 @@ final class Config {
                             + " chatLines     - chat history kept for scrolling, 100 in vanilla (100-32767)\n"
                             + " noPotionShift - the inventory stays centered when potion effects are active, if they still fit on the left\n"
                             + " noNightVisionFlash - no flashing when night vision is about to run out\n"
-                            + " localeFix     - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes");
+                            + " localeFix     - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes\n"
+                            + " xpOrbClumping - nearby XP orbs merge into one (same total XP), fewer entities at mob farms\n"
+                            + " pingNumbers   - the tab list shows ping in milliseconds instead of bars");
                 } finally {
                     out.close();
                 }

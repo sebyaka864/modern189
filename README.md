@@ -55,6 +55,8 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | No potion shift | `noPotionShift` | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
 | No night vision flash | `noNightVisionFlash` | No flashing in the last 10 seconds of night vision |
 | Locale fix | `localeFix` | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
+| XP orb clumping | `xpOrbClumping` | Nearby XP orbs merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without NineFix |
+| Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 
 Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at

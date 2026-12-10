@@ -148,7 +148,54 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (Config.NO_NIGHT_VISION_FLASH && "net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
+        if (Config.XP_ORB_CLUMPING && "net.minecraft.entity.item.EntityXPOrb".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_70071_h_") || !m.desc.equals("()V")) {
+                        return 0;
+                    }
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "clumpXp", "(Lnet/minecraft/entity/item/EntityXPOrb;)V", false));
+                    m.instructions.insert(code);
+                    return 1;
+                }
+            }, 1);
+        }
+        if (Config.PING_NUMBERS && "net.minecraft.client.gui.GuiPlayerTabOverlay".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (m.name.equals("func_175249_a")) {
+                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                            if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 13) {
+                                m.instructions.insert(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "pingColumn", "(I)I", false));
+                                return 1;
+                            }
+                        }
+                        return 0;
+                    }
+                    String player = "net/minecraft/client/network/NetworkPlayerInfo";
+                    if (m.name.equals("func_175245_a") && m.desc.equals("(IIIL" + player + ";)V")) {
+                        LabelNode vanilla = new LabelNode();
+                        InsnList code = new InsnList();
+                        code.add(new VarInsnNode(ILOAD, 1));
+                        code.add(new VarInsnNode(ILOAD, 2));
+                        code.add(new VarInsnNode(ILOAD, 3));
+                        code.add(new VarInsnNode(ALOAD, 4));
+                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "drawPing", "(IIIL" + player + ";)Z", false));
+                        code.add(new JumpInsnNode(IFEQ, vanilla));
+                        code.add(new InsnNode(RETURN));
+                        code.add(vanilla);
+                        code.add(new FrameNode(F_NEW, 5, new Object[] {"net/minecraft/client/gui/GuiPlayerTabOverlay",
+                                INTEGER, INTEGER, INTEGER, player}, 0, new Object[0]));
+                        m.instructions.insert(code);
+                        return 1;
+                    }
+                    return 0;
+                }
+            }, 2);
+        }
+        if (Config.NO_NIGHT_VISION_FLASH &&"net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_180438_a") || !m.desc.equals("(L" + ENTITY + ";F)F")) {

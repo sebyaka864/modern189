@@ -26,8 +26,8 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 foreach ($flat in $false, $true) {
     ./tools/launch.ps1 -Flat:$flat -TimeoutSec 60 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 20) { throw "tests: $pass/20 PASS (flat=$flat)" }
-    "tests: 20/20 PASS (flat=$flat)"
+    if ($pass -ne 21) { throw "tests: $pass/21 PASS (flat=$flat)" }
+    "tests: 21/21 PASS (flat=$flat)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py

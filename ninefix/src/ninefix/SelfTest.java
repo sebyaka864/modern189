@@ -22,6 +22,7 @@ final class SelfTest {
             enchantmentLevels();
             entityNaN();
             locale();
+            patchedClassesLoad();
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
         } catch (Throwable t) {
             System.out.println("[ninefix] RESULT selftest FAIL " + t);
@@ -143,6 +144,22 @@ final class SelfTest {
         boolean linesOk = kept == Config.CHAT_LINES;
         System.out.println("[ninefix] RESULT chat " + (compactOk && linesOk ? "PASS" : "FAIL") + " 3 repeats + 1 other -> "
                 + shown + " lines, \"" + repeated + "\"; history " + kept + "/" + Config.CHAT_LINES);
+    }
+
+    /** Patched bytecode is only verified when the class loads; some of these would otherwise first load in a world. */
+    private static void patchedClassesLoad() {
+        String[] names = {"net.minecraft.entity.item.EntityXPOrb", "net.minecraft.client.gui.GuiPlayerTabOverlay",
+                "net.minecraft.client.renderer.EntityRenderer", "net.minecraft.client.renderer.InventoryEffectRenderer",
+                "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase"};
+        StringBuilder failed = new StringBuilder();
+        for (String name : names) {
+            try {
+                Class.forName(name, true, SelfTest.class.getClassLoader());
+            } catch (Throwable t) {
+                failed.append(' ').append(name).append(": ").append(t);
+            }
+        }
+        System.out.println("[ninefix] RESULT patched-classes-load " + (failed.length() == 0 ? "PASS " + names.length + " classes" : "FAIL" + failed));
     }
 
     private static void locale() {
