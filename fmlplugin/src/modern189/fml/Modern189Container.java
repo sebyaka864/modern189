@@ -72,6 +72,7 @@ public class Modern189Container extends DummyModContainer {
         if (FMLCommonHandler.instance().getSide().isClient()) {
             MenuTweaks tweaks = new MenuTweaks();
             MinecraftForge.EVENT_BUS.register(tweaks);
+            MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             tweaks.setWindowTitle();
             tweaks.disableRealmsNotifications();
         }

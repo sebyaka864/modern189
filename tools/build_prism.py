@@ -47,7 +47,7 @@ INSTANCE_CFG = """InstanceType=OneSix
 name=modern189
 iconKey=default
 OverrideJavaArgs=true
-JvmArgs=-XX:+UseZGC -XX:+UseCompactObjectHeaders
+JvmArgs=-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication
 OverrideMemory=true
 MinMemAlloc=4096
 MaxMemAlloc=4096

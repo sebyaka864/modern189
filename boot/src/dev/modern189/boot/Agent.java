@@ -33,6 +33,8 @@ public final class Agent implements ClassFileTransformer {
         // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
         // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
         PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
+        PATCHES.put("net/minecraft/util/ScreenShotHelper", b -> redirectStatic(b, "javax/imageio/ImageIO", "write",
+                "(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z", "writeScreenshot"));
         PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
         // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
         PATCHES.put("net/minecraftforge/fml/client/GuiModList", b -> afterCall(b,
@@ -122,6 +124,21 @@ public final class Agent implements ClassFileTransformer {
                     && inv.owner().asInternalName().equals(owner) && inv.name().equalsString(name)
                     && inv.typeSymbol().returnType().descriptorString().equals("Ljava/lang/String;")) {
                 cb.invokestatic(CLIENT_TWEAKS, hook, MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)Ljava/lang/String;"));
+            }
+        }));
+    }
+
+    /** Sends every call to the static method owner.name(desc) to ClientTweaks.hook, which has the same descriptor. */
+    static byte[] redirectStatic(byte[] bytes, String owner, String name, String desc, String hook) {
+        ClassFile cf = ClassFile.of();
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
+            if (e instanceof java.lang.classfile.instruction.InvokeInstruction inv
+                    && inv.opcode() == java.lang.classfile.Opcode.INVOKESTATIC
+                    && inv.owner().asInternalName().equals(owner) && inv.name().equalsString(name)
+                    && inv.type().equalsString(desc)) {
+                cb.invokestatic(CLIENT_TWEAKS, hook, MethodTypeDesc.ofDescriptor(desc));
+            } else {
+                cb.with(e);
             }
         }));
     }

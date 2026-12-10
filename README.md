@@ -77,6 +77,7 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks |
 | Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
 | Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
+| Async screenshots | `asyncScreenshots` | F2 encodes the PNG on a background thread, so the game does not freeze |
 
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
 sets. It changes no bytecode and only uses Forge events:
@@ -85,6 +86,10 @@ sets. It changes no bytecode and only uses Forge events:
   4 by 2 grid. A mod that rearranges the screen keeps its layout.
 - Realms for 1.8.9 is shut down: its main menu button and the Realms Notifications switch in Options are gone, and the
   notifications (which contact the Realms servers from the main menu) are turned off. The Mods button takes the free row.
+
+The Mods screen gets Cleanroom-style extras: **Website** and **Report Bug** (GitHub issues) for the selected mod,
+**Favorite** (favorites are starred and kept on top) and **Hide Libs** (hides Forge, FML, MCP and library mods; favorites
+stay). Both choices are saved in `config/modern189-modlist.properties`.
 
 The agent also replaces the "Powered by Forge" line of the main menu with "modern189 <version>", as Cleanroom does.
 The Forge version stays visible in the Mods screen.

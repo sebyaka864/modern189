@@ -26,6 +26,7 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("noHitDelay", "true");
         DEFAULTS.setProperty("betterKeybinds", "true");
         DEFAULTS.setProperty("windowTheme", "true");
+        DEFAULTS.setProperty("asyncScreenshots", "true");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -41,7 +42,8 @@ public final class ClientTweaks {
                     CONFIG.store(w, "modern189 client tweaks (true/false)\n"
                             + " noHitDelay     - no 10-tick attack cooldown after a swing that hits nothing\n"
                             + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
-                            + " windowTheme    - window title bar follows the Windows light/dark setting");
+                            + " windowTheme    - window title bar follows the Windows light/dark setting\n"
+                            + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game");
                 }
             }
         } catch (IOException e) {
@@ -88,6 +90,33 @@ public final class ClientTweaks {
 
     public static String unescapeLang(String s) {
         return s.indexOf('\\') < 0 ? s : s.replace("\\:", ":").replace("\\=", "=");
+    }
+
+    private static final boolean ASYNC_SCREENSHOTS = config("asyncScreenshots", true);
+    private static java.util.concurrent.ExecutorService screenshotWriter;
+
+    /** Replaces ImageIO.write in ScreenShotHelper.saveScreenshot. The image is a copy, so it can be encoded later. */
+    public static synchronized boolean writeScreenshot(java.awt.image.RenderedImage image, String format, java.io.File file)
+            throws IOException {
+        if (!ASYNC_SCREENSHOTS) {
+            return javax.imageio.ImageIO.write(image, format, file);
+        }
+        file.createNewFile();
+        if (screenshotWriter == null) {
+            screenshotWriter = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "modern189 screenshot writer");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        screenshotWriter.execute(() -> {
+            try {
+                javax.imageio.ImageIO.write(image, format, file);
+            } catch (IOException | RuntimeException e) {
+                System.err.println("[modern189] screenshot " + file + " not saved: " + e);
+            }
+        });
+        return true;
     }
 
     private static final boolean NO_HIT_DELAY = config("noHitDelay", true);

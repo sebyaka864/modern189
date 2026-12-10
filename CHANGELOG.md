@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0-alpha
+
+### Install
+
+Same as before: download `modern189-0.2.0-alpha-prism.zip` below and import it in Prism Launcher
+(**Add Instance → Import**), then pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+To update an existing instance, import the new zip as a new instance and copy `minecraft/saves`, `minecraft/mods`,
+`minecraft/config` and `minecraft/options.txt` over.
+
+### New
+
+- Mods screen, Cleanroom style:
+  - **Website** and **Report Bug** buttons for the selected mod (Report Bug opens the GitHub issue tracker of mods
+    hosted on GitHub);
+  - **Favorite**: favorites are starred and listed first;
+  - **Hide Libs**: hides Forge, FML, MCP and library mods (favorites stay visible).
+  Choices are saved in `config/modern189-modlist.properties`. Search and the sort buttons keep working.
+- Screenshots (F2) are written on a background thread: no more freeze while the PNG is encoded.
+  Switch: `asyncScreenshots` in `config/modern189.properties`.
+- String deduplication is on in the JVM arguments (`-XX:+UseStringDeduplication`), which lowers memory use with
+  many mods.
 ## 0.1.1-alpha
 
 First public alpha (the `v0.1.0-alpha` tag was never released). Forge 1.8.9 (11.15.1.2318) on Java 25.
