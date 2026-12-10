@@ -158,13 +158,13 @@ The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two
 ### Tests
 
 Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 31 in total, and the release script
-needs all of them in both launch modes:
+needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
 - NineFix against vanilla: every crafting and furnace recipe, chat, language switch, scrolling, patched classes.
 - Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
 - **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
-  with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
+  (sometimes two, when they scatter far apart) with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
   numbers and that a level VI potion tooltip reads "Speed VI". The game then quits by itself.
 
 ## Multiplayer
@@ -182,7 +182,8 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 13/13 PASS in both launch modes, writes `update.json`, commits, tags, pushes and creates
+it builds everything, requires 31/31 PASS with the modern189 Forge in both launch modes and with the official Forge
+jar, writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
 
 ### From source
@@ -193,6 +194,7 @@ Requirements: a **JDK 25** and **Python 3**, on Windows.
 python tools/setup.py        # downloads Minecraft 1.8.9, Forge 11.15.1.2318, libraries and assets into run/
 ./tools/build-shim.ps1       # builds the lwjgl2shim, log4jshim and guavashim jars
 ./tools/build.ps1            # builds build/boot.jar (bootstrap + agent)
+./tools/build-forge.ps1      # optional: the modern189 Forge build (JDK 8 and Forge source downloaded, ~5 min once)
 ./tools/launch.ps1           # starts the client in offline mode
 ```
 
@@ -209,15 +211,19 @@ python tools/setup.py        # downloads Minecraft 1.8.9, Forge 11.15.1.2318, li
 | `-JvmArgs '...'` | Extra JVM arguments |
 | `-TimeoutSec N` | Stops the game after N seconds (for automated tests) |
 | `-Flat` | Puts every library on `-cp`, the way Prism Launcher does |
+| `-OfficialForge` | Uses the official Forge jar even when `build/` has the modern189 Forge build |
 
 Minecraft and Forge jars are **not** in this repository. `setup.py` downloads them from Mojang and Forge.
 
 ## FAQs
 
 **Is this a fork of Forge?**
-No. Forge 1.8.9 and Minecraft are used exactly as published.
+Since 0.8.0, a light one: [`forge/`](forge/README.md) builds Forge 1.8.9-11.15.1.2318 from its official source plus
+four small patches (no security manager on Java 18+, faster mod scan, branding, a config screen bug). The API and the
+Minecraft patches are unchanged, so mods see the same Forge. Minecraft itself is used exactly as published.
 - At launch, a Java agent (`boot/`) rewrites the bytecode that no longer works on modern Java or with the newer libraries.
 - That rewrite also applies to mods, which is how old mods keep working without being recompiled.
+- With the official Forge jar the agent applies the same Forge fixes itself, so both jars work.
 
 **Will my mods work?**
 Most plain Forge mods should, and so should mods that use Mixin 0.7. The compatibility layer

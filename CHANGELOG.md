@@ -1,6 +1,31 @@
 # Changelog
 
-## 0.7.3-alpha
+## 0.8.0-alpha
+
+### Install
+
+Download `modern189-0.8.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**. Worlds and settings from an older instance can be copied over from its
+`minecraft/saves` and `minecraft/options.txt`.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### modern189 Forge
+
+- The Prism instance now runs Forge 1.8.9-11.15.1.2318 built from Forge's official source with four small patches
+  (`forge/`): no security manager on Java 18+, library jars are no longer scanned for mods, the menu branding, and
+  config screens that save. Same API and Minecraft patches, so mods see the same Forge.
+- The agent skips its own Forge fixes when it sees this build and still applies them to the official Forge jar.
+
+### Config screens
+
+- **Mods → NineFix → Config** and **Mods → modern189 → Config**: a switch per fix with its description on hover,
+  applied on the next start. No more editing `.properties` files by hand.
+
+### Tests
+
+- Releases run all 31 checks with the modern189 Forge in both launch modes and once with the official Forge jar.
+
+
 
 ### Install
 

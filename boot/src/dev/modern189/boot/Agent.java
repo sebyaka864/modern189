@@ -24,27 +24,42 @@ public final class Agent implements ClassFileTransformer {
     /** -Dm189.debug=true: log every class the agent rewrites. */
     static final boolean DEBUG = Boolean.getBoolean("m189.debug");
     private static final Map<String, Function<byte[], byte[]>> PATCHES = new HashMap<>();
+    /**
+     * The modern189 Forge build (forge/ in the repo) already carries the Forge fixes marked officialForgeOnly below;
+     * FMLTweaker, the first Forge class to load, says so with a MODERN189_FORK field.
+     */
+    static volatile boolean forgeFork;
+
+    static Function<byte[], byte[]> officialForgeOnly(Function<byte[], byte[]> patch) {
+        return b -> forgeFork ? b : patch.apply(b);
+    }
 
     static {
         // FML recognises libraries by a fixed list of 2015 file names, so it scans every new jar (LWJGL 3, Guava 33,
         // our shims, ...) for @Mod classes on each start. Anything under a libraries/ folder (except Forge) is a library.
-        PATCHES.put("net/minecraftforge/fml/common/ModClassLoader", b -> returnTrueIf(b, "isDefaultLibrary",
-                "isKnownLibrary", "(Ljava/io/File;)Z"));
+        PATCHES.put("net/minecraftforge/fml/common/ModClassLoader", officialForgeOnly(b -> returnTrueIf(b,
+                "isDefaultLibrary", "isKnownLibrary", "(Ljava/io/File;)Z")));
         // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
         // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
         PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
         PATCHES.put("net/minecraft/util/ScreenShotHelper", b -> redirectStatic(b, "javax/imageio/ImageIO", "write",
                 "(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z", "writeScreenshot"));
-        PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
+        PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", officialForgeOnly(b -> beforeReturn(b,
+                "computeBranding", "rebrand")));
         // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
-        PATCHES.put("net/minecraftforge/fml/client/GuiModList", b -> afterCall(b,
-                "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang"));
+        PATCHES.put("net/minecraftforge/fml/client/GuiModList", officialForgeOnly(b -> afterCall(b,
+                "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang")));
         // Log4Shell defence in depth: should an old Log4j ever be on the classpath, JNDI lookups resolve to nothing.
         PATCHES.put("org/apache/logging/log4j/core/lookup/JndiLookup", b -> returnNull(b, "lookup"));
         // Java 18+ throws on setSecurityManager. FML only uses it to trap System.exit from mods.
-        PATCHES.put("net/minecraftforge/fml/common/launcher/FMLTweaker", b -> redirect(b,
-                "java/lang/System", "setSecurityManager", "(Ljava/lang/SecurityManager;)V",
-                "setSecurityManager", "(Ljava/lang/SecurityManager;)V"));
+        PATCHES.put("net/minecraftforge/fml/common/launcher/FMLTweaker", b -> {
+            forgeFork = ClassFile.of().parse(b).fields().stream()
+                    .anyMatch(f -> f.fieldName().equalsString("MODERN189_FORK"));
+            System.out.println("[modern189] Forge: " + (forgeFork ? "modern189 build, its own fixes apply"
+                    : "official build, patching it"));
+            return forgeFork ? b : redirect(b, "java/lang/System", "setSecurityManager",
+                    "(Ljava/lang/SecurityManager;)V", "setSecurityManager", "(Ljava/lang/SecurityManager;)V");
+        });
         // Let classes loaded by LaunchClassLoader see our hooks (one shared copy, from the app loader).
         PATCHES.put("net/minecraft/launchwrapper/LaunchClassLoader", Agent::addHookExclusion);
         // @ObjectHolder injection wrote static finals via sun.reflect.FieldAccessor (gone since Java 9).
@@ -317,8 +332,11 @@ public final class Agent implements ClassFileTransformer {
             }
             Function<byte[], byte[]> patch = PATCHES.get(name);
             if (patch != null) {
+                byte[] before = out;
                 out = patch.apply(out);
-                System.out.println("[modern189] patched " + name);
+                if (out != before) {
+                    System.out.println("[modern189] patched " + name);
+                }
             }
             // One cheap pass over the constant pool decides whether the expensive transforms below are needed.
             String[] cp = ConstantPool.utf8(out);

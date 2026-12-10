@@ -1,5 +1,5 @@
 # Launch Forge 1.8.9 client from ./run. Extra JVM args via -JvmArgs, extra classpath (prepended) via -ExtraCp.
-param([string[]]$JvmArgs = @(), [string]$ExtraCp = "", [int]$TimeoutSec = 0, [switch]$Lwjgl2, [string]$Memory = "4G", [switch]$Flat)
+param([string[]]$JvmArgs = @(), [string]$ExtraCp = "", [int]$TimeoutSec = 0, [switch]$Lwjgl2, [string]$Memory = "4G", [switch]$Flat, [switch]$OfficialForge)
 $root = Split-Path -Parent $PSScriptRoot
 $run = Join-Path $root "run"
 $bootJar = Join-Path $root "build\boot.jar"
@@ -9,10 +9,18 @@ $opens = @("java.base/java.lang", "java.base/java.lang.reflect", "java.base/java
   "java.base/java.io", "java.base/java.nio", "java.base/sun.nio.ch", "java.base/java.net", "java.base/jdk.internal.misc",
   "java.base/jdk.internal.loader", "java.base/java.security", "java.desktop/sun.awt", "java.desktop/java.awt") |
   ForEach-Object { "--add-opens=$_=ALL-UNNAMED" }
-$cpFile = if ($Lwjgl2) { "classpath-lwjgl2.txt" } else { "classpath.txt" }
+$cpFile = Join-Path $run $(if ($Lwjgl2) { "classpath-lwjgl2.txt" } else { "classpath.txt" })
+# The modern189 Forge build (tools/build-forge.ps1) replaces the official jar unless -OfficialForge.
+$forgeJar = Join-Path $root "build\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
+if (-not $OfficialForge -and (Test-Path $forgeJar)) {
+  $entries = (Get-Content $cpFile -Raw).Trim() -split ";" | ForEach-Object {
+    if ($_ -like "*forge-1.8.9-11.15.1.2318-1.8.9-universal.jar") { $forgeJar } else { $_ } }
+  $cpFile = Join-Path $root "build\classpath-launch.txt"
+  [IO.File]::WriteAllText($cpFile, ($entries -join ";"), (New-Object Text.UTF8Encoding $false))
+}
 # -Flat launches like Prism Launcher: every library on -cp, no -Dm189.classpath.
-$cpArg = if ($Flat) { @() } else { @("-Dm189.classpath=$(Join-Path $run $cpFile)") }
-if ($Flat) { $cp = (Get-Content (Join-Path $run $cpFile) -Raw).Trim() }
+$cpArg = if ($Flat) { @() } else { @("-Dm189.classpath=$cpFile") }
+if ($Flat) { $cp = (Get-Content $cpFile -Raw).Trim() }
 $JvmArgs = @("-javaagent:$bootJar") + $cpArg + @(
   "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow") + $opens + $JvmArgs
 $game = Join-Path $run "game"

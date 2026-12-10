@@ -1,0 +1,21 @@
+# modern189 Forge
+
+Forge 1.8.9-11.15.1.2318 built from its official source (MinecraftForge `1.8.9` branch, commit in `FORGE_COMMIT`) with
+the patches in `patches/`. Same API and same Minecraft patches as the official jar, so mods see no difference.
+
+| Patch | Why |
+| --- | --- |
+| `0001-no-security-manager-on-java-18` | Java 18+ refuses `System.setSecurityManager`, which FML used to trap `System.exit` from mods. |
+| `0002-skip-library-jars-in-mod-scan` | FML's list of known libraries dates from 2015; jars under a `libraries/` folder and the modern189 jars are no longer scanned for mods. |
+| `0003-modern189-branding` | The main menu says `modern189 <version>` instead of `Powered by Forge`, when modern189 is present. |
+| `0004-config-element-set-value` | `DummyConfigElement.set()` wrote the default value, so config screens built on it saved nothing. |
+
+Translations come from the official jar (Forge took them from Crowdin at build time, they are not in git), with
+`\:` and `\=` unescaped, since Minecraft's lang loader does not unescape.
+
+The modern189 agent keeps the same fixes for the official Forge jar and skips them when it sees this one
+(`FMLTweaker.MODERN189_FORK`). Fixes that depend on the Java 25 runtime (EnumHelper, `@ObjectHolder`) stay in the agent.
+
+Build: `tools/build-forge.ps1` (downloads JDK 8 and the Forge source on first use, about 5 minutes; afterwards about
+1 minute) writes `build/forge-1.8.9-11.15.1.2318-1.8.9-universal.jar`. Forge is LGPL 2.1; see the license files in its
+source.

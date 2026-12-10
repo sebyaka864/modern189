@@ -1,6 +1,7 @@
 """Build build/modern189-<version>-prism.zip: a Prism Launcher / MultiMC instance to import.
 
-Minecraft 1.8.9 and Forge 11.15.1.2318 come from the launcher's own metadata. Two local patches do the rest:
+Minecraft 1.8.9 comes from the launcher's own metadata. Local patches do the rest: patches/net.minecraftforge.json
+is the launcher's Forge 11.15.1.2318 component with the modern189 Forge build as its jar,
 patches/org.lwjgl.json swaps LWJGL 2 for LWJGL 3 plus the LWJGL 2 API shim, and patches/dev.modern189.json
 loads the agent, sets the entry point and brings current Log4j, Guava and commons libraries (when a library
 is listed twice the launcher keeps the higher version).
@@ -19,6 +20,8 @@ MAVEN = "https://repo1.maven.org/maven2/"
 LWJGL = "3.3.6"
 LWJGL_META = "https://meta.prismlauncher.org/v1/org.lwjgl3/%s.json" % LWJGL
 LWJGL_MODULES = ("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal")
+FORGE_META = "https://meta.prismlauncher.org/v1/net.minecraftforge/11.15.1.2318.json"
+FORGE_JAR = "forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
 
 JVM_ARGS = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"] + [
     "--add-opens=%s=ALL-UNNAMED" % m for m in (
@@ -77,6 +80,19 @@ def lwjgl_patch():
             "order": -1, "type": "release", "libraries": [local("lwjgl2shim")] + libs}
 
 
+def forge_patch():
+    """The launcher's Forge component, with the modern189 Forge build (tools/build-forge.ps1) as its jar."""
+    with urllib.request.urlopen(FORGE_META) as r:
+        meta = json.load(r)
+    libs = [{"name": lib["name"], "MMC-hint": "local"} if lib["name"].startswith("net.minecraftforge:forge:") else lib
+            for lib in meta["libraries"]]
+    if libs == meta["libraries"]:
+        raise SystemExit("Forge library not found in " + FORGE_META)
+    meta["libraries"] = libs
+    meta["name"] = "Forge (modern189)"
+    return meta
+
+
 def modern189_patch():
     return {"formatVersion": 1, "uid": "dev.modern189", "name": "modern189", "version": VERSION, "order": 20,
             "type": "release", "requires": [{"uid": "net.minecraft", "equals": "1.8.9"}],
@@ -92,7 +108,7 @@ def mmc_pack():
     return {"formatVersion": 1, "components": [
         comp("org.lwjgl", LWJGL, "LWJGL 3 (modern189)"),
         comp("net.minecraft", "1.8.9", "Minecraft", important=True),
-        comp("net.minecraftforge", "11.15.1.2318", "Forge"),
+        comp("net.minecraftforge", "11.15.1.2318", "Forge (modern189)"),
         comp("dev.modern189", VERSION, "modern189"),
     ]}
 
@@ -101,12 +117,16 @@ def main():
     for jar in LOCAL_JARS.values():
         if not os.path.isfile(os.path.join(BUILD, jar)):
             raise SystemExit("missing build/%s: run tools/build.ps1 and tools/build-shim.ps1 first" % jar)
+    if not os.path.isfile(os.path.join(BUILD, FORGE_JAR)):
+        raise SystemExit("missing build/%s: run tools/build-forge.ps1 first" % FORGE_JAR)
     out = os.path.join(BUILD, "modern189-%s-prism.zip" % VERSION)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modern189/instance.cfg", INSTANCE_CFG)
         z.writestr("modern189/mmc-pack.json", json.dumps(mmc_pack(), indent=2))
         z.writestr("modern189/patches/org.lwjgl.json", json.dumps(lwjgl_patch(), indent=2))
         z.writestr("modern189/patches/dev.modern189.json", json.dumps(modern189_patch(), indent=2))
+        z.writestr("modern189/patches/net.minecraftforge.json", json.dumps(forge_patch(), indent=2))
+        z.write(os.path.join(BUILD, FORGE_JAR), "modern189/libraries/" + FORGE_JAR)
         for name, jar in LOCAL_JARS.items():
             z.write(os.path.join(BUILD, jar), "modern189/libraries/%s-%s.jar" % (name, VERSION))
         ninefix = sorted(glob.glob(os.path.join(BUILD, "ninefix-*.jar")))
