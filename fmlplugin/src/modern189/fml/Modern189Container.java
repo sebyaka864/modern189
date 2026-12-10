@@ -71,6 +71,16 @@ public class Modern189Container extends DummyModContainer {
         }
     }
 
+    /** The modern189 Forge build carries this field (forge/patches/0001); Forge's own jar does not. */
+    static boolean forgeFork() {
+        try {
+            Class.forName("net.minecraftforge.fml.common.launcher.FMLTweaker").getDeclaredField("MODERN189_FORK");
+            return true;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     @Subscribe
     public void preInit(FMLPreInitializationEvent event) {
         FMLCommonHandler.instance().registerCrashCallable(new ICrashCallable() {
@@ -82,7 +92,9 @@ public class Modern189Container extends DummyModContainer {
             @Override
             public String call() {
                 return VERSION + " on Java " + System.getProperty("java.version") + " ("
-                        + System.getProperty("java.vendor") + "), LWJGL " + org.lwjgl.Sys.getVersion();
+                        + System.getProperty("java.vendor") + "), LWJGL " + org.lwjgl.Sys.getVersion() + ", "
+                        + (forgeFork() ? "modern189 Forge build" : "official Forge jar")
+                        + (System.getProperty("java.class.path", "").contains("lwjgl-2.") ? ", LWJGL 2 fallback" : "");
             }
         });
         if (FMLCommonHandler.instance().getSide().isClient()) {
@@ -90,6 +102,7 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(tweaks);
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
+            MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
             if (ShiftDrag.enabled()) {
                 MinecraftForge.EVENT_BUS.register(new ShiftDrag());
             }

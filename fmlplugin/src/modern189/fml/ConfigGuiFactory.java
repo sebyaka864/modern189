@@ -4,13 +4,12 @@ import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.IModGuiFactory;
 
 public class ConfigGuiFactory implements IModGuiFactory {
+    /** The saver is registered in the mod's preInit, where Forge can tell which mod it belongs to. */
     @Override
     public void initialize(Minecraft minecraft) {
-        MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
     }
 
     @Override

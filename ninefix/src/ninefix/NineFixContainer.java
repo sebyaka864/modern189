@@ -8,10 +8,13 @@ import java.util.Scanner;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.DummyModContainer;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.LoadController;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 public class NineFixContainer extends DummyModContainer {
     public NineFixContainer() {
@@ -20,10 +23,12 @@ public class NineFixContainer extends DummyModContainer {
         meta.modId = "ninefix";
         meta.name = "NineFix";
         meta.version = version();
-        meta.description = "Performance fixes for Minecraft 1.8.9:\n"
-                + "- Fast Workbench: crafting tries the last matching recipe before scanning them all\n"
-                + "- Fast Furnace: smelting results are remembered per item\n\n"
-                + "Each fix can be switched off with the Config button or in config/ninefix.properties.";
+        StringBuilder description = new StringBuilder("Fixes and speed-ups for Minecraft 1.8.9:\n");
+        for (String[] option : Config.OPTIONS) {
+            description.append("- ").append(option[1]).append(": ").append(option[2]).append('\n');
+        }
+        meta.description = description.append("\nEach one can be switched off with the Config button or in ")
+                .append("config/ninefix.properties.").toString();
         meta.authorList = Arrays.asList("sebyaka864");
         meta.url = "https://github.com/sebyaka864/modern189";
         meta.credits = "Ideas from FastWorkbench, FastFurnace and Chibi";
@@ -53,6 +58,13 @@ public class NineFixContainer extends DummyModContainer {
     public boolean registerBus(EventBus bus, LoadController controller) {
         bus.register(this);
         return true;
+    }
+
+    @Subscribe
+    public void preInit(FMLPreInitializationEvent event) {
+        if (FMLCommonHandler.instance().getSide().isClient()) {
+            MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
+        }
     }
 
     @Subscribe

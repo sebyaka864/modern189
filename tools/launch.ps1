@@ -19,7 +19,7 @@ if (-not $OfficialForge -and (Test-Path $forgeJar)) {
   [IO.File]::WriteAllText($cpFile, ($entries -join ";"), (New-Object Text.UTF8Encoding $false))
 }
 # -Flat launches like Prism Launcher: every library on -cp, no -Dm189.classpath.
-$cpArg = if ($Flat) { @() } else { @("-Dm189.classpath=$cpFile") }
+$cpArg = @(if (-not $Flat) { "-Dm189.classpath=$cpFile" }) + @(if ($OfficialForge) { "-Dm189test.officialForge=true" })
 if ($Flat) { $cp = (Get-Content $cpFile -Raw).Trim() }
 $JvmArgs = @("-javaagent:$bootJar") + $cpArg + @(
   "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow") + $opens + $JvmArgs

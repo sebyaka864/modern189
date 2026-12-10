@@ -95,6 +95,7 @@ public class MenuTweaks {
         String screen = event.gui.getClass().getName();
         try {
             if (screen.equals("net.minecraft.client.gui.GuiMainMenu")) {
+                reportStartup();
                 if (removeButton(event.buttonList, REALMS_BUTTON)) {
                     widenModsButton(event.gui, event.buttonList);
                 }
@@ -239,6 +240,21 @@ public class MenuTweaks {
         while (rowObjects.size() > needed) {
             rowObjects.remove(rowObjects.size() - 1);
         }
+    }
+
+    private boolean startupReported;
+
+    /** Once, when the main menu first opens: time since the JVM started and heap in use, for bug reports. */
+    private void reportStartup() {
+        if (startupReported) {
+            return;
+        }
+        startupReported = true;
+        long millis = System.currentTimeMillis() - java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
+        Runtime runtime = Runtime.getRuntime();
+        long used = (runtime.totalMemory() - runtime.freeMemory()) >> 20;
+        System.out.println(String.format(java.util.Locale.ROOT, "[modern189] main menu %.1f s after start, heap %d MB used of %d MB",
+                millis / 1000.0, used, runtime.maxMemory() >> 20));
     }
 
     private boolean removeButton(List<?> buttons, int id) throws ReflectiveOperationException {

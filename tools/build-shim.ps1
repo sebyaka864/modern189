@@ -36,6 +36,7 @@ foreach ($s in $shims) {
   $res = Join-Path $root "$($s.name)\resources"
   if (Test-Path $res) { Copy-Item -Recurse -Force "$res\*" $out }
   if ($s.name -eq "fmlplugin") { Copy-Item (Join-Path $root "VERSION") (Join-Path $out "modern189.version") }
+  if ($s.name -eq "log4jshim") { python (Join-Path $root "tools\log4j_plugins.py") $out }
   jar --create --file (Join-Path $root "build\$($s.name).jar") -C $out .
   "built build/$($s.name).jar"
 }

@@ -182,7 +182,7 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 40 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 41 in total, and the release script
 needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
@@ -190,6 +190,7 @@ needs all of them in both launch modes with the modern189 Forge, and once more w
 - Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
 - 3D Anaglyph is gone from vanilla's and OptiFine's video screens; the cursor is centered after the mouse is released.
 - Raw mouse motion is on while the mouse is captured; F11 gives a borderless window over the monitor and back.
+- A crash report names the modern189 version and which Forge jar runs.
 - No Twitch stream key in Controls and no Twitch SDK loaded; minimized, the frame cap drops to 10; the crash report's
   OpenGL lines work with and without a context.
 - Options has no Snooper button, the snooper is off, and modern189 Settings and NineFix Settings open their screens.
@@ -213,7 +214,7 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 40/40 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 41/41 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
@@ -261,7 +262,7 @@ Minecraft patches are unchanged, so mods see the same Forge. Minecraft itself is
 Most plain Forge mods should, and so should mods that use Mixin 0.7. The compatibility layer
 ([Mod compatibility](#mod-compatibility)) handles the Java 8 tricks that old mods rely on.
 
-Not tested yet: mods that bundle their own LWJGL 2 natives.
+What is tested, what is not and what cannot work: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
 If a mod crashes, please open an issue and attach the crash report.
 

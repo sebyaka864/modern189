@@ -433,10 +433,14 @@ public final class Agent implements ClassFileTransformer {
                 (MethodModel m) -> m.methodName().equalsString("<init>"),
                 (cb, e) -> {
                     if (e instanceof ReturnInstruction) {
-                        cb.aload(0);
-                        cb.ldc("dev.modern189.");
-                        cb.invokevirtual(lcl, "addClassLoaderExclusion",
-                                MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)V"));
+                        // JNA (Minecraft's system info) needs no transforming; through FML it only triggers a
+                        // System.exit warning about Native.main, which nothing calls.
+                        for (String exclusion : new String[] {"dev.modern189.", "com.sun.jna."}) {
+                            cb.aload(0);
+                            cb.ldc(exclusion);
+                            cb.invokevirtual(lcl, "addClassLoaderExclusion",
+                                    MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)V"));
+                        }
                     }
                     cb.with(e);
                 });

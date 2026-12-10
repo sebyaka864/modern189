@@ -33,6 +33,11 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            showWindow();
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+        try {
             cursor();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT cursor-centered FAIL " + t);
@@ -73,9 +78,30 @@ public final class ScreenTweaksTest {
             System.out.println("[m189test] RESULT crash-report-gl FAIL " + t);
         }
         try {
+            Class<?> crash = Class.forName("net.minecraft.crash.CrashReport");
+            Object report = crash.getConstructor(String.class, Throwable.class).newInstance("modern189 test", new Throwable());
+            String text = (String) crash.getMethod("func_71502_e").invoke(report);
+            String line = null;
+            for (String l : text.split("\n")) {
+                if (l.trim().startsWith("modern189:")) {
+                    line = l.trim();
+                }
+            }
+            boolean fork = Boolean.getBoolean("m189test.officialForge") ? line != null && line.contains("official Forge jar")
+                    : line != null && line.contains("modern189 Forge build");
+            System.out.println("[m189test] RESULT crash-report-details " + (fork ? "PASS" : "FAIL") + " " + line);
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT crash-report-details FAIL " + t);
+        }
+        try {
             minimizedFramerate();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT background-framerate FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
+            showWindow();
+        } catch (Throwable t) {
             t.printStackTrace();
         }
         try {
@@ -281,6 +307,16 @@ public final class ScreenTweaksTest {
             Thread.sleep(50);
         }
         return false;
+    }
+
+    /**
+     * The window checks read the real window; someone using the computer during the run can minimize it or take the
+     * focus, so it is restored and focused first.
+     */
+    private static void showWindow() throws Exception {
+        Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
+        long window = (Long) Class.forName("org.lwjgl.opengl.Display").getMethod("getHandle").invoke(null);
+        setMinimized(glfw, window, false);
     }
 
     /** Looks at the button list and, for vanilla's screen, the two-column option rows. */

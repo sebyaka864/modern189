@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.9.0-alpha
+
+### Install
+
+In a 0.8.2 or 0.8.3 instance: **Update to 0.9.0-alpha** in the main menu, then restart the game. Otherwise download
+`modern189-0.9.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25
+under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### A clean start
+
+- The startup log has no errors or warnings left from modern189's own pieces:
+  - the "Unable to determine registrant mod" error from both config screens (their savers now register in preInit);
+  - Log4j's warnings about package scanning and Mojang's unregistered appender (the modern189 Forge's log
+    configuration no longer scans a package; log4jshim carries the appender's plugin index);
+  - FML's "missing any signature data" error, which every Forge built from source shows;
+  - FML's `System.exit` warning about JNA, which no longer passes through FML's class loader.
+- The log notes when the main menu opened and how much memory was in use, for bug reports.
+
+### Crash reports
+
+- The modern189 line names the Forge jar in use (modern189 build or official) and the LWJGL 2 fallback when it is on.
+
+### NineFix 0.5.1
+
+- Its description in the Mods list now lists all its fixes.
+- Its config screen's saver registers in preInit (the same "registrant mod" error).
+
+### Docs
+
+- [Known issues and compatibility](https://github.com/sebyaka864/modern189/blob/main/docs/KNOWN-ISSUES.md): what is
+  tested, what is not, what cannot work, and every way the game differs from vanilla.
+
+### Tests
+
+- The crash report's modern189 line with both Forge jars (41 checks in total).
+
 ## 0.8.3-alpha
 
 ### Install

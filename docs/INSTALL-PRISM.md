@@ -61,3 +61,5 @@ Older instances: import the new zip as a new instance and move your `minecraft/s
 | 0.8.1: `FATAL ERROR in native method ... No context is current` at start | GLFW was missing from that zip. Import 0.8.2 or later. |
 | Prism asks for Java 8 | Tick **Skip Java compatibility checks** in **Settings → Java**. |
 | A mod crashes the game | Open an [issue](https://github.com/sebyaka864/modern189/issues) with `minecraft/logs/latest.log` and the crash report from `minecraft/crash-reports`. |
+
+What is tested and what is not: [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
