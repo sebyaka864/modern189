@@ -19,6 +19,8 @@ final class SelfTest {
         try {
             furnace();
             crafting();
+            enchantmentLevels();
+            entityNaN();
         } catch (Throwable t) {
             System.out.println("[ninefix] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -99,6 +101,30 @@ final class SelfTest {
             manager.func_82787_a(inv, null);
         }
         return (System.nanoTime() - start) / 5000;
+    }
+
+    private static void enchantmentLevels() {
+        net.minecraft.enchantment.Enchantment sharpness = net.minecraft.enchantment.Enchantment.func_180305_b("sharpness");
+        String five = sharpness.func_77316_c(5), fifteen = sharpness.func_77316_c(15);
+        boolean ok = !Config.ENCHANTMENT_LEVELS || five.endsWith(" V") && fifteen.endsWith(" XV");
+        System.out.println("[ninefix] RESULT enchantment-levels " + (ok ? "PASS" : "FAIL") + " \"" + five + "\", \"" + fifteen + "\"");
+    }
+
+    private static void entityNaN() throws ReflectiveOperationException {
+        if (!Config.ENTITY_NAN) {
+            return;
+        }
+        Class<?> world = Class.forName("net.minecraft.world.World");
+        Object pig = Class.forName("net.minecraft.entity.passive.EntityPig").getConstructor(world).newInstance(new Object[] {null});
+        Class<?> living = Class.forName("net.minecraft.entity.EntityLivingBase");
+        Class<?> source = Class.forName("net.minecraft.util.DamageSource");
+        float before = (Float) living.getMethod("func_110143_aJ").invoke(pig);
+        living.getMethod("func_70606_j", float.class).invoke(pig, Float.NaN);
+        boolean hurt = (Boolean) living.getMethod("func_70097_a", source, float.class)
+                .invoke(pig, source.getField("field_76377_j").get(null), Float.NaN);
+        float after = (Float) living.getMethod("func_110143_aJ").invoke(pig);
+        boolean ok = !hurt && after == before && !Float.isNaN(after);
+        System.out.println("[ninefix] RESULT entity-nan " + (ok ? "PASS" : "FAIL") + " health " + before + " -> " + after);
     }
 
     private static Field field(Class<?> owner, String name) throws NoSuchFieldException {

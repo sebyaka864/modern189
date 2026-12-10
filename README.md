@@ -46,6 +46,10 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 |---|---|---|
 | Fast Workbench | `fastWorkbench` | Crafting tries the last matching recipe before scanning them all (7.8 µs → 0.07 µs per lookup) |
 | Fast Furnace | `fastFurnace` | Smelting results are remembered per item and metadata (459 ns → 67 ns) |
+| Enchantment levels | `enchantmentLevels` | Levels above X show as roman numerals (Sharpness XV) instead of `enchantment.level.15` |
+| Keep sent messages | `keepSentMessages` | The chat input history (up arrow) survives leaving a world |
+| Fast world loading | `fastWorldLoading` | No forced full garbage collection when a world loads or unloads |
+| Entity NaN | `entityNaN` | NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity |
 
 Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at

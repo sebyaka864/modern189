@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0-alpha
+
+### Install
+
+Download `modern189-0.5.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### NineFix 0.2.0
+
+Four more fixes, picked from Universal Tweaks' list where they apply to 1.8.9. All are on by default and can be
+switched off in `config/ninefix.properties`.
+
+- **Enchantment levels**: levels above X show as roman numerals ("Sharpness XV") instead of
+  "enchantment.level.15".
+- **Keep sent messages**: the chat input history (up arrow) is no longer wiped when you leave a world.
+- **Fast world loading**: joining or leaving a world no longer forces a full garbage collection.
+- **Entity NaN**: NaN health or NaN damage (usually a mod bug) is ignored instead of making the entity immortal or
+  corrupting its save data. Entities that override damage handling without calling vanilla's code are not covered.
+
+The self test now has 4 checks, 17 results in total: enchantment names for levels 5 and 15, and a pig whose health
+stays 10.0 after `setHealth(NaN)` and NaN damage.
 ## 0.4.0-alpha
 
 ### Install

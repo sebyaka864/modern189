@@ -56,7 +56,101 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                 }
             }, 2);
         }
+        if (Config.ENCHANTMENT_LEVELS && "net.minecraft.enchantment.Enchantment".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_77316_c") || !m.desc.equals("(I)Ljava/lang/String;")) {
+                        return 0;
+                    }
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (isCall(insn, INVOKESTATIC, "net/minecraft/util/StatCollector", "func_74838_a")) {
+                            m.instructions.insert(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "enchantmentLevel",
+                                    "(Ljava/lang/String;)Ljava/lang/String;", false));
+                            sites++;
+                        }
+                    }
+                    return sites;
+                }
+            }, 1);
+        }
+        if (Config.KEEP_SENT_MESSAGES && "net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_146231_a") || !m.desc.equals("()V")) {
+                        return 0;
+                    }
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        AbstractInsnNode next = insn.getNext();
+                        if (insn.getOpcode() == GETFIELD && ((FieldInsnNode) insn).name.equals("field_146248_g")
+                                && next != null && isCall(next, INVOKEINTERFACE, "java/util/List", "clear")) {
+                            m.instructions.set(next, new InsnNode(POP));
+                            return 1;
+                        }
+                    }
+                    return 0;
+                }
+            }, 1);
+        }
+        if (Config.FAST_WORLD_LOADING && "net.minecraft.client.Minecraft".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_71353_a")
+                            || !m.desc.equals("(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V")) {
+                        return 0;
+                    }
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
+                        AbstractInsnNode next = insn.getNext();
+                        if (isCall(insn, INVOKESTATIC, "java/lang/System", "gc")) {
+                            m.instructions.remove(insn);
+                            sites++;
+                        }
+                        insn = next;
+                    }
+                    return sites;
+                }
+            }, 1);
+        }
+        if (Config.ENTITY_NAN && "net.minecraft.entity.EntityLivingBase".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (m.name.equals("func_70606_j") && m.desc.equals("(F)V")) {
+                        return rejectNaN(m, 1, new Object[] {ENTITY, FLOAT}, new InsnNode(RETURN), null);
+                    }
+                    if (m.name.equals("func_70097_a") && m.desc.equals("(Lnet/minecraft/util/DamageSource;F)Z")) {
+                        return rejectNaN(m, 2, new Object[] {ENTITY, "net/minecraft/util/DamageSource", FLOAT},
+                                new InsnNode(IRETURN), new InsnNode(ICONST_0));
+                    }
+                    return 0;
+                }
+            }, 2);
+        }
         return bytes;
+    }
+
+    private static final String ENTITY = "net/minecraft/entity/EntityLivingBase";
+
+    private static boolean isCall(AbstractInsnNode insn, int opcode, String owner, String name) {
+        return insn.getOpcode() == opcode && ((MethodInsnNode) insn).owner.equals(owner)
+                && ((MethodInsnNode) insn).name.equals(name);
+    }
+
+    /** Prepends: {@code if (Float.isNaN(arg)) return [value];} */
+    private static int rejectNaN(MethodNode m, int floatSlot, Object[] locals, AbstractInsnNode ret, AbstractInsnNode value) {
+        LabelNode ok = new LabelNode();
+        InsnList code = new InsnList();
+        code.add(new VarInsnNode(FLOAD, floatSlot));
+        code.add(new MethodInsnNode(INVOKESTATIC, "java/lang/Float", "isNaN", "(F)Z", false));
+        code.add(new JumpInsnNode(IFEQ, ok));
+        if (value != null) {
+            code.add(value);
+        }
+        code.add(ret);
+        code.add(ok);
+        code.add(new FrameNode(F_NEW, locals.length, locals, 0, new Object[0]));
+        m.instructions.insert(code);
+        return 1;
     }
 
     private interface Patcher {

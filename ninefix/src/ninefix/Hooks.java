@@ -82,4 +82,33 @@ public final class Hooks {
         }
         return result;
     }
+
+    // Enchantment levels: the language files stop at enchantment.level.10, so higher levels showed the raw key.
+
+    private static final int[] ROMAN_VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    private static final String[] ROMAN_DIGITS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+    private static final String LEVEL_KEY = "enchantment.level.";
+
+    public static String enchantmentLevel(String translated) {
+        if (translated == null || !translated.startsWith(LEVEL_KEY)) {
+            return translated;
+        }
+        int level;
+        try {
+            level = Integer.parseInt(translated.substring(LEVEL_KEY.length()));
+        } catch (NumberFormatException e) {
+            return translated;
+        }
+        if (level <= 0 || level >= 4000) {
+            return String.valueOf(level);
+        }
+        StringBuilder roman = new StringBuilder();
+        for (int i = 0; i < ROMAN_VALUES.length; i++) {
+            while (level >= ROMAN_VALUES[i]) {
+                roman.append(ROMAN_DIGITS[i]);
+                level -= ROMAN_VALUES[i];
+            }
+        }
+        return roman.toString();
+    }
 }
