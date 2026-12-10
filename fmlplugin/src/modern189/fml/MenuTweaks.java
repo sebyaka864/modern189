@@ -18,8 +18,12 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public class MenuTweaks {
     private static final int REALMS_BUTTON = 14;
     private static final int MODS_BUTTON = 6;
+    private static final int SUPER_SECRET_BUTTON = 8675309;
+    private static final int BROADCAST_BUTTON = 107;
+    /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs, Snooper: row by row, left then right. */
+    private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105, 104};
 
-    private Field buttonId, buttonX, buttonWidth, screenWidth;
+    private Field buttonId, buttonX, buttonY, buttonWidth, screenWidth;
 
     void setWindowTitle() {
         if ("Minecraft 1.8.9".equals(Display.getTitle())) {
@@ -53,6 +57,9 @@ public class MenuTweaks {
                 Object option = realmsNotificationsOption();
                 int id = (Integer) option.getClass().getMethod("func_74381_c").invoke(option);
                 removeButton(event.buttonList, id);
+                if (removeButton(event.buttonList, SUPER_SECRET_BUTTON) & removeButton(event.buttonList, BROADCAST_BUTTON)) {
+                    regridOptions(event.gui, event.buttonList);
+                }
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("modern189: " + screen, e);
@@ -71,6 +78,33 @@ public class MenuTweaks {
         return removed;
     }
 
+    /**
+     * With Super Secret Settings (shader toy) and Broadcast Settings (Twitch, shut down in 2016) gone, the
+     * eight screen buttons fill four rows of two again. Left as is if another mod changed the screen.
+     */
+    private void regridOptions(Object gui, List<?> buttons) throws ReflectiveOperationException {
+        Object[] grid = new Object[OPTIONS_GRID.length];
+        for (Object b : buttons) {
+            int id = buttonId.getInt(b);
+            for (int i = 0; i < OPTIONS_GRID.length; i++) {
+                if (OPTIONS_GRID[i] == id) {
+                    grid[i] = b;
+                }
+            }
+        }
+        for (Object b : grid) {
+            if (b == null) {
+                return;
+            }
+        }
+        int top = buttonY.getInt(grid[0]);
+        int center = screenWidth.getInt(gui) / 2;
+        for (int i = 0; i < grid.length; i++) {
+            buttonX.setInt(grid[i], i % 2 == 0 ? center - 155 : center + 5);
+            buttonY.setInt(grid[i], top + (i / 2) * 24);
+        }
+    }
+
     private void widenModsButton(Object gui, List<?> buttons) throws ReflectiveOperationException {
         for (Object b : buttons) {
             if (buttonId.getInt(b) == MODS_BUTTON) {
@@ -85,6 +119,7 @@ public class MenuTweaks {
             Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
             buttonId = field(button, "field_146127_k");
             buttonX = field(button, "field_146128_h");
+            buttonY = field(button, "field_146129_i");
             buttonWidth = field(button, "field_146120_f");
             screenWidth = field(Class.forName("net.minecraft.client.gui.GuiScreen"), "field_146294_l");
         }

@@ -81,6 +81,8 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
 sets. It changes no bytecode and only uses Forge events:
 - modern189 is listed in the Mods screen, with logo, version and links, and named in the window title;
+- Options drops Super Secret Settings and Broadcast Settings (Twitch, shut down in 2016); the other eight buttons fill a
+  4 by 2 grid. A mod that rearranges the screen keeps its layout.
 - Realms for 1.8.9 is shut down: its main menu button and the Realms Notifications switch in Options are gone, and the
   notifications (which contact the Realms servers from the main menu) are turned off. The Mods button takes the free row.
 
@@ -100,6 +102,8 @@ The Forge version stays visible in the Mods screen.
 ## Running
 
 ### Prism Launcher (or another MultiMC-based launcher)
+
+Step-by-step guide and troubleshooting: [docs/INSTALL-PRISM.md](docs/INSTALL-PRISM.md).
 
 1. Download `modern189-<version>-prism.zip` from the [releases](https://github.com/sebyaka864/modern189/releases), or build it:
    `python tools/build_prism.py` (after the build steps below) writes it to `build/`.
