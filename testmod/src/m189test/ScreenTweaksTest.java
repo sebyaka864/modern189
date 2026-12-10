@@ -39,6 +39,12 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            settingsButtons();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT settings-button FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
             fullscreen();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT borderless-fullscreen FAIL " + t);
@@ -120,6 +126,63 @@ public final class ScreenTweaksTest {
                 + ", still there in " + found + ", setting off: " + off);
     }
 
+    /**
+     * Options has no Snooper button and the snooper is off; its place holds modern189 Settings, which opens
+     * modern189's config, whose NineFix Settings button opens NineFix's. Clicked the way the mouse does.
+     */
+    private static void settingsButtons() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
+        Class<?> settingsClass = Class.forName("net.minecraft.client.settings.GameSettings");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        Object settings = minecraft.getField("field_71474_y").get(mc);
+        Field current = minecraft.getField("field_71462_r");
+        Method display = minecraft.getMethod("func_147108_a", guiScreen);
+        display.invoke(mc, Class.forName("net.minecraft.client.gui.GuiOptions").getConstructor(guiScreen, settingsClass)
+                .newInstance(null, settings));
+        Object options = current.get(mc);
+        boolean snooperButton = findButton(options, 104) != null;
+        Field snooper = settingsClass.getDeclaredField("field_74355_t");
+        snooper.setAccessible(true);
+        boolean snooperOn = snooper.getBoolean(settings);
+        String first = click(options, 0x6d189011);
+        String second = click(current.get(mc), 0x6d189012);
+        String last = current.get(mc) == null ? "none" : current.get(mc).getClass().getName();
+        display.invoke(mc, (Object) null);
+        boolean ok = !snooperButton && !snooperOn && "modern189.fml.ConfigGui".equals(first) && "ninefix.ConfigGui".equals(last);
+        System.out.println("[m189test] RESULT settings-button " + (ok ? "PASS" : "FAIL") + " snooper button "
+                + (snooperButton ? "still there" : "gone") + ", snooper " + (snooperOn ? "on" : "off") + "; modern189 Settings opened "
+                + first + " (\"" + second + "\" clicked there), then " + last);
+    }
+
+    private static Object findButton(Object screen, int id) throws Exception {
+        Field list = Class.forName("net.minecraft.client.gui.GuiScreen").getDeclaredField("field_146292_n");
+        list.setAccessible(true);
+        Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
+        for (Object b : (List<?>) list.get(screen)) {
+            if (button.getField("field_146127_k").getInt(b) == id) {
+                return b;
+            }
+        }
+        return null;
+    }
+
+    /** Clicks the button through the screen's mouse handler; returns the screen open afterwards, or the label clicked. */
+    private static String click(Object screen, int id) throws Exception {
+        Object b = findButton(screen, id);
+        if (b == null) {
+            return "no button " + Integer.toHexString(id);
+        }
+        Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
+        String label = (String) button.getField("field_146126_j").get(b);
+        Method mouse = Class.forName("net.minecraft.client.gui.GuiScreen").getDeclaredMethod("func_73864_a", int.class, int.class, int.class);
+        mouse.setAccessible(true);
+        mouse.invoke(screen, button.getField("field_146128_h").getInt(b) + 5, button.getField("field_146129_i").getInt(b) + 5, 0);
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Object now = minecraft.getField("field_71462_r").get(minecraft.getMethod("func_71410_x").invoke(null));
+        return id == 0x6d189011 ? (now == null ? "none" : now.getClass().getName()) : label;
+    }
+
     /** Looks at the button list and, for vanilla's screen, the two-column option rows. */
     private static boolean mentionsAnaglyph(Object screen) throws Exception {
         Class<?> optionButton = Class.forName("net.minecraft.client.gui.GuiOptionButton");
@@ -152,27 +215,36 @@ public final class ScreenTweaksTest {
         return false;
     }
 
+    /**
+     * The cursor is read back from the system, so someone using the computer during the run can move it in between;
+     * the window takes the focus first and the check gets three tries.
+     */
     private static void cursor() throws Exception {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Object mc = minecraft.getMethod("func_71410_x").invoke(null);
         Object helper = minecraft.getField("field_71417_B").get(mc);
-        int width = minecraft.getField("field_71443_c").getInt(mc), height = minecraft.getField("field_71440_d").getInt(mc);
         long window = (Long) Class.forName("org.lwjgl.opengl.Display").getMethod("getHandle").invoke(null);
         Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-        glfw.getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, window, 5.0, 5.0);
-        helper.getClass().getMethod("func_74372_a").invoke(helper);
         Method inputMode = glfw.getMethod("glfwGetInputMode", long.class, int.class);
         boolean rawSupported = (Boolean) glfw.getMethod("glfwRawMouseMotionSupported").invoke(null);
-        int raw = (Integer) inputMode.invoke(null, window, glfw.getField("GLFW_RAW_MOUSE_MOTION").getInt(null));
-        System.out.println("[m189test] RESULT raw-mouse " + (!rawSupported || raw == 1 ? "PASS" : "FAIL")
-                + " raw motion " + (rawSupported ? (raw == 1 ? "on" : "off") : "not supported here") + " while the mouse is captured");
-        helper.getClass().getMethod("func_74373_b").invoke(helper);
-        double[] x = new double[1], y = new double[1];
-        glfw.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, window, x, y);
         int[] w = new int[1], h = new int[1];
         glfw.getMethod("glfwGetWindowSize", long.class, int[].class, int[].class).invoke(null, window, w, h);
-        boolean ok = Math.abs(x[0] - w[0] / 2.0) <= 2 && Math.abs(y[0] - h[0] / 2.0) <= 2;
+        double[] x = new double[1], y = new double[1];
+        int raw = 0;
+        boolean ok = false;
+        for (int attempt = 0; attempt < 3 && !ok; attempt++) {
+            glfw.getMethod("glfwFocusWindow", long.class).invoke(null, window);
+            glfw.getMethod("glfwPollEvents").invoke(null);
+            glfw.getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, window, 5.0, 5.0);
+            helper.getClass().getMethod("func_74372_a").invoke(helper);
+            raw = (Integer) inputMode.invoke(null, window, glfw.getField("GLFW_RAW_MOUSE_MOTION").getInt(null));
+            helper.getClass().getMethod("func_74373_b").invoke(helper);
+            glfw.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, window, x, y);
+            ok = Math.abs(x[0] - w[0] / 2.0) <= 2 && Math.abs(y[0] - h[0] / 2.0) <= 2;
+        }
+        System.out.println("[m189test] RESULT raw-mouse " + (!rawSupported || raw == 1 ? "PASS" : "FAIL")
+                + " raw motion " + (rawSupported ? (raw == 1 ? "on" : "off") : "not supported here") + " while the mouse is captured");
         System.out.println("[m189test] RESULT cursor-centered " + (ok ? "PASS" : "FAIL") + " cursor at " + (int) x[0] + ","
-                + (int) y[0] + " after grab and release, window " + w[0] + "x" + h[0] + " (display " + width + "x" + height + ")");
+                + (int) y[0] + " after grab and release, window " + w[0] + "x" + h[0]);
     }
 }

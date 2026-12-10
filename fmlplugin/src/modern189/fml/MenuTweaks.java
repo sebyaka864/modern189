@@ -8,6 +8,9 @@ import java.util.List;
 import org.lwjgl.opengl.Display;
 
 import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
@@ -20,8 +23,10 @@ public class MenuTweaks {
     private static final int MODS_BUTTON = 6;
     private static final int SUPER_SECRET_BUTTON = 8675309;
     private static final int BROADCAST_BUTTON = 107;
-    /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs, Snooper: row by row, left then right. */
-    private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105, 104};
+    private static final int SNOOPER_BUTTON = 104;
+    static final int SETTINGS_BUTTON = 0x6d189011, NINEFIX_BUTTON = 0x6d189012;
+    /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs, modern189: row by row, left then right. */
+    private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105, SETTINGS_BUTTON};
 
     private Field buttonId, buttonX, buttonY, buttonWidth, screenWidth;
 
@@ -45,6 +50,20 @@ public class MenuTweaks {
         }
     }
 
+    /**
+     * The snooper sent hardware and play statistics to Mojang every 15 minutes, from the client and from the
+     * singleplayer server; both ask this setting before each send. Its server is gone, and the switch leaves Options.
+     */
+    void disableSnooper() {
+        try {
+            Object settings = gameSettings();
+            field(settings.getClass(), "field_74355_t").setBoolean(settings, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("modern189: snooper", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     @SubscribeEvent
     public void onInitGui(GuiScreenEvent.InitGuiEvent.Post event) {
         String screen = event.gui.getClass().getName();
@@ -59,12 +78,64 @@ public class MenuTweaks {
                 Object option = realmsNotificationsOption();
                 int id = (Integer) option.getClass().getMethod("func_74381_c").invoke(option);
                 removeButton(event.buttonList, id);
+                replaceSnooper(event.buttonList);
                 if (removeButton(event.buttonList, SUPER_SECRET_BUTTON) & removeButton(event.buttonList, BROADCAST_BUTTON)) {
                     regridOptions(event.gui, event.buttonList);
                 }
+            } else if (screen.equals("modern189.fml.ConfigGui") && Loader.isModLoaded("ninefix")) {
+                initFields();
+                ((List<Object>) (List<?>) event.buttonList).add(Class.forName("net.minecraft.client.gui.GuiButton")
+                        .getConstructor(int.class, int.class, int.class, int.class, int.class, String.class)
+                        .newInstance(NINEFIX_BUTTON, screenWidth.getInt(event.gui) - 105, 5, 100, 20, "NineFix Settings..."));
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("modern189: " + screen, e);
+        }
+    }
+
+    /** The modern189 button opens its settings; from there, NineFix's settings open on top. */
+    @SubscribeEvent
+    public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
+        try {
+            initFields();
+            int id = buttonId.getInt(event.button);
+            Object next = null;
+            if (id == SETTINGS_BUTTON && event.gui.getClass().getName().equals("net.minecraft.client.gui.GuiOptions")) {
+                next = configScreen("modern189", event.gui);
+            } else if (id == NINEFIX_BUTTON && event.gui.getClass().getName().equals("modern189.fml.ConfigGui")) {
+                next = configScreen("ninefix", event.gui);
+            }
+            if (next != null) {
+                Class<?> mc = Class.forName("net.minecraft.client.Minecraft");
+                mc.getMethod("func_147108_a", Class.forName("net.minecraft.client.gui.GuiScreen"))
+                        .invoke(mc.getMethod("func_71410_x").invoke(null), next);
+                event.setCanceled(true);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("modern189: settings button", e);
+        }
+    }
+
+    /** A mod's config screen, the same one its Config button in the Mods list opens. */
+    static Object configScreen(String modId, Object parent) throws ReflectiveOperationException {
+        ModContainer mod = Loader.instance().getIndexedModList().get(modId);
+        Object factory = mod == null ? null : FMLClientHandler.instance().getGuiFactoryFor(mod);
+        if (factory == null) {
+            return null;
+        }
+        Class<?> screen = (Class<?>) factory.getClass().getMethod("mainConfigGuiClass").invoke(factory);
+        return screen.getConstructor(Class.forName("net.minecraft.client.gui.GuiScreen")).newInstance(parent);
+    }
+
+    /** The snooper button's place goes to modern189's settings. */
+    private void replaceSnooper(List<?> buttons) throws ReflectiveOperationException {
+        initFields();
+        for (Object b : buttons) {
+            if (buttonId.getInt(b) == SNOOPER_BUTTON) {
+                buttonId.setInt(b, SETTINGS_BUTTON);
+                Class.forName("net.minecraft.client.gui.GuiButton").getField("field_146126_j").set(b, "modern189 Settings...");
+                return;
+            }
         }
     }
 

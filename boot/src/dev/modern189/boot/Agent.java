@@ -42,6 +42,12 @@ public final class Agent implements ClassFileTransformer {
         // Client tweaks (config/modern189.properties): no hit delay, 1.12-style keybind handling. Classes arrive
         // here after FML's deobfuscation (and after Mixin/OptiFine), so SRG names; unmatched code is left as is.
         PATCHES.put("net/minecraft/client/Minecraft", Agent::patchMinecraft);
+        // The crash report's OpenGL lines: with no context (the window never opened) LWJGL 3 aborts the JVM there,
+        // and the error that stopped the start is lost. Its callable's number differs between jars, so all of them.
+        for (int i = 1; i <= 40; i++) {
+            PATCHES.put("net/minecraft/client/Minecraft$" + i, b -> redirect(b, "org/lwjgl/opengl/GL11", "glGetString",
+                    "(I)Ljava/lang/String;", "glGetString", "(I)Ljava/lang/String;"));
+        }
         PATCHES.put("net/minecraft/util/ScreenShotHelper", b -> redirectStatic(b, "javax/imageio/ImageIO", "write",
                 "(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z", "writeScreenshot"));
         PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", officialForgeOnly(b -> beforeReturn(b,

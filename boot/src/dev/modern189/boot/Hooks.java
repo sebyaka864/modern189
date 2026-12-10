@@ -23,6 +23,16 @@ public final class Hooks {
      * We unpack completely into a private jar, then copy the entries into the caller's stream.
      * It also closes System.out on the way, so it runs with a guarded System.out.
      */
+    /** GL11.glGetString, or a note when no OpenGL context is current on this thread. */
+    public static String glGetString(int name) {
+        try {
+            Class.forName("org.lwjgl.opengl.GL").getMethod("getCapabilities").invoke(null);
+            return (String) Class.forName("org.lwjgl.opengl.GL11").getMethod("glGetString", int.class).invoke(null, name);
+        } catch (Throwable t) {
+            return "(no OpenGL context)";
+        }
+    }
+
     public static void unpackPack200(Object unpacker, InputStream in, JarOutputStream out) throws Throwable {
         ByteArrayOutputStream tmp = new ByteArrayOutputStream(1 << 20);
         PrintStream realOut = System.out;

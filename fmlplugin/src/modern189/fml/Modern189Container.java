@@ -96,6 +96,7 @@ public class Modern189Container extends DummyModContainer {
             tweaks.setWindowTitle();
             tweaks.disableRealmsNotifications();
             tweaks.disableAnaglyph();
+            tweaks.disableSnooper();
         }
     }
 }

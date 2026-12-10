@@ -75,10 +75,45 @@ def maven(name):
         "url": MAVEN + path, "sha1": hashlib.sha1(data).hexdigest(), "size": len(data)}}}
 
 
+def maven_remote(group_path, artifact, classifier):
+    """A Maven Central artifact by URL, with the checksum and size Maven publishes; None if it is not there."""
+    path = "%s/%s/%s/%s-%s%s.jar" % (group_path, artifact, LWJGL, artifact, LWJGL, "-" + classifier if classifier else "")
+    try:
+        with urllib.request.urlopen(MAVEN + path + ".sha1") as r:
+            sha1 = r.read().decode().split()[0]
+        with urllib.request.urlopen(urllib.request.Request(MAVEN + path, method="HEAD")) as r:
+            size = int(r.headers["Content-Length"])
+    except urllib.error.HTTPError:
+        return None
+    return {"url": MAVEN + path, "sha1": sha1, "size": size}
+
+
 def lwjgl_patch():
     with urllib.request.urlopen(LWJGL_META) as r:
         meta = json.load(r)
     libs = [lib for lib in meta["libraries"] if lib["name"].split(":")[1].split("-natives-")[0] in LWJGL_MODULES]
+    # The launcher's LWJGL follows Mojang's set, which dropped GLFW for SDL; the shim needs GLFW, so a module the
+    # metadata lacks comes from Maven Central, its natives under the same per-system rules as LWJGL's own.
+    present = {lib["name"].split(":")[1].split("-natives-")[0] for lib in libs}
+    for module in LWJGL_MODULES:
+        if module in present:
+            continue
+        libs.append({"name": "org.lwjgl:%s:%s" % (module, LWJGL),
+                     "downloads": {"artifact": maven_remote("org/lwjgl", module, None)}})
+        for core in meta["libraries"]:
+            artifact = core["name"].split(":")[1]
+            if not artifact.startswith("lwjgl-natives-"):
+                continue
+            system = artifact[len("lwjgl-natives-"):]
+            download = maven_remote("org/lwjgl", module, "natives-" + system)
+            if download is None:
+                continue
+            libs.append({"name": "org.lwjgl:%s-natives-%s:%s" % (module, system, LWJGL),
+                         "downloads": {"artifact": download}, "rules": core["rules"]})
+    for module in LWJGL_MODULES:
+        names = [lib["name"] for lib in libs]
+        if "org.lwjgl:%s:%s" % (module, LWJGL) not in names or "org.lwjgl:%s-natives-windows:%s" % (module, LWJGL) not in names:
+            raise SystemExit("LWJGL %s: %s missing from the instance" % (LWJGL, module))
     return {"formatVersion": 1, "uid": "org.lwjgl", "name": "LWJGL 3 (modern189)", "version": LWJGL,
             "order": -1, "type": "release", "libraries": [local("lwjgl2shim")] + libs}
 

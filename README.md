@@ -122,6 +122,8 @@ sets. It changes no bytecode and only uses Forge events:
   the options after it move up, so no gap is left.
 - Opening a screen (Esc, the inventory, chat) puts the cursor in the middle of the window, as with LWJGL 2. GLFW put it
   back where it was before the game captured the mouse.
+- The usage snooper (statistics to Mojang every 15 minutes) is off and its button leaves Options; **modern189
+  Settings** takes its place, and its screen has **NineFix Settings...** when NineFix is installed.
 - **Raw mouse input** (`rawMouseInput`): while the game has the mouse, movement comes straight from the device, without
   Windows' pointer acceleration, as in 1.15+.
 - **Borderless fullscreen** (`borderlessFullscreen`): F11 at the desktop resolution makes a borderless window over the
@@ -176,7 +178,7 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 36 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 37 in total, and the release script
 needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
@@ -184,6 +186,7 @@ needs all of them in both launch modes with the modern189 Forge, and once more w
 - Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
 - 3D Anaglyph is gone from vanilla's and OptiFine's video screens; the cursor is centered after the mouse is released.
 - Raw mouse motion is on while the mouse is captured; F11 gives a borderless window over the monitor and back.
+- Options has no Snooper button, the snooper is off, and modern189 Settings and NineFix Settings open their screens.
 - In the test world, a shift-drag over three inventory slots moves the two after the press to the hotbar, server side.
 - **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
   (sometimes two, when they scatter far apart) with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
@@ -204,7 +207,7 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 36/36 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 37/37 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.

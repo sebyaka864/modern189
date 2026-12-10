@@ -23,17 +23,18 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 ./tools/build.ps1 | Out-Null
 ./tools/build-shim.ps1 | Out-Null
 ./tools/build-ninefix.ps1 | Out-Null
+./tools/build-testmod.ps1 | Out-Null
 ./tools/build-forge.ps1 | Out-Null
 # The modern189 Forge in both launch modes, and the official Forge jar (agent fallback) once.
 foreach ($run in @(@{ flat = $false; official = $false }, @{ flat = $true; official = $false }, @{ flat = $true; official = $true })) {
     $label = "flat=$($run.flat), official Forge=$($run.official)"
     ./tools/launch.ps1 -Flat:$run.flat -OfficialForge:$run.official -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 36) { throw "tests: $pass/36 PASS ($label)" }
+    if ($pass -ne 37) { throw "tests: $pass/37 PASS ($label)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook ($label)" }
     $forge = if ($run.official) { "official build" } else { "modern189 build" }
     if (-not (Get-Content run/last-launch.log | Select-String "Forge: $forge")) { throw "wrong Forge jar ($label)" }
-    "tests: 36/36 PASS ($label)"
+    "tests: 37/37 PASS ($label)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py

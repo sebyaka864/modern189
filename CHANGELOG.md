@@ -2,11 +2,28 @@
 
 ## 0.8.2-alpha
 
+**0.8.1 does not start in Prism Launcher**: the launcher's LWJGL 3.4.3 follows Mojang's set, which no longer has GLFW,
+and the game stopped before opening its window. This version brings GLFW itself.
+
 ### Install
 
-In a 0.8.1 instance: **Update to 0.8.2-alpha** in the main menu. Otherwise download `modern189-0.8.2-alpha-prism.zip`
-below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25 under **Edit → Settings → Java**.
+Download `modern189-0.8.2-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then
+pick Java 25 under **Edit → Settings → Java**. A 0.8.1 instance cannot reach its update button, so import this one and
+copy `minecraft/saves` and `minecraft/options.txt` over. Later versions update from the main menu.
 Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixes
+
+- **Prism instance starts again**: GLFW comes from Maven Central for every system the launcher knows, and building the
+  zip fails if any LWJGL module the shim needs is missing.
+- **A failed start shows its real error**: the crash report's OpenGL lines no longer abort the JVM when the window
+  never opened, so the report says what went wrong.
+
+### Privacy and settings
+
+- **Snooper off**: the usage snooper (hardware and play statistics to Mojang every 15 minutes, from the client and the
+  singleplayer server) is switched off and its button leaves Options.
+- **modern189 Settings** takes its place in Options; from there, **NineFix Settings...** opens NineFix's options.
 
 ### New
 
@@ -18,7 +35,7 @@ Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob
 
 ### Tests
 
-- Raw mouse, borderless fullscreen and a shift-drag in a real world (36 checks in total).
+- Raw mouse, borderless fullscreen, a shift-drag in a real world, the snooper and both settings buttons (37 checks in total).
 
 ## 0.8.1-alpha
 

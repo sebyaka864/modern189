@@ -64,8 +64,12 @@ final class ShiftDragTest {
     }
 
     private static Object event(Object gui, int x, int y) throws Exception {
-        return Class.forName("net.minecraftforge.client.event.GuiScreenEvent$DrawScreenEvent$Pre").getConstructors()[0]
-                .newInstance(gui, x, y, 0f);
+        for (java.lang.reflect.Constructor<?> c : Class.forName("net.minecraftforge.client.event.GuiScreenEvent$DrawScreenEvent$Pre").getConstructors()) {
+            if (c.getParameterCount() == 4) {
+                return c.newInstance(gui, x, y, 0f);
+            }
+        }
+        throw new NoSuchMethodException("DrawScreenEvent.Pre(GuiScreen, int, int, float)");
     }
 
     private static int[] slotCenter(Object gui, int index) throws Exception {
