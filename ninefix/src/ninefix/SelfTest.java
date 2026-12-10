@@ -125,7 +125,34 @@ final class SelfTest {
                 System.out.println("[ninefix] RESULT chat FAIL " + t);
                 t.printStackTrace();
             }
+            try {
+                configScreen();
+            } catch (Throwable t) {
+                System.out.println("[ninefix] RESULT config-screen FAIL " + t);
+                t.printStackTrace();
+            }
         }
+    }
+
+    private static void configScreen() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
+        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
+        net.minecraftforge.fml.client.IModGuiFactory factory = net.minecraftforge.fml.client.FMLClientHandler.instance()
+                .getGuiFactoryFor(net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("ninefix"));
+        Class<?> screenClass = factory.mainConfigGuiClass();
+        Object screen = screenClass.getConstructor(guiScreen).newInstance(new Object[] {null});
+        java.lang.reflect.Method display = minecraft.getMethod("func_147108_a", guiScreen);
+        display.invoke(mc, screen);
+        screen.getClass().getMethod("func_73863_a", int.class, int.class, float.class).invoke(screen, 0, 0, 0f);
+        boolean open = minecraft.getField("field_71462_r").get(mc) == screen;
+        int rows = ConfigGui.shownCount();
+        String off = ConfigGui.saveForTest("xpOrbClumping", Boolean.FALSE);
+        String on = ConfigGui.saveForTest("xpOrbClumping", Boolean.TRUE);
+        display.invoke(mc, (Object) null);
+        boolean ok = open && rows == Config.OPTIONS.length + 1 && "false".equals(off) && "true".equals(on);
+        System.out.println("[ninefix] RESULT config-screen " + (ok ? "PASS" : "FAIL") + " " + screenClass.getSimpleName()
+                + " open: " + open + ", " + rows + " options, xpOrbClumping saved as " + off + " then " + on);
     }
 
     private static void chat() throws ReflectiveOperationException {

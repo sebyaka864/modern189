@@ -62,7 +62,7 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | Potion levels | `potionLevels` | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
 | Hide own potion particles | `hideOwnPotionParticles` | In first person, the swirls of your own effects no longer spawn around the camera; others still see them |
 
-Switches live in `config/ninefix.properties`. `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
+Switches live in `config/ninefix.properties`, or in game under **Mods → NineFix → Config** (applied on the next start). `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at
 runtime.
 
@@ -98,7 +98,8 @@ never modified on disk.
 
 ## Client tweaks
 
-Small fixes in the spirit of Patcher, each with a switch in `config/modern189.properties` (written on first start).
+Small fixes in the spirit of Patcher, each with a switch in `config/modern189.properties` (written on first start), also
+in game under **Mods → modern189 → Config** (applied on the next start).
 They change no Minecraft class signatures, so mods that use or mix into the same code keep working.
 
 | Tweak | Switch | What it does |
@@ -156,11 +157,12 @@ The instance takes Minecraft 1.8.9 and Forge 11.15.1.2318 from the launcher. Two
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 29 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 31 in total, and the release script
 needs all of them in both launch modes:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
 - NineFix against vanilla: every crafting and furnace recipe, chat, language switch, scrolling, patched classes.
+- Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
 - **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
   with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
   numbers and that a level VI potion tooltip reads "Speed VI". The game then quits by itself.

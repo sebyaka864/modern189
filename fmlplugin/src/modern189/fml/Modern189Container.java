@@ -58,6 +58,11 @@ public class Modern189Container extends DummyModContainer {
     }
 
     @Override
+    public String getGuiClassName() {
+        return "modern189.fml.ConfigGuiFactory";
+    }
+
+    @Override
     public URL getUpdateUrl() {
         try {
             return new URL("https://raw.githubusercontent.com/sebyaka864/modern189/main/update.json");

@@ -15,6 +15,14 @@ $shims = @(
                                 (Join-Path $root "run\versions\1.8.9\1.8.9.jar"), "$L\com\google\guava\guava\17.0\guava-17.0.jar",
                                 (Join-Path $root "build\lwjgl2shim.jar")) -join ";") }
 )
+# fmlplugin compiles against the SRG-named stubs NineFix uses (GuiScreen, GuiConfig, IModGuiFactory), ahead of the
+# Forge jar, whose GUI signatures name obfuscated classes; the stubs are not packaged.
+$stubOut = Join-Path $root "build\fmlplugin-stubs"
+Remove-Item -Recurse -Force $stubOut -ErrorAction SilentlyContinue
+$stubSrcs = Get-ChildItem -Recurse (Join-Path $root "ninefix\stubs") -Filter *.java | ForEach-Object FullName
+javac --release 8 -nowarn -cp $shims[3].cp -d $stubOut @stubSrcs
+if ($LASTEXITCODE -ne 0) { throw "stubs failed" }
+$shims[3].cp = "$stubOut;" + $shims[3].cp
 foreach ($s in $shims) {
   $out = Join-Path $root "build\$($s.name)"
   Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue

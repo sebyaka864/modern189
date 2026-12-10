@@ -23,7 +23,7 @@ public class NineFixContainer extends DummyModContainer {
         meta.description = "Performance fixes for Minecraft 1.8.9:\n"
                 + "- Fast Workbench: crafting tries the last matching recipe before scanning them all\n"
                 + "- Fast Furnace: smelting results are remembered per item\n\n"
-                + "Each fix can be switched off in config/ninefix.properties.";
+                + "Each fix can be switched off with the Config button or in config/ninefix.properties.";
         meta.authorList = Arrays.asList("sebyaka864");
         meta.url = "https://github.com/sebyaka864/modern189";
         meta.credits = "Ideas from FastWorkbench, FastFurnace and Chibi";
@@ -42,6 +42,11 @@ public class NineFixContainer extends DummyModContainer {
             } catch (IOException ignored) {
             }
         }
+    }
+
+    @Override
+    public String getGuiClassName() {
+        return "ninefix.ConfigGuiFactory";
     }
 
     @Override

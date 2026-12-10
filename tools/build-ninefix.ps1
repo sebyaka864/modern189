@@ -14,10 +14,10 @@ $stubOut = Join-Path $root "build\ninefix-stubs"
 $out = Join-Path $root "build\ninefix"
 Remove-Item -Recurse -Force $stubOut, $out -ErrorAction SilentlyContinue
 $stubs = Get-ChildItem -Recurse (Join-Path $root "ninefix\stubs") -Filter *.java | ForEach-Object FullName
-javac --release 8 -nowarn -d $stubOut @stubs
+javac --release 8 -nowarn -cp ($cp -join ";") -d $stubOut @stubs
 if ($LASTEXITCODE -ne 0) { throw "stubs failed" }
 $srcs = Get-ChildItem -Recurse (Join-Path $root "ninefix\src") -Filter *.java | ForEach-Object FullName
-javac --release 8 -nowarn -Xlint:-options -cp (($cp + $stubOut) -join ";") -d $out @srcs
+javac --release 8 -nowarn -Xlint:-options -cp ((@($stubOut) + $cp) -join ";") -d $out @srcs
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 $version = (Get-Content (Join-Path $root "ninefix\VERSION") -Raw).Trim()
 [IO.File]::WriteAllText((Join-Path $out "ninefix.version"), $version, (New-Object Text.UTF8Encoding $false))
