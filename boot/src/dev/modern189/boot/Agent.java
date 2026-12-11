@@ -52,6 +52,8 @@ public final class Agent implements ClassFileTransformer {
                 "(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z", "writeScreenshot"));
         // Both Forge jars: the official one says "Powered by Forge", and the mod count leaves out MCP, FML and Forge.
         PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
+        PATCHES.put("net/minecraft/client/gui/GuiOverlayDebug", b -> redirectStatic(b, "net/minecraft/client/ClientBrandRetriever",
+                "getClientModName", "()Ljava/lang/String;", "debugBrand"));
         // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
         PATCHES.put("net/minecraftforge/fml/client/GuiModList", officialForgeOnly(b -> afterCall(b,
                 "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang")));

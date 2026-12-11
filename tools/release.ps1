@@ -32,11 +32,11 @@ foreach ($run in @(if (-not $NoLaunch) { @{ flat = $false; official = $false }, 
     $label = "flat=$($run.flat), official Forge=$($run.official)"
     ./tools/launch.ps1 -Flat:$run.flat -OfficialForge:$run.official -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 48) { throw "tests: $pass/48 PASS ($label)" }
+    if ($pass -ne 49) { throw "tests: $pass/49 PASS ($label)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook ($label)" }
     $forge = if ($run.official) { "official build" } else { "modern189 build" }
     if (-not (Get-Content run/last-launch.log | Select-String "Forge: $forge")) { throw "wrong Forge jar ($label)" }
-    "tests: $pass/48 PASS ($label)"
+    "tests: $pass/49 PASS ($label)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py
@@ -46,6 +46,13 @@ $published = ([regex]::Match((git show HEAD:update.json) -join "`n", '"1.8.9-lat
 $updater = java -cp build/boot.jar dev.modern189.boot.UpdaterTest $zip build/updater-test $published
 $updater
 if ($LASTEXITCODE -ne 0 -or -not ($updater -match "RESULT updater PASS")) { throw "updater test failed" }
+
+# The Rust launcher; its target folder is short because the workspace path is past Windows' 260 characters.
+$env:CARGO_TARGET_DIR = Join-Path $env:TEMP "m189-launcher"
+cargo build --release --quiet --manifest-path launcher/Cargo.toml
+if ($LASTEXITCODE -ne 0) { throw "launcher build failed" }
+$launcher = Join-Path $root "build/modern189-launcher.exe"
+Copy-Item (Join-Path $env:CARGO_TARGET_DIR "release/modern189-launcher.exe") $launcher -Force
 
 $notes = $changelog -replace "(?s)^.*?\n## $([regex]::Escape($Version))\s*\n", "" -replace "(?s)\n## .*$", ""
 $notesFile = Join-Path $root "build/release-notes.md"
@@ -61,4 +68,4 @@ $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
 $ninefix = (Get-ChildItem build/ninefix-*.jar)[0].FullName
-& $gh release create "v$Version" $zip $ninefix --title "modern189 $Version" --notes-file $notesFile --prerelease
+& $gh release create "v$Version" $zip $ninefix $launcher --title "modern189 $Version" --notes-file $notesFile --prerelease

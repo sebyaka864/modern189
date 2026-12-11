@@ -213,6 +213,14 @@ public final class ClientTweaks {
         return true;
     }
 
+    /**
+     * The brand in F3's first line. Only the screen: the brand sent to servers stays "fml,forge", which servers and
+     * their anticheats rely on to recognise a Forge client.
+     */
+    public static String debugBrand() {
+        return "modern189";
+    }
+
     private static final int MENU_FRAMERATE = menuFramerateConfig();
 
     private static int menuFramerateConfig() {

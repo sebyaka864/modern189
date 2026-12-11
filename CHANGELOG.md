@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.11.0-alpha
+
+### Install
+
+**New: modern189 Launcher.** Download `modern189-launcher.exe` below, start it, press **Play**: it downloads
+everything (Java 25 too, if missing) and keeps modern189 updated. See
+[docs/LAUNCHER.md](https://github.com/sebyaka864/modern189/blob/main/docs/LAUNCHER.md).
+
+With Prism Launcher: **Update to 0.11.0-alpha** in the main menu of a 0.8.2 or later instance, or import
+`modern189-0.11.0-alpha-prism.zip` (**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New
+
+- **modern189 Launcher**, written in Rust: install, updates, Java 25, offline name, start. Microsoft sign-in is built
+  in but needs an Azure application approved by Mojang, which modern189 does not have yet; until then online servers
+  need Prism Launcher.
+
+### Fixed
+
+- F3's first line said `1.8.9/fml,forge`; it now says `1.8.9/modern189`. Servers still receive `fml,forge`.
+
+### Tests
+
+- f3-brand: F3 shows modern189 while the brand sent to servers stays Forge's (49 checks in total).
+- The launcher installed a build into an empty folder and started it; the in-game checks passed there too.
+
 ## 0.10.1-alpha
 
 ### Install

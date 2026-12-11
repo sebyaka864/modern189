@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  */
 final class WorldExtrasTest {
     private int step;
-    private String debugLine;
+    private String debugLine, brandLine;
     private Field mute, background;
     private Object soundSystem;
     private float sliderVolume, mutedVolume;
@@ -21,6 +21,9 @@ final class WorldExtrasTest {
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public void onDebugText(RenderGameOverlayEvent.Text event) {
+        if (!event.left.isEmpty()) {
+            brandLine = event.left.get(0);
+        }
         for (String line : event.right) {
             if (line.startsWith("modern189 ")) {
                 debugLine = line;
@@ -99,6 +102,9 @@ final class WorldExtrasTest {
                 + mutedVolume + " in the background, " + restored + " back in front (slider " + sliderVolume + ")");
         boolean f3Ok = debugLine != null && debugLine.contains("LWJGL 3.");
         System.out.println("[m189test] RESULT f3-line " + (f3Ok ? "PASS" : "FAIL") + " " + debugLine);
+        String sent = (String) Class.forName("net.minecraft.client.ClientBrandRetriever").getMethod("getClientModName").invoke(null);
+        boolean brandOk = brandLine != null && brandLine.contains("/modern189)") && sent.contains("forge");
+        System.out.println("[m189test] RESULT f3-brand " + (brandOk ? "PASS" : "FAIL") + " " + brandLine + "; sent to servers: " + sent);
         Class<?> fast = Class.forName("modern189.fml.FastDebugText");
         Field renders = fast.getDeclaredField("renders"), frames = fast.getDeclaredField("frames");
         renders.setAccessible(true);

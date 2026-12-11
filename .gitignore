@@ -4,3 +4,4 @@
 /third_party/
 *.class
 *.log
+/launcher/target/

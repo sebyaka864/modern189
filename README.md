@@ -140,7 +140,8 @@ sets. It changes no bytecode and only uses Forge events:
   joins the same server again.
 - **Mute in background** (`muteInBackground`, off by default): no sound while another window has the focus; the Master
   slider's volume comes back with the focus.
-- **F3** shows the modern189 and LWJGL versions under the Java and GPU lines.
+- **F3** says `Minecraft 1.8.9 (1.8.9/modern189)` in its first line and shows the modern189 and LWJGL versions under
+  the Java and GPU lines. Servers still receive the brand `fml,forge`, which they and their anticheats expect.
 - **Fast F3 screen** (`fastDebugScreen`): the F3 text is drawn into a texture at most 20 times a second instead of
   letter by letter every frame. In the test world F3 then costs no measurable FPS (2474 FPS with F3 closed, 2443 open,
   2244 with Forge's drawing). The lines are still collected every frame, after every mod has added its own.
@@ -178,6 +179,14 @@ The Forge version stays visible in the Mods screen.
 
 ## Running
 
+### modern189 Launcher
+
+`modern189-launcher.exe` from the [latest release](https://github.com/sebyaka864/modern189/releases) is a small
+launcher written in Rust: start it and press **Play**. At the first start it downloads modern189, Minecraft 1.8.9, its
+libraries and sounds (about 200 MB) and, if no Java 25 is installed, Eclipse Temurin 25; later starts update modern189
+when a new release is out. Settings, the game folder (`minecraft`, with `mods`, `saves` and the options) and logs are
+in `%APPDATA%\modern189-launcher`. Details, Microsoft accounts and the command line: [docs/LAUNCHER.md](docs/LAUNCHER.md).
+
 ### Prism Launcher (or another MultiMC-based launcher)
 
 Step-by-step guide and troubleshooting: [docs/INSTALL-PRISM.md](docs/INSTALL-PRISM.md).
@@ -201,7 +210,7 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ### Tests
 
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 48 in total, and the release script
+Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 49 in total, and the release script
 needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
 
 - Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
@@ -237,7 +246,7 @@ modern189 and NineFix are client-side and do not change the network protocol, so
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 48/48 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 49/49 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
