@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.10.1-alpha
+
+### Install
+
+In a 0.8.2 or later instance: **Update to 0.10.1-alpha** in the main menu, then restart the game. Otherwise download
+`modern189-0.10.1-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25
+under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Removed
+
+modern189 stays a base for mods: gameplay and HUD features are left for a separate client built on it.
+
+- Zoom key, toggle sprint, toggle sneak, chat timestamps, FPS counter, durability in tooltips, copying screenshots to
+  the clipboard. Their lines in `config/modern189.properties` are ignored.
+
+### Stability
+
+- A modern189 feature that fails, usually because another mod changed the screen it works on, is switched off with one
+  log line and its stack trace; before, the main menu, Options, Mods list and reconnect tweaks could crash the game.
+
+### Faster
+
+- Mute in background sets the volume only when it changes, not every tick.
+- Fast F3 compares its lines only when a redraw is due (at most 20 times a second), not every frame.
+  Test world: 2474 FPS with F3 closed, 2443 open, 2244 with Forge's drawing.
+
 ## 0.10.0-alpha
 
 ### Install

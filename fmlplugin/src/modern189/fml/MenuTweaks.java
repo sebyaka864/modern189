@@ -45,8 +45,8 @@ public class MenuTweaks {
             if ((Boolean) get.invoke(settings, option)) {
                 settings.getClass().getMethod("func_74306_a", optionClass, int.class).invoke(settings, option, 1);
             }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Realms notifications", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Realms notifications", e);
         }
     }
 
@@ -71,8 +71,8 @@ public class MenuTweaks {
             Object array = java.lang.reflect.Array.newInstance(keyBinding, kept.size());
             all.set(settings, kept.toArray((Object[]) array));
             keyBinding.getMethod("func_74508_b").invoke(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Twitch keys", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Twitch keys", e);
         }
     }
 
@@ -84,8 +84,8 @@ public class MenuTweaks {
         try {
             Object settings = gameSettings();
             field(settings.getClass(), "field_74355_t").setBoolean(settings, false);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: snooper", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("snooper", e);
         }
     }
 
@@ -115,8 +115,8 @@ public class MenuTweaks {
                         .getConstructor(int.class, int.class, int.class, int.class, int.class, String.class)
                         .newInstance(NINEFIX_BUTTON, screenWidth.getInt(event.gui) - 105, 5, 100, 20, "NineFix Settings..."));
             }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: " + screen, e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("screen tweaks for " + screen, e);
         }
     }
 
@@ -138,8 +138,8 @@ public class MenuTweaks {
                         .invoke(mc.getMethod("func_71410_x").invoke(null), next);
                 event.setCanceled(true);
             }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: settings button", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("settings button", e);
         }
     }
 
@@ -171,8 +171,8 @@ public class MenuTweaks {
         try {
             Object settings = gameSettings();
             field(settings.getClass(), "field_74337_g").setBoolean(settings, false);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: anaglyph", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("anaglyph", e);
         }
     }
 

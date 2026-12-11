@@ -36,14 +36,7 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("muteInBackground", "false");
         DEFAULTS.setProperty("reconnectButton", "true");
         DEFAULTS.setProperty("darkLoadingScreen", "true");
-        DEFAULTS.setProperty("copyScreenshots", "false");
         DEFAULTS.setProperty("rememberWindow", "true");
-        DEFAULTS.setProperty("toggleSprint", "false");
-        DEFAULTS.setProperty("toggleSneak", "false");
-        DEFAULTS.setProperty("zoomKey", "true");
-        DEFAULTS.setProperty("durabilityTooltip", "true");
-        DEFAULTS.setProperty("chatTimestamps", "false");
-        DEFAULTS.setProperty("showFps", "false");
         DEFAULTS.setProperty("fastDebugScreen", "true");
         CONFIG.putAll(DEFAULTS);
         try {
@@ -71,14 +64,7 @@ public final class ClientTweaks {
                             + " muteInBackground - no sound while another window has the focus\n"
                             + " reconnectButton - Reconnect on the screen shown after losing a server connection\n"
                             + " darkLoadingScreen - the loading screens are dark instead of white\n"
-                            + " copyScreenshots - F2 also copies the screenshot to the clipboard\n"
                             + " rememberWindow - the window opens where and as large as it was when the game closed\n"
-                            + " toggleSprint   - the sprint key switches sprinting on and off instead of being held\n"
-                            + " toggleSneak    - the sneak key switches sneaking on and off instead of being held\n"
-                            + " zoomKey        - a Zoom key (C) in Controls, when OptiFine (which has its own) is not installed\n"
-                            + " durabilityTooltip - damaged tools and armour show the durability left in their tooltip\n"
-                            + " chatTimestamps - chat messages start with the time they arrived\n"
-                            + " showFps        - frames per second in the top left corner\n"
                             + " fastDebugScreen - the F3 text is drawn at most 20 times a second instead of every frame");
                 }
             }
@@ -207,9 +193,7 @@ public final class ClientTweaks {
     public static synchronized boolean writeScreenshot(java.awt.image.RenderedImage image, String format, java.io.File file)
             throws IOException {
         if (!ASYNC_SCREENSHOTS) {
-            boolean written = javax.imageio.ImageIO.write(image, format, file);
-            copyToClipboard(image);
-            return written;
+            return javax.imageio.ImageIO.write(image, format, file);
         }
         file.createNewFile();
         if (screenshotWriter == null) {
@@ -225,38 +209,8 @@ public final class ClientTweaks {
             } catch (IOException | RuntimeException e) {
                 System.err.println("[modern189] screenshot " + file + " not saved: " + e);
             }
-            copyToClipboard(image);
         });
         return true;
-    }
-
-    /** With copyScreenshots on, F2 also puts the picture on the clipboard, ready to paste. */
-    static void copyToClipboard(java.awt.image.RenderedImage image) {
-        if (!config("copyScreenshots", false) || !(image instanceof java.awt.Image)) {
-            return;
-        }
-        java.awt.Image picture = (java.awt.Image) image;
-        try {
-            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
-                public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
-                    return new java.awt.datatransfer.DataFlavor[] {java.awt.datatransfer.DataFlavor.imageFlavor};
-                }
-
-                public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor flavor) {
-                    return java.awt.datatransfer.DataFlavor.imageFlavor.equals(flavor);
-                }
-
-                public Object getTransferData(java.awt.datatransfer.DataFlavor flavor)
-                        throws java.awt.datatransfer.UnsupportedFlavorException {
-                    if (!isDataFlavorSupported(flavor)) {
-                        throw new java.awt.datatransfer.UnsupportedFlavorException(flavor);
-                    }
-                    return picture;
-                }
-            }, null);
-        } catch (RuntimeException e) {
-            System.err.println("[modern189] screenshot not copied: " + e);
-        }
     }
 
     private static final int MENU_FRAMERATE = menuFramerateConfig();

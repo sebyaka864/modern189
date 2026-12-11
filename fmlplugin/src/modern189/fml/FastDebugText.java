@@ -103,9 +103,8 @@ public class FastDebugText {
             int w = displayWidth.getInt(minecraft), h = displayHeight.getInt(minecraft);
             int sw = (Integer) scaledW.invoke(res), sh = (Integer) scaledH.invoke(res);
             long now = System.nanoTime();
-            boolean changed = !event.left.equals(lastLeft) || !event.right.equals(lastRight);
             if (framebuffer == null || w != width || h != height || sw != scaledWidth || sh != scaledHeight
-                    || changed && now - lastRender >= REFRESH_NANOS) {
+                    || now - lastRender >= REFRESH_NANOS && (!event.left.equals(lastLeft) || !event.right.equals(lastRight))) {
                 if (framebuffer == null) {
                     Class<?> fb = Class.forName("net.minecraft.client.shader.Framebuffer");
                     framebuffer = fb.getConstructor(int.class, int.class, boolean.class).newInstance(w, h, false);
@@ -127,12 +126,9 @@ public class FastDebugText {
             show(sw, sh);
             frames++;
             event.setCanceled(true);
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             unavailable = true;
-            System.out.println("[modern189] fast F3 text off: " + e);
-        } catch (RuntimeException e) {
-            unavailable = true;
-            System.out.println("[modern189] fast F3 text off: " + e);
+            Failures.report("fast F3 text", e);
         }
     }
 

@@ -62,12 +62,6 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
-            screenshotClipboard();
-        } catch (Throwable t) {
-            System.out.println("[m189test] RESULT screenshot-clipboard FAIL " + t);
-            t.printStackTrace();
-        }
-        try {
             reconnect();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT reconnect-button FAIL " + t);
@@ -363,39 +357,6 @@ public final class ScreenTweaksTest {
         boolean ok = corner == 0x18181B && brightest > 200 && splashOk;
         System.out.println("[m189test] RESULT dark-loading-screen " + (ok ? "PASS" : "FAIL") + " Mojang screen background "
                 + Integer.toHexString(corner) + ", lettering up to " + brightest + "; " + splash);
-    }
-
-    /** copyScreenshots on: the picture lands on the clipboard. Whatever was on the clipboard is put back afterwards. */
-    private static void screenshotClipboard() throws Exception {
-        java.awt.datatransfer.Clipboard clipboard = java.awt.Toolkit.getDefaultToolkit().getSystemClipboard();
-        java.awt.datatransfer.Transferable before = clipboard.getContents(null);
-        Class<?> tweaks = Class.forName("dev.modern189.boot.ClientTweaks");
-        Field configField = tweaks.getDeclaredField("CONFIG");
-        configField.setAccessible(true);
-        java.util.Properties config = (java.util.Properties) configField.get(null);
-        String old = config.getProperty("copyScreenshots");
-        java.awt.image.BufferedImage shot = new java.awt.image.BufferedImage(37, 21, java.awt.image.BufferedImage.TYPE_INT_RGB);
-        Object pasted;
-        try {
-            config.setProperty("copyScreenshots", "true");
-            Method copy = tweaks.getDeclaredMethod("copyToClipboard", java.awt.image.RenderedImage.class);
-            copy.setAccessible(true);
-            copy.invoke(null, shot);
-            pasted = clipboard.getData(java.awt.datatransfer.DataFlavor.imageFlavor);
-        } finally {
-            if (old == null) {
-                config.remove("copyScreenshots");
-            } else {
-                config.setProperty("copyScreenshots", old);
-            }
-            if (before != null) {
-                clipboard.setContents(before, null);
-            }
-        }
-        java.awt.Image image = (java.awt.Image) pasted;
-        boolean ok = image != null && image.getWidth(null) == 37 && image.getHeight(null) == 21;
-        System.out.println("[m189test] RESULT screenshot-clipboard " + (ok ? "PASS" : "FAIL") + " pasted "
-                + (image == null ? "nothing" : image.getWidth(null) + "x" + image.getHeight(null)) + ", clipboard restored");
     }
 
     /** The window's last windowed place, written at exit and read at the next start, survives the round trip. */

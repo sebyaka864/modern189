@@ -66,7 +66,7 @@ public class ShiftDrag {
                 return;
             }
             click.invoke(event.gui, slot, slotNumber(slot), 0, QUICK_MOVE);
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             unavailable = true;
             System.out.println("[modern189] shift-drag off: " + e);
         }

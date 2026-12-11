@@ -71,8 +71,8 @@ public class ModListTweaks {
             buttons.add(newButton.newInstance(FAVORITE, x + 2 * (w + 2), height - 62, w, 20, STAR + " Favorite"));
             buttons.add(newButton.newInstance(LIBRARIES, x + 3 * (w + 2), height - 62, w, 20, ""));
             lastShown = null;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Mods screen", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Mods screen", e);
         }
     }
 
@@ -104,8 +104,8 @@ public class ModListTweaks {
                 return;
             }
             event.setCanceled(true);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Mods screen", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Mods screen", e);
         }
     }
 
@@ -142,8 +142,8 @@ public class ModListTweaks {
                     buttonText.set(b, hideLibraries ? "Show Libs" : "Hide Libs");
                 }
             }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Mods screen", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Mods screen", e);
         }
     }
 
@@ -164,8 +164,8 @@ public class ModListTweaks {
                     drawString.invoke(font, STAR, (float) (right - 16), (float) y, 0xFFD700);
                 }
             }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("modern189: Mods screen", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Failures.report("Mods screen", e);
         }
     }
 

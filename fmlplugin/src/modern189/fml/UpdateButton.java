@@ -56,7 +56,7 @@ public class UpdateButton {
                         : "Update to " + version);
                 buttonEnabled.setBoolean(button, !s.equals("ready") && !s.startsWith("downloading"));
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             unavailable = true;
             System.out.println("[modern189] update button off: " + e);
         }
@@ -72,7 +72,7 @@ public class UpdateButton {
                 start.invoke(null, target);
                 event.setCanceled(true);
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             unavailable = true;
             System.out.println("[modern189] update button off: " + e);
         }

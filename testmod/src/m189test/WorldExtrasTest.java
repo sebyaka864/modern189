@@ -1,28 +1,26 @@
 package m189test;
 
 import java.lang.reflect.Field;
-import java.util.List;
 
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** In the test world: muting in the background and modern189's line in F3. */
+/**
+ * In the test world: muting in the background, modern189's line in F3, and the F3 text drawn from a texture, with a
+ * screenshot to look at and the FPS with F3 closed, open, and open as Forge draws it.
+ */
 final class WorldExtrasTest {
     private int step;
     private String debugLine;
     private Field mute, background;
     private Object soundSystem;
     private float sliderVolume, mutedVolume;
+    private int fpsFast, fpsSlow, fpsClosed;
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public void onDebugText(RenderGameOverlayEvent.Text event) {
-        for (String line : event.left) {
-            if (line.endsWith(" FPS")) {
-                fpsLine = line;
-            }
-        }
         for (String line : event.right) {
             if (line.startsWith("modern189 ")) {
                 debugLine = line;
@@ -57,25 +55,6 @@ final class WorldExtrasTest {
             background.setBoolean(null, false);
             return false;
         }
-        if (step == 10) {
-            sneakToggle(mc, true);
-            return false;
-        }
-        if (step == 14) {
-            sneakingWhileToggled = sneaking(mc);
-            sneakToggle(mc, false);
-            return false;
-        }
-        if (step == 18) {
-            boolean ok = sneakingWhileToggled && !sneaking(mc);
-            System.out.println("[m189test] RESULT toggle-sneak " + (ok ? "PASS" : "FAIL") + " sneaking " + sneakingWhileToggled
-                    + " after one press, " + sneaking(mc) + " after the second");
-            return false;
-        }
-        if (step == 20) {
-            zoomAndTooltip(mc);
-            return false;
-        }
         if (step == 26) {
             screenshot(mc, "m189test-f3.png");
             return false;
@@ -100,8 +79,17 @@ final class WorldExtrasTest {
         if (step < 116 || debugLine == null && step < 140) {
             return false;
         }
-        mute.setBoolean(null, false);
-        settings(mc).getClass().getField("field_74330_P").setBoolean(settings(mc), false);
+        if (fpsClosed == 0 && settings(mc).getClass().getField("field_74330_P").getBoolean(settings(mc))) {
+            mute.setBoolean(null, false);
+            settings(mc).getClass().getField("field_74330_P").setBoolean(settings(mc), false);
+            MinecraftForge.EVENT_BUS.unregister(this);
+            step = 200;
+            return false;
+        }
+        if (step < 242) {
+            return false;
+        }
+        fpsClosed = debugFps();
         Class<?> category = Class.forName("net.minecraft.client.audio.SoundCategory");
         sliderVolume = (Float) settings(mc).getClass().getMethod("func_151438_a", category)
                 .invoke(settings(mc), category.getField("MASTER").get(null));
@@ -117,46 +105,10 @@ final class WorldExtrasTest {
         frames.setAccessible(true);
         int r = renders.getInt(null), f = frames.getInt(null);
         System.out.println("[m189test] RESULT fast-f3 " + (r >= 1 && f > r ? "PASS" : "FAIL") + " F3 text drawn " + r
-                + " times for " + f + " frames; with F3 open " + fpsFast + " FPS, " + fpsSlow + " FPS drawn every frame");
-        extras();
+                + " times for " + f + " frames; " + fpsClosed + " FPS with F3 closed, " + fpsFast + " open, " + fpsSlow
+                + " open as Forge draws it");
         return true;
     }
-
-    private Object toggles;
-    private boolean sneakingWhileToggled;
-
-    /** A press of the sneak key with toggleSneak on: the first switches sneaking on, the second off. */
-    private void sneakToggle(Object mc, boolean on) throws Exception {
-        Class<?> cls = Class.forName("modern189.fml.MovementToggles");
-        Field sneak = cls.getDeclaredField("sneak");
-        sneak.setAccessible(true);
-        sneak.setBoolean(null, true);
-        if (toggles == null) {
-            toggles = cls.getConstructor().newInstance();
-        }
-        Object key = settings(mc).getClass().getField("field_74311_E").get(settings(mc));
-        int code = (Integer) key.getClass().getMethod("func_151463_i").invoke(key);
-        java.lang.reflect.Method toggle = cls.getDeclaredMethod("toggle", int.class);
-        java.lang.reflect.Method apply = cls.getDeclaredMethod("apply");
-        toggle.setAccessible(true);
-        apply.setAccessible(true);
-        toggle.invoke(toggles, code);
-        apply.invoke(toggles);
-        if (!on) {
-            Field pressed = Class.forName("net.minecraft.client.settings.KeyBinding").getDeclaredField("field_74513_e");
-            pressed.setAccessible(true);
-            pressed.setBoolean(key, false);
-            sneak.setBoolean(null, false);
-        }
-    }
-
-    private static boolean sneaking(Object mc) throws Exception {
-        Object player = mc.getClass().getField("field_71439_g").get(mc);
-        return (Boolean) player.getClass().getMethod("func_70093_af").invoke(player);
-    }
-
-    private String fpsLine;
-    private int fpsFast, fpsSlow;
 
     /** How long collecting the F3 lines takes, Forge's part and every mod's (the Text event), apart from drawing them. */
     private static void profileDebugLines(Object mc) throws Exception {
@@ -203,89 +155,6 @@ final class WorldExtrasTest {
         Class.forName("net.minecraft.util.ScreenShotHelper").getMethod("func_148259_a", java.io.File.class, String.class,
                 int.class, int.class, framebuffer.getClass()).invoke(null, mcClass.getField("field_71412_D").get(mc), name,
                 mcClass.getField("field_71443_c").getInt(mc), mcClass.getField("field_71440_d").getInt(mc), framebuffer);
-    }
-
-    /** Holding zoom quarters the field of view with the smooth camera, which comes back after; tooltips show durability. */
-    private void zoomAndTooltip(Object mc) throws Exception {
-        Class<?> extras = Class.forName("modern189.fml.ClientExtras");
-        Field testZoom = extras.getDeclaredField("testZoom");
-        testZoom.setAccessible(true);
-        Object player = mc.getClass().getField("field_71439_g").get(mc);
-        java.lang.reflect.Constructor<?> make = null;
-        for (java.lang.reflect.Constructor<?> c : Class.forName("net.minecraftforge.client.event.EntityViewRenderEvent$FOVModifier").getConstructors()) {
-            if (c.getParameterTypes().length == 5) {
-                make = c;
-            }
-        }
-        Object renderer = mc.getClass().getField("field_71460_t").get(mc);
-        Field smooth = settings(mc).getClass().getField("field_74326_T");
-        boolean smoothBefore = smooth.getBoolean(settings(mc));
-        testZoom.setBoolean(null, true);
-        Object zoomed = make.newInstance(renderer, player, null, 0.0, 70f);
-        MinecraftForge.EVENT_BUS.post((net.minecraftforge.fml.common.eventhandler.Event) zoomed);
-        boolean smoothWhileZoomed = smooth.getBoolean(settings(mc));
-        testZoom.setBoolean(null, false);
-        Object normal = make.newInstance(renderer, player, null, 0.0, 70f);
-        MinecraftForge.EVENT_BUS.post((net.minecraftforge.fml.common.eventhandler.Event) normal);
-        float fovZoomed = (Float) zoomed.getClass().getMethod("getFOV").invoke(zoomed);
-        float fovNormal = (Float) normal.getClass().getMethod("getFOV").invoke(normal);
-        boolean zoomOk = fovZoomed == 17.5f && fovNormal == 70f && smoothWhileZoomed && smooth.getBoolean(settings(mc)) == smoothBefore;
-        System.out.println("[m189test] RESULT zoom " + (zoomOk ? "PASS" : "FAIL") + " field of view " + fovZoomed + " zoomed, "
-                + fovNormal + " after; smooth camera " + smoothWhileZoomed + " while zoomed, back to " + smooth.getBoolean(settings(mc)));
-
-        Class<?> itemClass = Class.forName("net.minecraft.item.Item");
-        Object sword = Class.forName("net.minecraft.init.Items").getField("field_151048_u").get(null);
-        Object stack = Class.forName("net.minecraft.item.ItemStack").getConstructor(itemClass).newInstance(sword);
-        stack.getClass().getMethod("func_77964_b", int.class).invoke(stack, 100);
-        List<?> tooltip = (List<?>) stack.getClass().getMethod("func_82840_a", Class.forName("net.minecraft.entity.player.EntityPlayer"),
-                boolean.class).invoke(stack, player, false);
-        boolean tooltipOk = tooltip.contains("\u00a77Durability: 1461 / 1561");
-        System.out.println("[m189test] RESULT durability-tooltip " + (tooltipOk ? "PASS" : "FAIL") + " " + tooltip);
-
-        Field timestamps = extras.getDeclaredField("timestamps");
-        timestamps.setAccessible(true);
-        timestamps.setBoolean(null, true);
-        Object text = Class.forName("net.minecraft.util.ChatComponentText").getConstructor(String.class).newInstance("m189test hello");
-        Object chat = null;
-        for (java.lang.reflect.Constructor<?> c : net.minecraftforge.client.event.ClientChatReceivedEvent.class.getConstructors()) {
-            if (c.getParameterTypes().length == 2) {
-                chat = c.newInstance((byte) 0, text);
-            }
-        }
-        MinecraftForge.EVENT_BUS.post((net.minecraftforge.fml.common.eventhandler.Event) chat);
-        timestamps.setBoolean(null, false);
-        Object message = chat.getClass().getField("message").get(chat);
-        String shown = (String) Class.forName("net.minecraft.util.IChatComponent").getMethod("func_150260_c").invoke(message);
-        boolean stampOk = shown.matches("\u00a77\\[\\d\\d:\\d\\d\\]\u00a7r m189test hello");
-        System.out.println("[m189test] RESULT chat-timestamps " + (stampOk ? "PASS" : "FAIL") + " " + shown.replace('\u00a7', '&'));
-    }
-
-    /** After F3 is off: the FPS counter in the corner. */
-    private void extras() throws Exception {
-        Field showFps = Class.forName("modern189.fml.ClientExtras").getDeclaredField("showFps");
-        showFps.setAccessible(true);
-        showFps.setBoolean(null, true);
-        fpsWait = 0;
-    }
-
-    private int fpsWait = -1;
-
-    /** Ticks after the F3 checks until the FPS line was drawn; true when done. */
-    boolean fpsTick() throws Exception {
-        if (fpsWait < 0) {
-            return true;
-        }
-        if (fpsLine == null && ++fpsWait < 40) {
-            return false;
-        }
-        Field showFps = Class.forName("modern189.fml.ClientExtras").getDeclaredField("showFps");
-        showFps.setAccessible(true);
-        showFps.setBoolean(null, false);
-        MinecraftForge.EVENT_BUS.unregister(this);
-        System.out.println("[m189test] RESULT show-fps " + (fpsLine != null ? "PASS" : "FAIL") + " " + fpsLine
-                + " (F3 closed: " + debugFps() + " FPS)");
-        fpsWait = -1;
-        return true;
     }
 
     private float volume() throws Exception {
