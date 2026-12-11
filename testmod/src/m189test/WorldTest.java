@@ -9,10 +9,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 /** Opens a fresh flat singleplayer world, waits for in-world tests (NineFix) to finish, then quits the game. */
 public final class WorldTest {
     private int ticks, worldTicks;
-    private boolean started, shiftDragDone, extrasDone, pvpDone = !PvpTest.present();
+    private boolean started, shiftDragDone, extrasDone;
     private final ShiftDragTest shiftDrag = new ShiftDragTest();
     private final WorldExtrasTest extras = new WorldExtrasTest();
-    private final PvpTest pvp = new PvpTest();
 
     static void register() {
         FMLCommonHandler.instance().bus().register(new WorldTest());
@@ -64,16 +63,6 @@ public final class WorldTest {
                 } catch (Throwable t) {
                     extrasDone = true;
                     System.out.println("[m189test] RESULT world-extras FAIL " + t);
-                    t.printStackTrace();
-                }
-                return;
-            }
-            if (othersDone && !pvpDone) {
-                try {
-                    pvpDone = pvp.tick(mc);
-                } catch (Throwable t) {
-                    pvpDone = true;
-                    System.out.println("[m189test] RESULT pvp FAIL " + t);
                     t.printStackTrace();
                 }
                 return;

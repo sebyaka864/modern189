@@ -7,7 +7,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 
 | What | How |
 |---|---|
-| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 58 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
+| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 49 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
 | Prism Launcher 12 | Import, first start, in-game update from 0.8.2 to 0.8.3 |
 | AMD Radeon (OpenGL 4.6) | Real GPU, every release |
 | OptiFine 1.8.9 HD U M6_pre2 | Menu, video settings, a world |

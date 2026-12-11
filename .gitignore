@@ -1,7 +1,8 @@
-﻿# game files, downloads and build output (Minecraft/Forge jars must not be redistributed)
+# game files, downloads and build output (Minecraft/Forge jars must not be redistributed)
 /run/
 /build/
 /third_party/
 *.class
 *.log
-/launcher/target/
+# Corvid, the PvP client built on modern189 (a project of its own), may be checked out here
+/corvid/

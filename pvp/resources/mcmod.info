@@ -1,9 +1,0 @@
-[{
-  "modid": "m189pvp",
-  "name": "modern189 PvP",
-  "description": "HUD mods (FPS, CPS, keystrokes, armor, potions, coordinates and more) you place with the HUD editor, toggle sprint and sneak, zoom, fullbright, a custom crosshair and block outline. Right Shift opens the menu. Client only: servers see a normal Forge client.",
-  "version": "${version}",
-  "mcversion": "1.8.9",
-  "url": "https://github.com/sebyaka864/modern189",
-  "authorList": ["modern189"]
-}]

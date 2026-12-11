@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.1-alpha
+
+### Install
+
+Prism Launcher: **Update to 0.12.1-alpha** in the main menu, or import `modern189-0.12.1-alpha-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Changed
+
+- modern189 is the base again, nothing more: the PvP client and its Rust launcher (added in 0.11.0 and 0.12.0) moved to
+  their own project, renamed **Corvid** ([corvid-client](https://github.com/sebyaka864/corvid-client)), which is built
+  on modern189 and downloads its releases. modern189 releases no longer carry `modern189-launcher.exe` or `m189pvp-*.jar`.
+- From here on modern189 gets fixes and polish, not new features.
+
+### Tests
+
+- Back to 49 in-game checks; the client's checks moved with it.
+
+
 ## 0.12.0-alpha
 
 ### Install
