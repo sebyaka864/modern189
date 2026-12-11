@@ -178,8 +178,8 @@ The Forge version stays visible in the Mods screen.
 
 ## Running
 
-modern189 is a base for mods. **Corvid**, a PvP client with its own launcher, is a separate project built on it:
-[sebyaka864/corvid-client](https://github.com/sebyaka864/corvid-client).
+modern189 is a base for mods. **Corvid**, a PvP client with its own launcher, is a separate project built on it
+(its repository is not public yet).
 
 ### Prism Launcher (or another MultiMC-based launcher)
 
