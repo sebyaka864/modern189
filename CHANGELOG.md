@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.2-alpha
+
+### Install
+
+Prism Launcher: **Update to 0.12.2-alpha** in the main menu, or import `modern189-0.12.2-alpha-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- Controls crashed when its key list was scrolled to the bottom. Removing the Twitch keys left their category behind with
+  no keys, which made an empty last row; the category now goes with them.
+
 ## 0.12.1-alpha
 
 ### Install

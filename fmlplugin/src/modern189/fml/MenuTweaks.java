@@ -70,6 +70,18 @@ public class MenuTweaks {
             }
             Object array = java.lang.reflect.Array.newInstance(keyBinding, kept.size());
             all.set(settings, kept.toArray((Object[]) array));
+            // Controls sizes its list by keys plus categories: a category left with no keys is an empty last row,
+            // which crashed the screen when scrolled to the bottom.
+            Method category = keyBinding.getMethod("func_151466_e");
+            java.util.Set<String> used = new java.util.HashSet<String>();
+            for (Object key : kept) {
+                used.add((String) category.invoke(key));
+            }
+            @SuppressWarnings("unchecked")
+            java.util.Set<String> categories = (java.util.Set<String>) field(keyBinding, "field_151473_c").get(null);
+            if (!used.contains("key.categories.stream")) {
+                categories.remove("key.categories.stream");
+            }
             keyBinding.getMethod("func_74508_b").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException e) {
             Failures.report("Twitch keys", e);
