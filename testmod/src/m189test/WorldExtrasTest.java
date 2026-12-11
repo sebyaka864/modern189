@@ -51,6 +51,21 @@ final class WorldExtrasTest {
             background.setBoolean(null, false);
             return false;
         }
+        if (step == 10) {
+            sneakToggle(mc, true);
+            return false;
+        }
+        if (step == 14) {
+            sneakingWhileToggled = sneaking(mc);
+            sneakToggle(mc, false);
+            return false;
+        }
+        if (step == 18) {
+            boolean ok = sneakingWhileToggled && !sneaking(mc);
+            System.out.println("[m189test] RESULT toggle-sneak " + (ok ? "PASS" : "FAIL") + " sneaking " + sneakingWhileToggled
+                    + " after one press, " + sneaking(mc) + " after the second");
+            return false;
+        }
         if (step < 30 || debugLine == null && step < 60) {
             return false;
         }
@@ -67,6 +82,39 @@ final class WorldExtrasTest {
         boolean f3Ok = debugLine != null && debugLine.contains("LWJGL 3.");
         System.out.println("[m189test] RESULT f3-line " + (f3Ok ? "PASS" : "FAIL") + " " + debugLine);
         return true;
+    }
+
+    private Object toggles;
+    private boolean sneakingWhileToggled;
+
+    /** A press of the sneak key with toggleSneak on: the first switches sneaking on, the second off. */
+    private void sneakToggle(Object mc, boolean on) throws Exception {
+        Class<?> cls = Class.forName("modern189.fml.MovementToggles");
+        Field sneak = cls.getDeclaredField("sneak");
+        sneak.setAccessible(true);
+        sneak.setBoolean(null, true);
+        if (toggles == null) {
+            toggles = cls.getConstructor().newInstance();
+        }
+        Object key = settings(mc).getClass().getField("field_74311_E").get(settings(mc));
+        int code = (Integer) key.getClass().getMethod("func_151463_i").invoke(key);
+        java.lang.reflect.Method toggle = cls.getDeclaredMethod("toggle", int.class);
+        java.lang.reflect.Method apply = cls.getDeclaredMethod("apply");
+        toggle.setAccessible(true);
+        apply.setAccessible(true);
+        toggle.invoke(toggles, code);
+        apply.invoke(toggles);
+        if (!on) {
+            Field pressed = Class.forName("net.minecraft.client.settings.KeyBinding").getDeclaredField("field_74513_e");
+            pressed.setAccessible(true);
+            pressed.setBoolean(key, false);
+            sneak.setBoolean(null, false);
+        }
+    }
+
+    private static boolean sneaking(Object mc) throws Exception {
+        Object player = mc.getClass().getField("field_71439_g").get(mc);
+        return (Boolean) player.getClass().getMethod("func_70093_af").invoke(player);
     }
 
     private float volume() throws Exception {

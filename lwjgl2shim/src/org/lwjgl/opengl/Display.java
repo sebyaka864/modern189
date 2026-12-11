@@ -80,6 +80,14 @@ public final class Display {
             }
         });
         readFramebufferSize();
+        int[] placement = REMEMBER_WINDOW ? readPlacement() : null;
+        if (placement != null) {
+            GLFW.glfwSetWindowSize(handle, placement[2], placement[3]);
+            GLFW.glfwSetWindowPos(handle, placement[0], placement[1]);
+            readFramebufferSize();
+            resized = true;
+        }
+        trackPlacement();
         GLFW.glfwMakeContextCurrent(handle);
         caps = GL.createCapabilities();
         GLFW.glfwSwapInterval(vsync ? 1 : 0);
@@ -96,6 +104,9 @@ public final class Display {
             }
         });
         GLFW.glfwShowWindow(handle);
+        if (placement != null && placement[4] != 0) {
+            GLFW.glfwMaximizeWindow(handle);
+        }
         GLFW.glfwFocusWindow(handle);
         if (fullscreen) {
             applyFullscreen();
@@ -135,6 +146,107 @@ public final class Display {
         GLFW.glfwSetWindowPos(handle, Math.max(px, 0), Math.max(py, 30));
     }
 
+    // ---------------- window placement between starts ----------------
+
+    private static final boolean REMEMBER_WINDOW = org.lwjgl.legacy.Modern189Config.get("rememberWindow", true);
+    private static final java.io.File PLACEMENT = new java.io.File("config", "modern189-window.properties");
+    /** The last windowed (not fullscreen, minimized or maximized) position and size, and whether it was maximized. */
+    private static int normalX, normalY, normalW, normalH;
+    private static boolean normalMaximized;
+
+    private static void trackPlacement() {
+        rememberNormal();
+        GLFW.glfwSetWindowPosCallback(handle, (w, px, py) -> rememberNormal());
+        GLFW.glfwSetWindowSizeCallback(handle, (w, sw, sh) -> rememberNormal());
+        GLFW.glfwSetWindowMaximizeCallback(handle, (w, maximized) -> {
+            if (!fullscreen) {
+                normalMaximized = maximized;
+            }
+        });
+    }
+
+    private static void rememberNormal() {
+        if (fullscreen || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE
+                || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE) {
+            return;
+        }
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
+            GLFW.glfwGetWindowPos(handle, a, b);
+            normalX = a.get(0);
+            normalY = b.get(0);
+            GLFW.glfwGetWindowSize(handle, a, b);
+            normalW = a.get(0);
+            normalH = b.get(0);
+        }
+    }
+
+    static void savePlacement() {
+        if (normalW <= 0 || normalH <= 0) {
+            return;
+        }
+        java.util.Properties p = new java.util.Properties();
+        p.setProperty("x", String.valueOf(normalX));
+        p.setProperty("y", String.valueOf(normalY));
+        p.setProperty("width", String.valueOf(normalW));
+        p.setProperty("height", String.valueOf(normalH));
+        p.setProperty("maximized", String.valueOf(normalMaximized));
+        try {
+            PLACEMENT.getParentFile().mkdirs();
+            java.io.OutputStream out = new java.io.FileOutputStream(PLACEMENT);
+            try {
+                p.store(out, "modern189: the game window's last position and size (rememberWindow in modern189.properties)");
+            } finally {
+                out.close();
+            }
+        } catch (java.io.IOException e) {
+            System.err.println("[modern189] window placement not saved: " + e);
+        }
+    }
+
+    /** {x, y, width, height, maximized} saved at the last exit, or null if missing or no longer on any monitor. */
+    static int[] readPlacement() {
+        if (!PLACEMENT.isFile()) {
+            return null;
+        }
+        java.util.Properties p = new java.util.Properties();
+        try {
+            java.io.InputStream in = new java.io.FileInputStream(PLACEMENT);
+            try {
+                p.load(in);
+            } finally {
+                in.close();
+            }
+            int[] r = {Integer.parseInt(p.getProperty("x").trim()), Integer.parseInt(p.getProperty("y").trim()),
+                    Integer.parseInt(p.getProperty("width").trim()), Integer.parseInt(p.getProperty("height").trim()),
+                    Boolean.parseBoolean(p.getProperty("maximized", "false").trim()) ? 1 : 0};
+            return r[2] >= 320 && r[3] >= 240 && onAMonitor(r) ? r : null;
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The title bar must be reachable: its middle lies on a connected monitor. */
+    private static boolean onAMonitor(int[] r) {
+        PointerBuffer monitors = GLFW.glfwGetMonitors();
+        if (monitors == null) {
+            return false;
+        }
+        try (MemoryStack s = MemoryStack.stackPush()) {
+            IntBuffer mx = s.mallocInt(1), my = s.mallocInt(1);
+            for (int i = 0; i < monitors.limit(); i++) {
+                GLFWVidMode vm = GLFW.glfwGetVideoMode(monitors.get(i));
+                GLFW.glfwGetMonitorPos(monitors.get(i), mx, my);
+                int cx = r[0] + r[2] / 2, cy = r[1] + 10;
+                if (vm != null && cx >= mx.get(0) && cx < mx.get(0) + vm.width() && cy >= my.get(0)
+                        && cy < my.get(0) + vm.height()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static void readFramebufferSize() {
         try (MemoryStack s = MemoryStack.stackPush()) {
             IntBuffer w = s.mallocInt(1), h = s.mallocInt(1);
@@ -151,6 +263,9 @@ public final class Display {
     public static void destroy() {
         if (handle == 0) {
             return;
+        }
+        if (REMEMBER_WINDOW) {
+            savePlacement();
         }
         Mouse.destroy();
         Keyboard.destroy();

@@ -37,6 +37,11 @@ public class ConfigGui extends GuiConfig {
         {"shiftDrag", "true", "Shift-drag in inventories", "Shift + held left button moves every slot the mouse passes over (off with Mouse Tweaks)"},
         {"muteInBackground", "false", "Mute in background", "No sound while another window has the focus"},
         {"reconnectButton", "true", "Reconnect button", "Reconnect on the screen shown after losing a server connection"},
+        {"darkLoadingScreen", "true", "Dark loading screen", "The loading screens are dark instead of white"},
+        {"copyScreenshots", "false", "Copy screenshots", "F2 also copies the screenshot to the clipboard"},
+        {"rememberWindow", "true", "Remember window", "The window opens where and as large as it was when the game closed"},
+        {"toggleSprint", "false", "Toggle sprint", "The sprint key switches sprinting on and off instead of being held"},
+        {"toggleSneak", "false", "Toggle sneak", "The sneak key switches sneaking on and off instead of being held"},
     };
     private static volatile List<Option> shown = new ArrayList<Option>();
 

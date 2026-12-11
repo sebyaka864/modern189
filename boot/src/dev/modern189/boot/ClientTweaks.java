@@ -35,6 +35,11 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("backgroundFramerate", "60");
         DEFAULTS.setProperty("muteInBackground", "false");
         DEFAULTS.setProperty("reconnectButton", "true");
+        DEFAULTS.setProperty("darkLoadingScreen", "true");
+        DEFAULTS.setProperty("copyScreenshots", "false");
+        DEFAULTS.setProperty("rememberWindow", "true");
+        DEFAULTS.setProperty("toggleSprint", "false");
+        DEFAULTS.setProperty("toggleSneak", "false");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -59,7 +64,12 @@ public final class ClientTweaks {
                             + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower\n"
                             + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off\n"
                             + " muteInBackground - no sound while another window has the focus\n"
-                            + " reconnectButton - Reconnect on the screen shown after losing a server connection");
+                            + " reconnectButton - Reconnect on the screen shown after losing a server connection\n"
+                            + " darkLoadingScreen - the loading screens are dark instead of white\n"
+                            + " copyScreenshots - F2 also copies the screenshot to the clipboard\n"
+                            + " rememberWindow - the window opens where and as large as it was when the game closed\n"
+                            + " toggleSprint   - the sprint key switches sprinting on and off instead of being held\n"
+                            + " toggleSneak    - the sneak key switches sneaking on and off instead of being held");
                 }
             }
         } catch (IOException e) {
@@ -135,6 +145,47 @@ public final class ClientTweaks {
         }
     }
 
+    /** The loading screens' background in dark mode; the modern189 Forge's loading screen uses the same. */
+    static final int DARK_BACKGROUND = 0x18181B;
+
+    /**
+     * Minecraft.drawSplashScreen reads the Mojang logo, which sits on white, and fills the screen with its corner pixel:
+     * in dark mode the white of the image becomes the dark background, so the logo keeps its colours.
+     */
+    public static java.awt.image.BufferedImage loadingLogo(java.io.InputStream in) throws IOException {
+        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(in);
+        return image == null || !config("darkLoadingScreen", true) ? image : onBackground(image, DARK_BACKGROUND);
+    }
+
+    /** An image drawn for a white background, moved onto a dark one: the white becomes the background. */
+    static java.awt.image.BufferedImage onBackground(java.awt.image.BufferedImage image, int background) {
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(image.getWidth(), image.getHeight(),
+                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int[] bg = {(background >> 16) & 0xFF, (background >> 8) & 0xFF, background & 0xFF};
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int argb = image.getRGB(x, y);
+                int[] c = {(argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF};
+                int white = Math.min(c[0], Math.min(c[1], c[2]));
+                float cover = 1 - white / 255f;
+                float strongest = 0;
+                for (int i = 0; i < 3; i++) {
+                    strongest = Math.max(strongest, cover <= 0 ? 0 : (c[i] - white) / cover);
+                }
+                // Grey and black ink (the Mojang lettering) turns light; coloured ink keeps its colour.
+                float keep = Math.min(1, strongest / 255f * 3);
+                int rgb = 0;
+                for (int i = 0; i < 3; i++) {
+                    float ink = cover <= 0 ? 0 : (c[i] - white) / cover;
+                    ink = ink * keep + (255 - ink) * (1 - keep);
+                    rgb = rgb << 8 | Math.round(cover * ink + (1 - cover) * bg[i]);
+                }
+                out.setRGB(x, y, (argb & 0xFF000000) | rgb);
+            }
+        }
+        return out;
+    }
+
     public static String unescapeLang(String s) {
         return s.indexOf('\\') < 0 ? s : s.replace("\\:", ":").replace("\\=", "=");
     }
@@ -146,7 +197,9 @@ public final class ClientTweaks {
     public static synchronized boolean writeScreenshot(java.awt.image.RenderedImage image, String format, java.io.File file)
             throws IOException {
         if (!ASYNC_SCREENSHOTS) {
-            return javax.imageio.ImageIO.write(image, format, file);
+            boolean written = javax.imageio.ImageIO.write(image, format, file);
+            copyToClipboard(image);
+            return written;
         }
         file.createNewFile();
         if (screenshotWriter == null) {
@@ -162,9 +215,41 @@ public final class ClientTweaks {
             } catch (IOException | RuntimeException e) {
                 System.err.println("[modern189] screenshot " + file + " not saved: " + e);
             }
+            copyToClipboard(image);
         });
         return true;
-    }    private static final int MENU_FRAMERATE = menuFramerateConfig();
+    }
+
+    /** With copyScreenshots on, F2 also puts the picture on the clipboard, ready to paste. */
+    static void copyToClipboard(java.awt.image.RenderedImage image) {
+        if (!config("copyScreenshots", false) || !(image instanceof java.awt.Image)) {
+            return;
+        }
+        java.awt.Image picture = (java.awt.Image) image;
+        try {
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
+                public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
+                    return new java.awt.datatransfer.DataFlavor[] {java.awt.datatransfer.DataFlavor.imageFlavor};
+                }
+
+                public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor flavor) {
+                    return java.awt.datatransfer.DataFlavor.imageFlavor.equals(flavor);
+                }
+
+                public Object getTransferData(java.awt.datatransfer.DataFlavor flavor)
+                        throws java.awt.datatransfer.UnsupportedFlavorException {
+                    if (!isDataFlavorSupported(flavor)) {
+                        throw new java.awt.datatransfer.UnsupportedFlavorException(flavor);
+                    }
+                    return picture;
+                }
+            }, null);
+        } catch (RuntimeException e) {
+            System.err.println("[modern189] screenshot not copied: " + e);
+        }
+    }
+
+    private static final int MENU_FRAMERATE = menuFramerateConfig();
 
     private static int menuFramerateConfig() {
         try {

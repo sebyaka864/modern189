@@ -200,7 +200,8 @@ public final class Agent implements ClassFileTransformer {
                 || !hookExists(CLIENT_TWEAKS, "backgroundFramerate", "(I)I")) {
             return bytes;
         }
-        int[] hits = new int[5];
+        int[] hits = new int[6];
+        boolean darkLogo = hookExists(CLIENT_TWEAKS, "loadingLogo", "(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;");
         ClassFile cf = ClassFile.of();
         ClassTransform ct = (clb, ce) -> {
             if (ce instanceof MethodModel m && m.methodName().equalsString("func_147116_af")
@@ -262,6 +263,19 @@ public final class Agent implements ClassFileTransformer {
                         mb.with(me);
                     }
                 });
+            } else if (darkLogo && ce instanceof MethodModel m && m.methodName().equalsString("func_180510_a")) {
+                // The Mojang screen before and after Forge's loading screen: its logo image, and so its background.
+                clb.transformMethod(m, java.lang.classfile.MethodTransform.transformingCode((cb, e) -> {
+                    if (e instanceof InvokeInstruction inv && inv.owner().asInternalName().equals("javax/imageio/ImageIO")
+                            && inv.name().equalsString("read")
+                            && inv.typeSymbol().descriptorString().equals("(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;")) {
+                        cb.invokestatic(CLIENT_TWEAKS, "loadingLogo",
+                                MethodTypeDesc.ofDescriptor("(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;"));
+                        hits[5]++;
+                    } else {
+                        cb.with(e);
+                    }
+                }));
             } else {
                 clb.with(ce);
             }
@@ -269,7 +283,7 @@ public final class Agent implements ClassFileTransformer {
         byte[] out = cf.transformClass(cf.parse(bytes), ct);
         System.out.println("[modern189] client tweaks: hit-delay sites=" + hits[0] + ", gui-close hooks=" + hits[1]
                 + ", menu framerate sites=" + hits[2] + ", background framerate sites=" + hits[3]
-                + ", Twitch skipped=" + hits[4]);
+                + ", Twitch skipped=" + hits[4] + ", dark Mojang screen=" + hits[5]);
         return out;
     }
 

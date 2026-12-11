@@ -56,6 +56,18 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
+            darkLoadingScreen();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT dark-loading-screen FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
+            screenshotClipboard();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT screenshot-clipboard FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
             reconnect();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT reconnect-button FAIL " + t);
@@ -120,6 +132,12 @@ public final class ScreenTweaksTest {
             fullscreen();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT borderless-fullscreen FAIL " + t);
+            t.printStackTrace();
+        }
+        try {
+            windowPlacement();
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT window-placement FAIL " + t);
             t.printStackTrace();
         }
     }
@@ -310,6 +328,96 @@ public final class ScreenTweaksTest {
         boolean ok = listOk && ours && menuOk && logoOk;
         System.out.println("[m189test] RESULT no-forge-names " + (ok ? "PASS" : "FAIL") + " Mods list: " + shown.toString().trim()
                 + "; main menu: " + brandings + "; loading screen: " + logo);
+    }
+
+    /**
+     * Mojang's logo, read the way Minecraft's own loading screen reads it: its white (and so the screen, filled with
+     * the corner pixel) is the dark background, its grey lettering light. With the modern189 Forge, Forge's loading
+     * screen is dark too.
+     */
+    private static void darkLoadingScreen() throws Exception {
+        java.io.InputStream in = Class.forName("net.minecraft.client.Minecraft")
+                .getResourceAsStream("/assets/minecraft/textures/gui/title/mojang.png");
+        java.awt.image.BufferedImage logo = (java.awt.image.BufferedImage) Class.forName("dev.modern189.boot.ClientTweaks")
+                .getMethod("loadingLogo", java.io.InputStream.class).invoke(null, in);
+        in.close();
+        int corner = logo.getRGB(0, 0) & 0xFFFFFF;
+        int brightest = 0;
+        for (int y = 0; y < logo.getHeight(); y += 2) {
+            for (int x = 0; x < logo.getWidth(); x += 2) {
+                int rgb = logo.getRGB(x, y);
+                brightest = Math.max(brightest, Math.min((rgb >> 16) & 0xFF, Math.min((rgb >> 8) & 0xFF, rgb & 0xFF)));
+            }
+        }
+        String splash = "official Forge jar, Forge's own colors";
+        boolean splashOk = true;
+        if (!Boolean.getBoolean("m189test.officialForge")) {
+            Class<?> progress = Class.forName("net.minecraftforge.fml.client.SplashProgress");
+            Field dark = progress.getDeclaredField("dark");
+            Field background = progress.getDeclaredField("backgroundColor");
+            dark.setAccessible(true);
+            background.setAccessible(true);
+            splashOk = dark.getBoolean(null) && background.getInt(null) == 0x18181B;
+            splash = "Forge's dark=" + dark.getBoolean(null) + ", background " + Integer.toHexString(background.getInt(null));
+        }
+        boolean ok = corner == 0x18181B && brightest > 200 && splashOk;
+        System.out.println("[m189test] RESULT dark-loading-screen " + (ok ? "PASS" : "FAIL") + " Mojang screen background "
+                + Integer.toHexString(corner) + ", lettering up to " + brightest + "; " + splash);
+    }
+
+    /** copyScreenshots on: the picture lands on the clipboard. Whatever was on the clipboard is put back afterwards. */
+    private static void screenshotClipboard() throws Exception {
+        java.awt.datatransfer.Clipboard clipboard = java.awt.Toolkit.getDefaultToolkit().getSystemClipboard();
+        java.awt.datatransfer.Transferable before = clipboard.getContents(null);
+        Class<?> tweaks = Class.forName("dev.modern189.boot.ClientTweaks");
+        Field configField = tweaks.getDeclaredField("CONFIG");
+        configField.setAccessible(true);
+        java.util.Properties config = (java.util.Properties) configField.get(null);
+        String old = config.getProperty("copyScreenshots");
+        java.awt.image.BufferedImage shot = new java.awt.image.BufferedImage(37, 21, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Object pasted;
+        try {
+            config.setProperty("copyScreenshots", "true");
+            Method copy = tweaks.getDeclaredMethod("copyToClipboard", java.awt.image.RenderedImage.class);
+            copy.setAccessible(true);
+            copy.invoke(null, shot);
+            pasted = clipboard.getData(java.awt.datatransfer.DataFlavor.imageFlavor);
+        } finally {
+            if (old == null) {
+                config.remove("copyScreenshots");
+            } else {
+                config.setProperty("copyScreenshots", old);
+            }
+            if (before != null) {
+                clipboard.setContents(before, null);
+            }
+        }
+        java.awt.Image image = (java.awt.Image) pasted;
+        boolean ok = image != null && image.getWidth(null) == 37 && image.getHeight(null) == 21;
+        System.out.println("[m189test] RESULT screenshot-clipboard " + (ok ? "PASS" : "FAIL") + " pasted "
+                + (image == null ? "nothing" : image.getWidth(null) + "x" + image.getHeight(null)) + ", clipboard restored");
+    }
+
+    /** The window's last windowed place, written at exit and read at the next start, survives the round trip. */
+    private static void windowPlacement() throws Exception {
+        Class<?> display = Class.forName("org.lwjgl.opengl.Display");
+        Method save = display.getDeclaredMethod("savePlacement");
+        Method read = display.getDeclaredMethod("readPlacement");
+        save.setAccessible(true);
+        read.setAccessible(true);
+        int[] now = new int[4];
+        String[] names = {"normalX", "normalY", "normalW", "normalH"};
+        for (int i = 0; i < 4; i++) {
+            Field f = display.getDeclaredField(names[i]);
+            f.setAccessible(true);
+            now[i] = f.getInt(null);
+        }
+        save.invoke(null);
+        int[] back = (int[]) read.invoke(null);
+        boolean ok = back != null && back[0] == now[0] && back[1] == now[1] && back[2] == now[2] && back[3] == now[3];
+        System.out.println("[m189test] RESULT window-placement " + (ok ? "PASS" : "FAIL") + " window at " + now[0] + "," + now[1]
+                + " " + now[2] + "x" + now[3] + ", read back " + (back == null ? "nothing" : back[0] + "," + back[1] + " "
+                + back[2] + "x" + back[3]));
     }
 
     /** The disconnected screen after a server connection: Reconnect under Back to server list, for that server. */
