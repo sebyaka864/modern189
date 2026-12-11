@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0-alpha
+
+### Install
+
+In a 0.8.2 or later instance: **Update to 0.10.0-alpha** in the main menu, then restart the game. Otherwise download
+`modern189-0.10.0-alpha-prism.zip` below and import it in Prism Launcher (**Add Instance → Import**), then pick Java 25
+under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Faster
+
+- **F3 no longer costs FPS.** Its text is drawn into a texture at most 20 times a second instead of letter by letter
+  every frame. In the test world: 2427 FPS with F3 closed, 2427 with F3 open, 2327 with Forge's own drawing.
+  Switch: modern189 Settings → Fast F3 screen.
+
+### New (all in Options → modern189 Settings)
+
+- **Dark loading screens**: Mojang's screen and the loading screen are dark; the Mojang lettering turns light.
+- **Zoom key** (C, in Controls under modern189) when OptiFine, which has its own, is not installed.
+- **Remember window**: the window opens where and as large as it was when the game closed, maximized included.
+- **Durability in tooltips** for damaged tools and armour.
+- Off by default: **toggle sprint**, **toggle sneak**, **chat timestamps**, **FPS counter**, **copy screenshots to the
+  clipboard**.
+
+### Fixed
+
+- A maximized window made fullscreen with F11 was larger than the monitor; it is restored first and maximized again
+  when fullscreen ends.
+- The loading screen's text ignored the font colour from `config/splash.properties`.
+
+### Tests
+
+- Fast F3 (with a screenshot to look at and FPS both ways), dark loading screens, zoom, toggle sneak, the window's
+  place, screenshots on the clipboard, durability, chat timestamps, FPS counter (54 checks in total).
+
 ## 0.9.1-alpha
 
 ### Install

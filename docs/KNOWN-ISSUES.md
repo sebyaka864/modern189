@@ -7,7 +7,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 
 | What | How |
 |---|---|
-| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 45 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
+| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 54 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
 | Prism Launcher 12 | Import, first start, in-game update from 0.8.2 to 0.8.3 |
 | AMD Radeon (OpenGL 4.6) | Real GPU, every release |
 | OptiFine 1.8.9 HD U M6_pre2 | Menu, video settings, a world |
@@ -47,6 +47,12 @@ off in **Options → modern189 Settings** unless marked "always".
 | Shift-drag in inventories | Normal shift-clicks, one per slot; off when Mouse Tweaks is installed |
 | Reconnect button after losing a server connection | Joins the same server again |
 | Mute in background | Off by default |
+| F3 text drawn at most 20 times a second | Values at most 50 ms old |
+| Dark loading screens | |
+| Zoom key (C) | Only without OptiFine, which has its own |
+| Window opens where it was closed | |
+| Durability in tooltips | Only damaged items, and not with F3+H, which shows it already |
+| Toggle sprint, toggle sneak, chat timestamps, FPS counter, screenshots to the clipboard | Off by default |
 | Menu framerate 60, background framerate 60, minimized 10 | The video setting still wins when lower |
 | Screenshots saved in the background | |
 | Snooper off (always) | No usage statistics to Mojang |

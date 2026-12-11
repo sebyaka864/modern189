@@ -76,7 +76,28 @@ final class WorldExtrasTest {
             zoomAndTooltip(mc);
             return false;
         }
-        if (step < 30 || debugLine == null && step < 60) {
+        if (step == 26) {
+            screenshot(mc, "m189test-f3.png");
+            return false;
+        }
+        if (step == 28) {
+            profileDebugLines(mc);
+            return false;
+        }
+        if (step == 30) {
+            fastSwitch(false);
+            return false;
+        }
+        if (step == 72) {
+            fpsSlow = debugFps();
+            fastSwitch(true);
+            return false;
+        }
+        if (step == 114) {
+            fpsFast = debugFps();
+            return false;
+        }
+        if (step < 116 || debugLine == null && step < 140) {
             return false;
         }
         mute.setBoolean(null, false);
@@ -96,7 +117,7 @@ final class WorldExtrasTest {
         frames.setAccessible(true);
         int r = renders.getInt(null), f = frames.getInt(null);
         System.out.println("[m189test] RESULT fast-f3 " + (r >= 1 && f > r ? "PASS" : "FAIL") + " F3 text drawn " + r
-                + " times for " + f + " frames");
+                + " times for " + f + " frames; with F3 open " + fpsFast + " FPS, " + fpsSlow + " FPS drawn every frame");
         extras();
         return true;
     }
@@ -135,6 +156,54 @@ final class WorldExtrasTest {
     }
 
     private String fpsLine;
+    private int fpsFast, fpsSlow;
+
+    /** How long collecting the F3 lines takes, Forge's part and every mod's (the Text event), apart from drawing them. */
+    private static void profileDebugLines(Object mc) throws Exception {
+        Object ingame = mc.getClass().getField("field_71456_v").get(mc);
+        Field overlayField = ingame.getClass().getDeclaredField("debugOverlay");
+        overlayField.setAccessible(true);
+        Object overlay = overlayField.get(ingame);
+        java.lang.reflect.Method left = overlay.getClass().getDeclaredMethod("getLeft");
+        java.lang.reflect.Method right = overlay.getClass().getDeclaredMethod("getRight");
+        left.setAccessible(true);
+        right.setAccessible(true);
+        int n = 2000;
+        for (int i = 0; i < 200; i++) {
+            left.invoke(overlay);
+            right.invoke(overlay);
+        }
+        long t0 = System.nanoTime();
+        for (int i = 0; i < n; i++) {
+            left.invoke(overlay);
+        }
+        long t1 = System.nanoTime();
+        for (int i = 0; i < n; i++) {
+            right.invoke(overlay);
+        }
+        long t2 = System.nanoTime();
+        System.out.println("[m189test] F3 lines: left " + (t1 - t0) / n / 1000.0 + " us, right " + (t2 - t1) / n / 1000.0
+                + " us per frame");
+    }
+
+    private static int debugFps() throws Exception {
+        return (Integer) Class.forName("net.minecraft.client.Minecraft").getMethod("func_175610_ah").invoke(null);
+    }
+
+    private static void fastSwitch(boolean on) throws Exception {
+        Field enabled = Class.forName("modern189.fml.FastDebugText").getDeclaredField("enabled");
+        enabled.setAccessible(true);
+        enabled.setBoolean(null, on);
+    }
+
+    /** A picture of the screen in screenshots/, to look at the F3 text by eye. */
+    private static void screenshot(Object mc, String name) throws Exception {
+        Class<?> mcClass = mc.getClass();
+        Object framebuffer = mcClass.getMethod("func_147110_a").invoke(mc);
+        Class.forName("net.minecraft.util.ScreenShotHelper").getMethod("func_148259_a", java.io.File.class, String.class,
+                int.class, int.class, framebuffer.getClass()).invoke(null, mcClass.getField("field_71412_D").get(mc), name,
+                mcClass.getField("field_71443_c").getInt(mc), mcClass.getField("field_71440_d").getInt(mc), framebuffer);
+    }
 
     /** Holding zoom quarters the field of view with the smooth camera, which comes back after; tooltips show durability. */
     private void zoomAndTooltip(Object mc) throws Exception {
@@ -213,7 +282,8 @@ final class WorldExtrasTest {
         showFps.setAccessible(true);
         showFps.setBoolean(null, false);
         MinecraftForge.EVENT_BUS.unregister(this);
-        System.out.println("[m189test] RESULT show-fps " + (fpsLine != null ? "PASS" : "FAIL") + " " + fpsLine);
+        System.out.println("[m189test] RESULT show-fps " + (fpsLine != null ? "PASS" : "FAIL") + " " + fpsLine
+                + " (F3 closed: " + debugFps() + " FPS)");
         fpsWait = -1;
         return true;
     }
