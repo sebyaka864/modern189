@@ -42,6 +42,11 @@ public class ConfigGui extends GuiConfig {
         {"rememberWindow", "true", "Remember window", "The window opens where and as large as it was when the game closed"},
         {"toggleSprint", "false", "Toggle sprint", "The sprint key switches sprinting on and off instead of being held"},
         {"toggleSneak", "false", "Toggle sneak", "The sneak key switches sneaking on and off instead of being held"},
+        {"zoomKey", "true", "Zoom key", "A Zoom key (C) in Controls, when OptiFine (which has its own) is not installed"},
+        {"durabilityTooltip", "true", "Durability in tooltips", "Damaged tools and armour show the durability left"},
+        {"chatTimestamps", "false", "Chat timestamps", "Chat messages start with the time they arrived"},
+        {"showFps", "false", "Show FPS", "Frames per second in the top left corner"},
+        {"fastDebugScreen", "true", "Fast F3 screen", "The F3 text is drawn at most 20 times a second instead of every frame, which costs far fewer FPS"},
     };
     private static volatile List<Option> shown = new ArrayList<Option>();
 

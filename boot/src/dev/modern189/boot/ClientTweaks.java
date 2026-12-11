@@ -40,6 +40,11 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("rememberWindow", "true");
         DEFAULTS.setProperty("toggleSprint", "false");
         DEFAULTS.setProperty("toggleSneak", "false");
+        DEFAULTS.setProperty("zoomKey", "true");
+        DEFAULTS.setProperty("durabilityTooltip", "true");
+        DEFAULTS.setProperty("chatTimestamps", "false");
+        DEFAULTS.setProperty("showFps", "false");
+        DEFAULTS.setProperty("fastDebugScreen", "true");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = new Properties();
@@ -69,7 +74,12 @@ public final class ClientTweaks {
                             + " copyScreenshots - F2 also copies the screenshot to the clipboard\n"
                             + " rememberWindow - the window opens where and as large as it was when the game closed\n"
                             + " toggleSprint   - the sprint key switches sprinting on and off instead of being held\n"
-                            + " toggleSneak    - the sneak key switches sneaking on and off instead of being held");
+                            + " toggleSneak    - the sneak key switches sneaking on and off instead of being held\n"
+                            + " zoomKey        - a Zoom key (C) in Controls, when OptiFine (which has its own) is not installed\n"
+                            + " durabilityTooltip - damaged tools and armour show the durability left in their tooltip\n"
+                            + " chatTimestamps - chat messages start with the time they arrived\n"
+                            + " showFps        - frames per second in the top left corner\n"
+                            + " fastDebugScreen - the F3 text is drawn at most 20 times a second instead of every frame");
                 }
             }
         } catch (IOException e) {

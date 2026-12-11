@@ -105,7 +105,23 @@ public final class Display {
         });
         GLFW.glfwShowWindow(handle);
         if (placement != null && placement[4] != 0) {
-            GLFW.glfwMaximizeWindow(handle);
+            if (fullscreen) {
+                maximizeAfterFullscreen = true;
+            } else {
+                GLFW.glfwMaximizeWindow(handle);
+            }
+        }
+        if (fullscreen) {
+            // Started in fullscreen: leaving it goes back to this window.
+            try (MemoryStack s = MemoryStack.stackPush()) {
+                IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
+                GLFW.glfwGetWindowPos(handle, a, b);
+                winX = a.get(0);
+                winY = b.get(0);
+                GLFW.glfwGetWindowSize(handle, a, b);
+                winW = a.get(0);
+                winH = b.get(0);
+            }
         }
         GLFW.glfwFocusWindow(handle);
         if (fullscreen) {
@@ -152,7 +168,7 @@ public final class Display {
     private static final java.io.File PLACEMENT = new java.io.File("config", "modern189-window.properties");
     /** The last windowed (not fullscreen, minimized or maximized) position and size, and whether it was maximized. */
     private static int normalX, normalY, normalW, normalH;
-    private static boolean normalMaximized;
+    private static boolean normalMaximized, maximizeAfterFullscreen;
 
     private static void trackPlacement() {
         rememberNormal();
@@ -481,6 +497,12 @@ public final class Display {
             return;
         }
         if (value && handle != 0) {
+            // A maximized window made borderless keeps Windows' maximized frame, larger than the monitor: restore it
+            // first, and maximize it again when fullscreen ends.
+            maximizeAfterFullscreen = GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
+            if (maximizeAfterFullscreen) {
+                GLFW.glfwRestoreWindow(handle);
+            }
             try (MemoryStack s = MemoryStack.stackPush()) {
                 IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
                 GLFW.glfwGetWindowPos(handle, a, b);
@@ -502,6 +524,10 @@ public final class Display {
             borderless = false;
             GLFW.glfwSetWindowMonitor(handle, 0L, winX, winY, Math.max(winW, mode.getWidth()),
                     Math.max(winH, mode.getHeight()), GLFW.GLFW_DONT_CARE);
+            if (maximizeAfterFullscreen) {
+                GLFW.glfwMaximizeWindow(handle);
+                maximizeAfterFullscreen = false;
+            }
         }
         readFramebufferSize();
         resized = true;

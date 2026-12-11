@@ -103,9 +103,15 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
             MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
+            try {
+                ClientExtras.registerZoom();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("modern189: zoom key", e);
+            }
             ClientExtras extras = new ClientExtras();
             MinecraftForge.EVENT_BUS.register(extras);
             FMLCommonHandler.instance().bus().register(extras);
+            MinecraftForge.EVENT_BUS.register(new FastDebugText());
             if (MovementToggles.enabled()) {
                 MovementToggles toggles = new MovementToggles();
                 MinecraftForge.EVENT_BUS.register(toggles);
