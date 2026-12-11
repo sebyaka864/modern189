@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.12.0-alpha
+
+### Install
+
+**modern189 PvP:** download `modern189-launcher.exe` below, start it, add a name under **Accounts**, press **Play**.
+It downloads everything (Java 25 too, if missing), the PvP client included, and keeps them updated. In game,
+**Right Shift** opens the menu. See [docs/PVP.md](https://github.com/sebyaka864/modern189/blob/main/docs/PVP.md).
+
+Plain modern189 with Prism Launcher: **Update to 0.12.0-alpha** in the main menu, or import
+`modern189-0.12.0-alpha-prism.zip` (**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### New: modern189 PvP 0.1.0
+
+A separate client mod on top of modern189 (`m189pvp-0.1.0.jar`), 28 modules:
+
+- **HUD**: FPS, CPS, keystrokes, armour status, potion effects, coordinates, ping, clock, server address, combo
+  counter, reach display, speed, memory, item counter, compass; shared style (colour, background, shadow, brackets).
+- **HUD editor**: drag, snap to edges and centre, scroll to resize, right-click for options.
+- **Menu** (Right Shift) with every module and its options: switches, choices, colours, sliders.
+- **Toggle sprint** (and sneak), **zoom** (scroll to zoom further), **fullbright**, **custom crosshair**, **block
+  outline**, **chat timestamps**, **compact chat**, **durability tooltips**, **screenshots to the clipboard**, **time
+  changer**, **hit particles**, **nick hider**.
+- Visual and client-side only; a module that fails switches itself off instead of crashing the game.
+
+### Launcher
+
+- Tabs: Play, Accounts (several offline names and Microsoft accounts), Settings (memory, Java, JVM arguments,
+  Microsoft application ID, close on start), News.
+- Installs and updates the PvP client; the **PvP client** box turns it off for plain modern189.
+- Microsoft sign-in saves the new refresh token after every start; access tokens are never written to disk.
+- Microsoft accounts still need an Azure application approved by Mojang: [docs/LAUNCHER.md](https://github.com/sebyaka864/modern189/blob/main/docs/LAUNCHER.md)
+  says how to get one.
+
+### Building
+
+- `tools/build-pvp.ps1` compiles with readable Minecraft names and reobfuscates, like ForgeGradle, without Gradle
+  (`tools/McpTools.java`).
+
+### Tests
+
+- 9 PvP checks: every module on at once with the HUD drawn, the HUD editor, menu and settings screens (with
+  screenshots), toggle sprint, zoom, compact chat, fullbright and the config file (58 in total). Passed through the
+  launcher, which installed the build into its own folder.
+
 ## 0.11.0-alpha
 
 ### Install

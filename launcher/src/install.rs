@@ -45,6 +45,9 @@ impl Home {
 pub struct Release {
     pub version: String,
     pub zip_url: String,
+    /// The PvP client mod attached to the release, if any: file name and URL.
+    pub pvp: Option<(String, String)>,
+    pub notes: String,
 }
 
 /// The newest modern189 release (prereleases included: every release so far is an alpha) with an instance zip.
@@ -56,10 +59,17 @@ pub fn latest_release(agent: &ureq::Agent) -> Result<Release> {
         }
         let asset = release["assets"].as_array().into_iter().flatten()
             .find(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-prism.zip")));
+        let pvp = release["assets"].as_array().into_iter().flatten().find_map(|a| {
+            let name = a["name"].as_str()?;
+            (name.starts_with("m189pvp-") && name.ends_with(".jar"))
+                .then(|| (name.to_string(), a["browser_download_url"].as_str().unwrap_or_default().to_string()))
+        });
         if let (Some(tag), Some(asset)) = (release["tag_name"].as_str(), asset) {
             return Ok(Release {
                 version: tag.trim_start_matches('v').to_string(),
                 zip_url: asset["browser_download_url"].as_str().unwrap_or_default().to_string(),
+                pvp,
+                notes: release["body"].as_str().unwrap_or_default().to_string(),
             });
         }
     }
@@ -97,6 +107,39 @@ pub fn install_zip(home: &Home, zip: &Path, version: &str) -> Result<()> {
     }
     fs::write(instance.join("version.txt"), version)?;
     Ok(())
+}
+
+/// Removes every copy of a mod (files named `<stem>-<version>.jar`) from the mods folder but `keep`.
+fn remove_mod(mods: &Path, stem: &str, keep: Option<&str>) -> Result<()> {
+    if let Ok(entries) = fs::read_dir(mods) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with(&format!("{stem}-")) && name.ends_with(".jar") && Some(name.as_str()) != keep {
+                fs::remove_file(entry.path())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Puts the PvP client mod in the mods folder (`jar`), or takes it out (`None`).
+pub fn set_pvp(home: &Home, jar: Option<&Path>) -> Result<()> {
+    let mods = home.game().join("mods");
+    fs::create_dir_all(&mods)?;
+    match jar {
+        Some(jar) => {
+            let name = jar.file_name().and_then(|n| n.to_str()).context("PvP mod file name")?;
+            fs::copy(jar, mods.join(name))?;
+            remove_mod(&mods, "m189pvp", Some(name))
+        }
+        None => remove_mod(&mods, "m189pvp", None),
+    }
+}
+
+pub fn pvp_installed(home: &Home) -> Option<String> {
+    fs::read_dir(home.game().join("mods")).ok()?.flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .find(|n| n.starts_with("m189pvp-") && n.ends_with(".jar"))
 }
 
 /// Everything a start needs, once the files are in place.

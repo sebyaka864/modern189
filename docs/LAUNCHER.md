@@ -1,12 +1,16 @@
 # modern189 Launcher
 
-A launcher for modern189 written in Rust (`launcher/`): one `.exe`, no installer, nothing else needed.
+The launcher of the modern189 PvP client, written in Rust (`launcher/`): one `.exe`, no installer, nothing else
+needed. Tabs: **Play**, **Accounts** (several offline names and Microsoft accounts, one selected), **Settings**
+(memory, Java, JVM arguments, Microsoft application ID, close when the game starts, folders) and **News** (the newest
+release's notes).
 
 ## What Play does
 
 1. Asks GitHub for the newest modern189 release and, when it is not the installed one, downloads its instance zip
    (the same one Prism Launcher imports) and puts its jars, component files and mods in place. Without a connection
-   the installed version starts.
+   the installed version starts. With **PvP client** ticked (the default) it also puts the release's
+   `m189pvp-<version>.jar` in the mods folder ([PvP.md](PVP.md)); unticked, it takes it out.
 2. Fetches what is missing, each file checked against its SHA-1: Minecraft 1.8.9 and its libraries from Mojang, Forge's
    libraries, LWJGL 3, the sounds and languages. Libraries listed twice keep the newer version, as in Prism.
 3. Finds a Java 25 (its own download, `JAVA_HOME`, the usual install folders, `java` on the PATH) or downloads
@@ -25,21 +29,25 @@ Everything is in `%APPDATA%\modern189-launcher` (`M189_LAUNCHER_HOME` picks anot
 | `libraries`, `assets`, `versions`, `natives` | Minecraft, its libraries and sounds |
 | `runtime` | Java 25, when the launcher downloaded it |
 | `logs/game.log` | The last game's output |
-| `launcher.json` | Name, memory, account |
+| `launcher.json` | Accounts, memory, settings (no access tokens) |
 
 ## Accounts
 
-- **Name** (offline): singleplayer and offline-mode servers. The UUID is the one vanilla gives the name.
+- **Offline name**: singleplayer and offline-mode servers. The UUID is the one vanilla gives the name.
 - **Microsoft**: online servers need a Microsoft sign-in, which needs an Azure application that Mojang has approved
-  for Minecraft. Put its ID in `launcher.json` as `microsoft_client_id` (or build with `M189_MS_CLIENT_ID`); the
+  for Minecraft. Paste its ID in **Settings → Microsoft app ID** (or build with `M189_MS_CLIENT_ID`); the
   button then shows a code to enter at microsoft.com/link. The refresh token is saved in `launcher.json` so later
-  starts need no sign-in. modern189 has no approved application yet, so the button is off by default.
+  starts need no sign-in (Microsoft gives a new one each time, and the launcher saves it). modern189 has no approved
+  application yet, so the button is off by default. To get one: register an application at portal.azure.com (App
+  registrations → New registration, accounts: personal Microsoft accounts, then Authentication → Allow public client
+  flows: Yes), then ask Mojang to allow it for the Minecraft API with the form linked from
+  https://aka.ms/mce-reviewappid. Approval can take days.
 
 ## Command line
 
-`modern189-launcher.exe --play [--name NAME] [--zip modern189-X-prism.zip]` installs and starts without a window and
-waits for the game to end. `--zip` installs a local instance zip instead of the newest release (used to test a build
-before releasing it).
+`modern189-launcher.exe --play [--name NAME] [--zip modern189-X-prism.zip] [--pvp m189pvp-X.jar] [--no-pvp]` installs
+and starts without a window and waits for the game to end. `--zip` and `--pvp` install local files instead of the
+newest release (used to test a build before releasing it).
 
 ## Building
 

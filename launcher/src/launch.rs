@@ -11,35 +11,80 @@ use crate::install::{Home, Plan};
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    pub name: String,
+    /// Offline names and Microsoft accounts; `selected` is the one Play uses.
+    pub accounts: Vec<Account>,
+    pub selected: usize,
     pub memory_mb: u32,
-    pub account: Option<Account>,
-    /// An Azure application ID that Mojang allows to sign in to Minecraft; without one, offline name only.
+    /// An Azure application ID that Mojang allows to sign in to Minecraft; without one, offline names only.
     pub microsoft_client_id: String,
     pub extra_jvm_args: String,
+    /// A java (or javaw) of the player's choice instead of the one found or downloaded.
+    pub java_path: String,
+    /// The PvP client mod: HUD, toggle sprint, zoom and the rest. Off starts plain modern189.
+    pub pvp: bool,
+    pub close_on_start: bool,
+    /// Before accounts: a single offline name, moved into `accounts` on load.
+    #[serde(skip_serializing)]
+    name: Option<String>,
+    #[serde(skip_serializing)]
+    account: Option<Account>,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            name: "Player".into(),
+            accounts: Vec::new(),
+            selected: 0,
             memory_mb: 4096,
-            account: None,
             microsoft_client_id: option_env!("M189_MS_CLIENT_ID").unwrap_or_default().into(),
             extra_jvm_args: String::new(),
+            java_path: String::new(),
+            pvp: true,
+            close_on_start: false,
+            name: None,
+            account: None,
         }
     }
 }
 
 impl Settings {
     pub fn load(home: &Home) -> Settings {
-        fs::read_to_string(home.path("launcher.json")).ok()
-            .and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+        let mut settings: Settings = fs::read_to_string(home.path("launcher.json")).ok()
+            .and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        if let Some(account) = settings.account.take() {
+            settings.accounts.push(account);
+        } else if let Some(name) = settings.name.take().filter(|n| !n.trim().is_empty()) {
+            settings.accounts.push(Account::offline(name.trim()));
+        }
+        settings
     }
+
     pub fn save(&self, home: &Home) -> Result<()> {
         fs::create_dir_all(&home.0)?;
-        fs::write(home.path("launcher.json"), serde_json::to_string_pretty(self)?)?;
+        let mut saved = self.clone();
+        for account in &mut saved.accounts {
+            account.access_token.clear();
+        }
+        fs::write(home.path("launcher.json"), serde_json::to_string_pretty(&saved)?)?;
         Ok(())
+    }
+
+    pub fn account(&self) -> Option<&Account> {
+        self.accounts.get(self.selected).or(self.accounts.first())
+    }
+
+    /// Adds or replaces (same UUID) an account and selects it.
+    pub fn add_account(&mut self, account: Account) {
+        match self.accounts.iter().position(|a| a.uuid == account.uuid) {
+            Some(i) => {
+                self.accounts[i] = account;
+                self.selected = i;
+            }
+            None => {
+                self.accounts.push(account);
+                self.selected = self.accounts.len() - 1;
+            }
+        }
     }
 }
 

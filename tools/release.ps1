@@ -26,17 +26,18 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 ./tools/build-shim.ps1 | Out-Null
 ./tools/build-ninefix.ps1 | Out-Null
 ./tools/build-testmod.ps1 | Out-Null
+./tools/build-pvp.ps1 | Out-Null
 ./tools/build-forge.ps1 | Out-Null
 # The modern189 Forge in both launch modes, and the official Forge jar (agent fallback) once.
 foreach ($run in @(if (-not $NoLaunch) { @{ flat = $false; official = $false }, @{ flat = $true; official = $false }, @{ flat = $true; official = $true } })) {
     $label = "flat=$($run.flat), official Forge=$($run.official)"
     ./tools/launch.ps1 -Flat:$run.flat -OfficialForge:$run.official -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    if ($pass -ne 49) { throw "tests: $pass/49 PASS ($label)" }
+    if ($pass -ne 58) { throw "tests: $pass/58 PASS ($label)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook ($label)" }
     $forge = if ($run.official) { "official build" } else { "modern189 build" }
     if (-not (Get-Content run/last-launch.log | Select-String "Forge: $forge")) { throw "wrong Forge jar ($label)" }
-    "tests: $pass/49 PASS ($label)"
+    "tests: $pass/58 PASS ($label)"
 }
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py
@@ -68,4 +69,5 @@ $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
 $ninefix = (Get-ChildItem build/ninefix-*.jar)[0].FullName
-& $gh release create "v$Version" $zip $ninefix $launcher --title "modern189 $Version" --notes-file $notesFile --prerelease
+$pvp = (Get-ChildItem build/m189pvp-*.jar)[0].FullName
+& $gh release create "v$Version" $zip $ninefix $launcher $pvp --title "modern189 $Version" --notes-file $notesFile --prerelease

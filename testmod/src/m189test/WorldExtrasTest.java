@@ -155,7 +155,7 @@ final class WorldExtrasTest {
     }
 
     /** A picture of the screen in screenshots/, to look at the F3 text by eye. */
-    private static void screenshot(Object mc, String name) throws Exception {
+    static void screenshot(Object mc, String name) throws Exception {
         Class<?> mcClass = mc.getClass();
         Object framebuffer = mcClass.getMethod("func_147110_a").invoke(mc);
         Class.forName("net.minecraft.util.ScreenShotHelper").getMethod("func_148259_a", java.io.File.class, String.class,
