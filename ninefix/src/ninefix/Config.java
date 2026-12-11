@@ -21,7 +21,6 @@ final class Config {
         {"keepSentMessages", "Keep sent messages", "The chat input history (up arrow) survives leaving a world"},
         {"fastWorldLoading", "Fast world loading", "No forced garbage collection when a world loads or unloads"},
         {"entityNaN", "Entity NaN guard", "NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity"},
-        {"compactChat", "Compact chat", "A repeated chat message replaces the previous one with a (2), (3)... counter"},
         {"noPotionShift", "No potion shift", "The inventory stays centered when potion effects are active, if they still fit on the left"},
         {"noNightVisionFlash", "No night vision flash", "No flashing when night vision is about to run out"},
         {"localeFix", "Turkish locale fix", "Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes"},
@@ -44,7 +43,6 @@ final class Config {
     static final boolean KEEP_SENT_MESSAGES = get("keepSentMessages");
     static final boolean FAST_WORLD_LOADING = get("fastWorldLoading");
     static final boolean ENTITY_NAN = get("entityNaN");
-    static final boolean COMPACT_CHAT = get("compactChat");
     static final int CHAT_LINES = chatLines();
     static final boolean NO_POTION_SHIFT = get("noPotionShift");
     static final boolean NO_NIGHT_VISION_FLASH = get("noNightVisionFlash");

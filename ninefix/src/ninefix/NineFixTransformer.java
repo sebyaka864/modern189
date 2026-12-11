@@ -94,7 +94,7 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
             }, 1);
         }
         if ("net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
-            int expected = (Config.KEEP_SENT_MESSAGES ? 1 : 0) + (Config.CHAT_LINES != 100 ? 2 : 0) + (Config.COMPACT_CHAT ? 1 : 0);
+            int expected = (Config.KEEP_SENT_MESSAGES ? 1 : 0) + (Config.CHAT_LINES != 100 ? 2 : 0);
             if (expected == 0) {
                 return bytes;
             }
@@ -121,18 +121,6 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                             }
                         }
                         return sites;
-                    }
-                    if (Config.COMPACT_CHAT && m.name.equals("func_146234_a") && m.desc.equals("(L" + CHAT + ";I)V")) {
-                        InsnList code = new InsnList();
-                        code.add(new VarInsnNode(ALOAD, 1));
-                        code.add(new VarInsnNode(ILOAD, 2));
-                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "compactChatId", "(L" + CHAT + ";I)I", false));
-                        code.add(new VarInsnNode(ISTORE, 2));
-                        code.add(new VarInsnNode(ALOAD, 1));
-                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "compactChatMessage", "(L" + CHAT + ";)L" + CHAT + ";", false));
-                        code.add(new VarInsnNode(ASTORE, 1));
-                        m.instructions.insert(code);
-                        return 1;
                     }
                     return 0;
                 }

@@ -149,37 +149,6 @@ public final class Hooks {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.func_71410_x();
         return mc != null && entity == mc.field_71439_g && mc.field_71474_y.field_74320_O == 0;
     }
-    // Compact chat: a repeated message takes the previous one's line id, so GuiNewChat deletes the old line itself.
-    // Every other message gets its own id from a range vanilla and mods leave alone (they use 0 or small ids).
-
-    private static final int CHAT_ID_BASE = 0x6D180000;
-    private static String lastChat;
-    private static int lastChatId, chatRepeats, nextChatId;
-    private static net.minecraft.util.IChatComponent repeatedChat;
-
-    public static int compactChatId(net.minecraft.util.IChatComponent message, int id) {
-        repeatedChat = null;
-        if (id != 0 || message == null) {
-            return id;
-        }
-        String text = message.func_150254_d();
-        if (text.equals(lastChat)) {
-            chatRepeats++;
-            repeatedChat = message.func_150259_f().func_150258_a(" §7(" + chatRepeats + ")");
-            return lastChatId;
-        }
-        lastChat = text;
-        chatRepeats = 1;
-        lastChatId = CHAT_ID_BASE + (nextChatId++ & 0xffff);
-        return lastChatId;
-    }
-
-    public static net.minecraft.util.IChatComponent compactChatMessage(net.minecraft.util.IChatComponent message) {
-        net.minecraft.util.IChatComponent repeated = repeatedChat;
-        repeatedChat = null;
-        return repeated != null ? repeated : message;
-    }
-
     // No potion shift: the effect list is drawn 124 px left of the inventory, so only center when that still fits.
 
     public static int inventoryLeft(int shiftedLeft, int screenWidth, int inventoryWidth) {

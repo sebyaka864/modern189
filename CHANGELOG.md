@@ -14,6 +14,8 @@ Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob
   their own project, renamed **Corvid** ([corvid-client](https://github.com/sebyaka864/corvid-client)), which is built
   on modern189 and downloads its releases. modern189 releases no longer carry `modern189-launcher.exe` or `m189pvp-*.jar`.
 - From here on modern189 gets fixes and polish, not new features.
+- Compact chat left NineFix (now 0.6.0): it is a client feature, and Corvid has it (Compact Chat, on by default there). An old
+  `compactChat` line in `config/ninefix.properties` is ignored.
 
 ### Tests
 

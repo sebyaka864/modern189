@@ -50,7 +50,6 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | Keep sent messages | `keepSentMessages` | The chat input history (up arrow) survives leaving a world |
 | Fast world loading | `fastWorldLoading` | No forced full garbage collection when a world loads or unloads |
 | Entity NaN | `entityNaN` | NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity |
-| Compact chat | `compactChat` | A repeated chat message replaces the previous line with a (2), (3)... counter |
 | Chat history | `chatLines` | Chat lines kept for scrolling: 500 instead of 100 (100–32767) |
 | No potion shift | `noPotionShift` | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
 | No night vision flash | `noNightVisionFlash` | No flashing in the last 10 seconds of night vision |

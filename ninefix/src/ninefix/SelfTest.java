@@ -165,20 +165,12 @@ final class SelfTest {
         Field linesField = chat.getClass().getDeclaredField("field_146252_h");
         linesField.setAccessible(true);
         java.util.List<?> lines = (java.util.List<?>) linesField.get(chat);
-        print.invoke(chat, text.newInstance("ninefix chat test"));
-        print.invoke(chat, text.newInstance("ninefix chat test"));
-        print.invoke(chat, text.newInstance("ninefix chat test"));
-        print.invoke(chat, text.newInstance("ninefix other line"));
-        int shown = lines.size();
-        String repeated = shown > 1 ? String.valueOf(lines.get(1).getClass().getMethod("func_151461_a").invoke(lines.get(1))) : "";
         for (int i = 0; i < Config.CHAT_LINES + 50; i++) {
             print.invoke(chat, text.newInstance("ninefix filler " + i));
         }
         int kept = lines.size();
-        boolean compactOk = !Config.COMPACT_CHAT || shown == 2 && repeated.contains("(3)");
         boolean linesOk = kept == Config.CHAT_LINES;
-        System.out.println("[ninefix] RESULT chat " + (compactOk && linesOk ? "PASS" : "FAIL") + " 3 repeats + 1 other -> "
-                + shown + " lines, \"" + repeated + "\"; history " + kept + "/" + Config.CHAT_LINES);
+        System.out.println("[ninefix] RESULT chat " + (linesOk ? "PASS" : "FAIL") + " history " + kept + "/" + Config.CHAT_LINES);
     }
 
     /** Patched bytecode is only verified when the class loads; some of these would otherwise first load in a world. */
