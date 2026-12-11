@@ -1,12 +1,14 @@
 # Builds, tests and publishes the version at the top of CHANGELOG.md:
 # VERSION, update.json, jars, Prism zip, both test launches, commit, tag, push, GitHub prerelease.
 # Usage: ./tools/release.ps1 -Version 0.3.0-alpha -Message "Short summary"   (add -DryRun to stop before git)
+# -Stable publishes a normal release instead of a prerelease.
 # -NoLaunch skips the three game launches, for code that already passed them: the game window opens over the desktop.
 param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $Message,
     [switch] $DryRun,
-    [switch] $NoLaunch
+    [switch] $NoLaunch,
+    [switch] $Stable
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -61,4 +63,4 @@ $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
 $ninefix = (Get-ChildItem build/ninefix-*.jar)[0].FullName
-& $gh release create "v$Version" $zip $ninefix --title "modern189 $Version" --notes-file $notesFile --prerelease
+& $gh release create "v$Version" $zip $ninefix --title "modern189 $Version" --notes-file $notesFile @(if (-not $Stable) { "--prerelease" })

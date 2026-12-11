@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release: modern189 runs Forge 1.8.9 on Java 25, with the fixes and polish of the alphas before it.
+From here on it gets fixes; the PvP client built on it is [Corvid](https://github.com/sebyaka864/corvid-client).
+
+### Install
+
+Prism Launcher: **Update to 1.0.0** in the main menu, or import `modern189-1.0.0-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Changed
+
+- The main menu panorama shows clear, without the white wash and dark gradient Minecraft draws over it (NineFix 0.7.0,
+  **No panorama overlay**). Switch it off in NineFix Settings (or `noPanoramaOverlay=false` in
+  `config/ninefix.properties`) to have Minecraft's look back.
+
 ## 0.12.2-alpha
 
 ### Install

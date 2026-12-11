@@ -30,6 +30,7 @@ final class Config {
         {"smoothScrolling", "Smooth scrolling", "Lists (servers, worlds, resource packs) scroll smoothly with the mouse wheel"},
         {"potionLevels", "Potion levels", "Potion levels above IV show as V, VI... in tooltips and the inventory"},
         {"hideOwnPotionParticles", "Hide own potion particles", "In first person, your own potion swirls do not spawn around the camera"},
+        {"noPanoramaOverlay", "No panorama overlay", "The main menu panorama shows clear, without the white wash and dark gradient over it"},
     };
     static final String CHAT_LINES_KEY = "chatLines";
     static final int CHAT_LINES_DEFAULT = 500, CHAT_LINES_MIN = 100, CHAT_LINES_MAX = 32767;
@@ -53,6 +54,7 @@ final class Config {
     static final boolean SMOOTH_SCROLLING = get("smoothScrolling");
     static final boolean POTION_LEVELS = get("potionLevels");
     static final boolean HIDE_OWN_POTION_PARTICLES = get("hideOwnPotionParticles");
+    static final boolean NO_PANORAMA_OVERLAY = get("noPanoramaOverlay");
 
     static boolean get(String key) {
         return Boolean.parseBoolean(PROPS.getProperty(key, "true").trim());

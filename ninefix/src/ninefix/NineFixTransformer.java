@@ -12,6 +12,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
@@ -276,6 +277,27 @@ public class NineFixTransformer implements IClassTransformer, Opcodes {
                     return 1;
                 }
             }, 1);
+        }
+        if (Config.NO_PANORAMA_OVERLAY && "net.minecraft.client.gui.GuiMainMenu".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_73863_a") || !m.desc.equals("(IIF)V")) {
+                        return 0;
+                    }
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (insn instanceof LdcInsnNode && (Integer.valueOf(0x80FFFFFF).equals(((LdcInsnNode) insn).cst)
+                                || Integer.valueOf(0x80000000).equals(((LdcInsnNode) insn).cst))) {
+                            InsnList clear = new InsnList();
+                            clear.add(new InsnNode(POP));
+                            clear.add(new InsnNode(ICONST_0));
+                            m.instructions.insert(insn, clear);
+                            sites++;
+                        }
+                    }
+                    return sites;
+                }
+            }, 2);
         }
         if (Config.FAST_WORLD_LOADING && "net.minecraft.client.Minecraft".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {

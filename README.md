@@ -60,6 +60,7 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | Smooth scrolling | `smoothScrolling` | Lists such as servers, worlds, resource packs and languages glide to where the mouse wheel sends them; dragging the scrollbar stays instant |
 | Potion levels | `potionLevels` | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
 | Hide own potion particles | `hideOwnPotionParticles` | In first person, the swirls of your own effects no longer spawn around the camera; others still see them |
+| No panorama overlay | `noPanoramaOverlay` | The main menu panorama shows clear, without Minecraft's white wash and dark gradient over it |
 
 Switches live in `config/ninefix.properties`, or in game under **Mods → NineFix → Config** (applied on the next start). `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
 cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at
