@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.4
+
+### Install
+
+Prism Launcher: **Update to 1.0.4** in the main menu, or import `modern189-1.0.4-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- Mouse and keyboard input is read on every frame again. 1.0.3 read it at most once a millisecond, which made the cursor
+  jump and clicks arrive late.
+
 ## 1.0.3
 
 ### Install
