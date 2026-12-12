@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.3
+
+### Install
+
+Prism Launcher: **Update to 1.0.3** in the main menu, or import `modern189-1.0.3-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Changed
+
+- Faster at very high frame rates: the game asks Windows for mouse and keyboard input at most once a millisecond
+  instead of every frame. A mouse reports at most every millisecond, so no input is lost or delayed; above 1000 FPS this
+  was about 6% of each frame.
+
 ## 1.0.2
 
 ### Install

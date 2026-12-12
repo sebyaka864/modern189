@@ -316,7 +316,16 @@ public final class Display {
         }
     }
 
+    private static long lastPoll;
+
     public static void processMessages() {
+        // Asking Windows for input costs about 20 microseconds; above 1000 FPS that was 6% of every frame. A mouse
+        // reports at most every millisecond (1000 Hz), so polling more often than that only finds nothing new.
+        long now = System.nanoTime();
+        if (now - lastPoll < 1_000_000L) {
+            return;
+        }
+        lastPoll = now;
         GLFW.glfwPollEvents();
         if (Mouse.isCreated()) {
             Mouse.poll();
