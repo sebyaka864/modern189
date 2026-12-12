@@ -103,6 +103,10 @@ public final class Display {
                 applyWindowTheme();
             }
         });
+        // A black first frame: until the game draws, a new window shows white.
+        GL11C.glClearColor(0, 0, 0, 1);
+        GL11C.glClear(GL11C.GL_COLOR_BUFFER_BIT);
+        GLFW.glfwSwapBuffers(handle);
         GLFW.glfwShowWindow(handle);
         if (placement != null && placement[4] != 0) {
             if (fullscreen) {

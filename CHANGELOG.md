@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2
+
+### Install
+
+Prism Launcher: **Update to 1.0.2** in the main menu, or import `modern189-1.0.2-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- The game's window opened white for a moment before the loading screen: its first frame is now black.
+
 ## 1.0.1
 
 ### Install
