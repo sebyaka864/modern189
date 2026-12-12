@@ -141,7 +141,7 @@ final class MethodRedirects {
             }
             cb.with(e);
         };
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = Agent.classFile();
         byte[] out = cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(ct));
         return hit[0] ? out : bytes;
     }

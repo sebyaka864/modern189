@@ -1,6 +1,7 @@
 package dev.modern189.boot;
 
 import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassHierarchyResolver;
 import java.lang.classfile.ClassTransform;
 import java.lang.classfile.CodeTransform;
 import java.lang.classfile.MethodModel;
@@ -93,7 +94,7 @@ public final class Agent implements ClassFileTransformer {
      * arguments and returning the same type (a checkcast is added for reference returns).
      */
     static byte[] delegate(byte[] bytes, String name, String hookName) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         ClassTransform ct = (clb, ce) -> {
             if (!(ce instanceof MethodModel m) || !m.methodName().equalsString(name)) {
                 clb.with(ce);
@@ -154,7 +155,7 @@ public final class Agent implements ClassFileTransformer {
         if (!hookExists(CLIENT_TWEAKS, hook, "(Ljava/lang/Object;)V")) {
             return bytes;
         }
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString(method),
                 (cb, e) -> {
@@ -171,7 +172,7 @@ public final class Agent implements ClassFileTransformer {
         if (!hookExists(CLIENT_TWEAKS, hook, "(Ljava/lang/String;)Ljava/lang/String;")) {
             return bytes;
         }
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
             cb.with(e);
             if (e instanceof java.lang.classfile.instruction.InvokeInstruction inv
@@ -187,7 +188,7 @@ public final class Agent implements ClassFileTransformer {
         if (!hookExists(CLIENT_TWEAKS, hook, desc)) {
             return bytes;
         }
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies((cb, e) -> {
             if (e instanceof java.lang.classfile.instruction.InvokeInstruction inv
                     && inv.opcode() == java.lang.classfile.Opcode.INVOKESTATIC
@@ -209,7 +210,7 @@ public final class Agent implements ClassFileTransformer {
         }
         int[] hits = new int[6];
         boolean darkLogo = hookExists(CLIENT_TWEAKS, "loadingLogo", "(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;");
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         ClassTransform ct = (clb, ce) -> {
             if (ce instanceof MethodModel m && m.methodName().equalsString("func_147116_af")
                     && m.methodType().equalsString("()V")) {
@@ -302,7 +303,7 @@ public final class Agent implements ClassFileTransformer {
         if (!hookExists(HOOKS, hookName, hookDesc)) {
             return bytes;
         }
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         CodeTransform prefix = new CodeTransform() {
             @Override
             public void atStart(java.lang.classfile.CodeBuilder cb) {
@@ -329,7 +330,7 @@ public final class Agent implements ClassFileTransformer {
         if (!hookExists(HOOKS, hook, hookDesc)) {
             return bytes;
         }
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString(name) && m.methodType().equalsString(desc),
                 (cb, e) -> {
@@ -342,7 +343,7 @@ public final class Agent implements ClassFileTransformer {
 
     /** Replace the body of every method with this name that returns an object by `return null`. */
     static byte[] returnNull(byte[] bytes, String name) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         CodeTransform nul = new CodeTransform() {
             @Override
             public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
@@ -363,7 +364,7 @@ public final class Agent implements ClassFileTransformer {
 
     /** Replace the body of every void method with this name by a bare return. */
     static byte[] emptyMethod(byte[] bytes, String name) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         CodeTransform drop = new CodeTransform() {
             @Override
             public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
@@ -386,6 +387,21 @@ public final class Agent implements ClassFileTransformer {
         inst.addTransformer(new Agent());
     }
 
+    /** The loader of the class being patched: stack maps need supertypes of game and mod classes, which the JDK cannot see. */
+    private static final ThreadLocal<ClassLoader> LOADER = new ThreadLocal<>();
+
+    static ClassFile classFile() {
+        ClassLoader loader = LOADER.get();
+        if (loader == null) {
+            return ClassFile.of();
+        }
+        // Resources first: they are read without loading anything. Minecraft's own classes have other names in its jar,
+        // so those are loaded (a failure there leaves the class unpatched, as before).
+        return ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.defaultResolver()
+                .orElse(ClassHierarchyResolver.ofResourceParsing(loader))
+                .orElse(ClassHierarchyResolver.ofClassLoading(loader)).cached()));
+    }
+
     @Override
     public byte[] transform(Module module, ClassLoader loader, String name, Class<?> cls,
                             ProtectionDomain pd, byte[] bytes) {
@@ -393,6 +409,16 @@ public final class Agent implements ClassFileTransformer {
                 || name.startsWith("dev/modern189/")) {
             return null;
         }
+        ClassLoader outer = LOADER.get();
+        LOADER.set(loader);
+        try {
+            return patch(loader, name, bytes);
+        } finally {
+            LOADER.set(outer);
+        }
+    }
+
+    private byte[] patch(ClassLoader loader, String name, byte[] bytes) {
         byte[] out = bytes;
         try {
             if (Lwjgl3Compat.handles(name)) {
@@ -464,13 +490,13 @@ public final class Agent implements ClassFileTransformer {
                 cb.with(e);
             }
         };
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(ct));
     }
 
     /** In getSkyBlendColour the one getY() call is the one stored as skyZ; it becomes getZ(). */
     private static byte[] skyColourCache(byte[] bytes) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         ClassTransform ct = ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString("getSkyBlendColour"),
                 (cb, e) -> {
@@ -486,7 +512,7 @@ public final class Agent implements ClassFileTransformer {
     }
 
     private static byte[] addHookExclusion(byte[] bytes) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = classFile();
         ClassDesc lcl = ClassDesc.ofInternalName("net/minecraft/launchwrapper/LaunchClassLoader");
         ClassTransform ct = ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString("<init>"),

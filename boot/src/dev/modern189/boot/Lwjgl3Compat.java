@@ -40,7 +40,7 @@ final class Lwjgl3Compat {
     }
 
     static byte[] patch(String name, byte[] bytes) {
-        ClassFile cf = ClassFile.of();
+        ClassFile cf = Agent.classFile();
         ClassModel model = cf.parse(bytes);
         ClassDesc self = model.thisClass().asSymbol();
         Set<String> existing = new HashSet<>();

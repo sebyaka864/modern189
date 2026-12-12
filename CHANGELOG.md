@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+### Fixed
+
+- The agent's patches no longer fail with `Could not resolve class ...` when a patched method mixes game or mod types. Before, the patch on `Minecraft` failed with ReplayMod installed, which lost the background framerate cap, the Twitch removal, the dark Mojang screen and the hit-delay fix. The mod list tweaks also failed on every start. The agent now reads those classes from the game's own files, and loads them only when their files carry other names (Minecraft's own classes).
+
 ## 1.0.6
 
 ### Install
