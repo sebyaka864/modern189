@@ -11,6 +11,7 @@ import m189mixin.Target;
 public class MixinTarget {
     @Inject(method = "hello", at = @At("HEAD"), cancellable = true)
     private void m189$hello(CallbackInfoReturnable<String> cir) {
-        cir.setReturnValue("mixin");
+        // A JDK class inside a mixin makes Mixin read it (Java 25 bytes for its Java 8 ASM).
+        cir.setReturnValue(Thread.currentThread() != null ? "mixin" : "no thread");
     }
 }

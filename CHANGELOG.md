@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.5
+
+### Install
+
+Prism Launcher: **Update to 1.0.5** in the main menu, or import `modern189-1.0.5-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- Mods that shade Mixin 0.7 (3D Skin Layers, for one) no longer stop the game at start with `ClassNotFoundException: java.lang.Thread`. Mixin's ASM reads class files up to Java 8 only, and it looks into the JDK's own Java 25 classes when a mixin uses them. Those bytes now reach it marked Java 8. The Mixin test mod calls `Thread.currentThread()` in its mixin to cover this.
+
 ## 1.0.4
 
 ### Install

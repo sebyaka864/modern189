@@ -72,6 +72,9 @@ public final class Agent implements ClassFileTransformer {
         });
         // Let classes loaded by LaunchClassLoader see our hooks (one shared copy, from the app loader).
         PATCHES.put("net/minecraft/launchwrapper/LaunchClassLoader", Agent::addHookExclusion);
+        // Mixin 0.7 (shaded by client mods) reads class bytes through here, the JDK's Java 25 classes included.
+        PATCHES.put("org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper", b -> passReturn(b, "getClassBytes",
+                "(Ljava/lang/String;Ljava/lang/String;)[B", "legacyClassBytes", "([B)[B"));
         // @ObjectHolder injection wrote static finals via sun.reflect.FieldAccessor (gone since Java 9).
         PATCHES.put("net/minecraftforge/fml/common/registry/ObjectHolderRef", b -> redirect(emptyMethod(b, "makeWritable"),
                 "java/lang/reflect/Method", "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
@@ -319,6 +322,22 @@ public final class Agent implements ClassFileTransformer {
         };
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString(name), prefix));
+    }
+
+    /** Passes every value the method name(desc) returns through Hooks.hook(hookDesc). */
+    static byte[] passReturn(byte[] bytes, String name, String desc, String hook, String hookDesc) {
+        if (!hookExists(HOOKS, hook, hookDesc)) {
+            return bytes;
+        }
+        ClassFile cf = ClassFile.of();
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString(name) && m.methodType().equalsString(desc),
+                (cb, e) -> {
+                    if (e instanceof java.lang.classfile.instruction.ReturnInstruction) {
+                        cb.invokestatic(HOOKS, hook, MethodTypeDesc.ofDescriptor(hookDesc));
+                    }
+                    cb.with(e);
+                }));
     }
 
     /** Replace the body of every method with this name that returns an object by `return null`. */

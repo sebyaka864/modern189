@@ -137,6 +137,20 @@ public final class Hooks {
                 || n.startsWith("fmlplugin");
     }
 
+    /**
+     * Mixin 0.7's ASM refuses class files newer than Java 8, and the JDK's own classes it looks into (a mixin calling
+     * Thread.currentThread()) are Java 25 ones. It only reads them, so a copy marked Java 8 is enough.
+     */
+    public static byte[] legacyClassBytes(byte[] bytes) {
+        if (bytes == null || bytes.length < 8 || ((bytes[6] & 0xff) << 8 | (bytes[7] & 0xff)) <= 52) {
+            return bytes;
+        }
+        byte[] copy = bytes.clone();
+        copy[6] = 0;
+        copy[7] = 52;
+        return copy;
+    }
+
     /** Java 18+ refuses to install a SecurityManager; ignore the request. */
 
     public static void setSecurityManager(SecurityManager sm) {
