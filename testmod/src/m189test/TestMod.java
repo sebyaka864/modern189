@@ -32,6 +32,20 @@ public class TestMod {
         WorldTest.register();
     }
 
+    /**
+     * The screen tests minimize the window, switch fullscreen and reload the options; a world joined without focus
+     * would open the pause menu and stop the integrated server under the world tests.
+     */
+    static void noPauseOnLostFocus() {
+        try {
+            Object mc = Class.forName("net.minecraft.client.Minecraft").getMethod("func_71410_x").invoke(null);
+            Object settings = mc.getClass().getField("field_71474_y").get(mc);
+            settings.getClass().getField("field_82881_y").setBoolean(settings, false);
+        } catch (ReflectiveOperationException e) {
+            System.out.println("[m189test] pause on lost focus left on: " + e);
+        }
+    }
+
     /** Guava 17 APIs that modern Guava removed; this mod is compiled against Guava 17 like real 1.8.9 mods. */
     @SuppressWarnings("deprecation")
     private static void guava17() {

@@ -35,6 +35,7 @@ public final class WorldTest {
                 Object settings = settingsClass.getConstructor(long.class, gameType, boolean.class, boolean.class, worldType)
                         .newInstance(189L, gameType.getMethod("func_77146_a", int.class).invoke(null, 0), false, false,
                                 worldType.getField("field_77138_c").get(null));
+                TestMod.noPauseOnLostFocus();
                 long start = System.nanoTime();
                 mcClass.getMethod("func_71371_a", String.class, String.class, settingsClass)
                         .invoke(mc, "m189test-world", "m189test-world", settings);
