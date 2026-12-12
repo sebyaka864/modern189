@@ -57,6 +57,8 @@ public final class Agent implements ClassFileTransformer {
         // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
         PATCHES.put("net/minecraftforge/fml/client/GuiModList", officialForgeOnly(b -> afterCall(b,
                 "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang")));
+        // Forge stored the position's Y as skyZ, so the sky colour cache never matched (forge/patches/0009).
+        PATCHES.put("net/minecraftforge/client/ForgeHooksClient", officialForgeOnly(Agent::skyColourCache));
         // Log4Shell defence in depth: should an old Log4j ever be on the classpath, JNDI lookups resolve to nothing.
         PATCHES.put("org/apache/logging/log4j/core/lookup/JndiLookup", b -> returnNull(b, "lookup"));
         // Java 18+ throws on setSecurityManager. FML only uses it to trap System.exit from mods.
@@ -440,6 +442,23 @@ public final class Agent implements ClassFileTransformer {
         };
         ClassFile cf = ClassFile.of();
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(ct));
+    }
+
+    /** In getSkyBlendColour the one getY() call is the one stored as skyZ; it becomes getZ(). */
+    private static byte[] skyColourCache(byte[] bytes) {
+        ClassFile cf = ClassFile.of();
+        ClassTransform ct = ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString("getSkyBlendColour"),
+                (cb, e) -> {
+                    if (e instanceof InvokeInstruction i && (i.name().equalsString("func_177956_o") || i.name().equalsString("getY"))
+                            && i.typeSymbol().descriptorString().equals("()I")) {
+                        cb.invokevirtual(i.owner().asSymbol(), i.name().equalsString("getY") ? "getZ" : "func_177952_p",
+                                i.typeSymbol());
+                    } else {
+                        cb.with(e);
+                    }
+                });
+        return cf.transformClass(cf.parse(bytes), ct);
     }
 
     private static byte[] addHookExclusion(byte[] bytes) {

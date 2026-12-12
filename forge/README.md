@@ -13,6 +13,7 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0006-log4j-config-without-package-scan` | The client log configuration found Mojang's appender by package scanning, which Log4j 2.24 warns about; log4jshim now carries its plugin index. |
 | `0007-modern189-names-in-screens` | Forge's error screens and server list tooltips say modern189 instead of Forge Mod Loader / FML. |
 | `0008-dark-loading-screen` | Forge's loading screen in dark colours (`darkLoadingScreen`); the logos keep their colours, and its text uses the font colour from `splash.properties`, which Forge ignored. |
+| `0009-sky-colour-cache` | `ForgeHooksClient.getSkyBlendColour` stored the position's Y where the Z belongs, so its cache never matched and the sky colour was blended from the surrounding biomes on every call. |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.

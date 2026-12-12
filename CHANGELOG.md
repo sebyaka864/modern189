@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1
+
+### Install
+
+Prism Launcher: **Update to 1.0.1** in the main menu, or import `modern189-1.0.1-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- Forge's sky colour cache never matched: it stored the position's height where the Z belongs, so the sky colour was
+  blended from the surrounding biomes again on every call (twice a frame). It is now worked out once per position, as
+  Forge meant (modern189's Forge build, and the agent for the official Forge jar).
+
 ## 1.0.0
 
 The first stable release: modern189 runs Forge 1.8.9 on Java 25, with the fixes and polish of the alphas before it.
