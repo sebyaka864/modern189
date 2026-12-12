@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.6
+
+### Install
+
+Prism Launcher: **Update to 1.0.6** in the main menu, or import `modern189-1.0.6-prism.zip`
+(**Add Instance → Import**) and pick Java 25 under **Edit → Settings → Java**.
+Full guide: [docs/INSTALL-PRISM.md](https://github.com/sebyaka864/modern189/blob/main/docs/INSTALL-PRISM.md).
+
+### Fixed
+
+- ReplayMod no longer crashes the game at start with `IncompatibleClassChangeError: ... is CONSTANT_MethodRef and should be CONSTANT_InterfaceMethodRef`. Java 8 accepted a plain method reference to an interface's static method, and ASM 5, which most 1.8.9 mods transform classes with, writes every lambda that way. Java 9+ refuses it. The agent now marks those references as interface references when the owner is the class itself, a JDK interface (`Stream.of`), or another mod's interface behind a lambda.
+- When one of the agent's steps fails on a class, the steps that worked before it are kept instead of all being dropped.
+
 ## 1.0.5
 
 ### Install

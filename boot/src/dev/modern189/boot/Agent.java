@@ -409,6 +409,10 @@ public final class Agent implements ClassFileTransformer {
                     System.out.println("[modern189] patched " + name);
                 }
             }
+            byte[] fixed = ConstantPool.interfaceMethodrefs(out, loader);
+            if (fixed != null) {
+                out = fixed;
+            }
             // One cheap pass over the constant pool decides whether the expensive transforms below are needed.
             String[] cp = ConstantPool.utf8(out);
             if (cp == null) {
@@ -432,7 +436,8 @@ public final class Agent implements ClassFileTransformer {
         } catch (Throwable t) {
             System.err.println("[modern189] FAILED to patch " + name);
             t.printStackTrace();
-            return null;
+            // Steps that worked before the failing one stay (the interface Methodref fix keeps a class loadable).
+            return out == bytes ? null : out;
         }
         return out == bytes ? null : out;
     }
