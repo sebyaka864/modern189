@@ -151,9 +151,20 @@ public class GLFWMouseImplementation implements MouseImplementation {
 
     @Override
     public void setCursorPosition(int x, int y) {
-//        this.last_x = x;
-//        this.last_y = y;
-        GLFW.glfwSetCursorPos(this.windowHandle, x, y);
+        GLFW.glfwSetCursorPos(this.windowHandle, x, Display.getHeight() - 1 - y);
+        syncCursor();
+    }
+
+    /**
+     * modern189: motion is measured from where GLFW's cursor is now. Switching cursor modes or moving the cursor starts
+     * GLFW's cursor from the system cursor, which kept moving since the last motion callback (a fast mouse moves far in
+     * one frame): measured from the old spot, the first motion after closing a screen turned the view by that much.
+     */
+    private void syncCursor() {
+        double[] x = new double[1], y = new double[1];
+        GLFW.glfwGetCursorPos(this.windowHandle, x, y);
+        last_x = (int) x[0];
+        last_y = Display.getHeight() - 1 - (int) y[0];
     }
 
     @Override
@@ -165,6 +176,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
         }
         this.grabbed = grab;
         this.reset();
+        syncCursor();
     }
 
     @Override

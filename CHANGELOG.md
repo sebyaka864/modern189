@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9
+
+### Fixed
+
+- Opening and closing the inventory fast while moving the mouse turned the view by itself. GLFW starts its cursor where the system cursor is when the cursor is grabbed or released, while the LWJGL 2 layer measured motion from the last position it had been told about. With a fast mouse that spot is a frame behind, and the first motion after closing a screen turned the view by the difference. The cursor is now read back from GLFW after every grab, release and cursor move. `Mouse.setCursorPosition` also takes its y from the bottom of the window, as in LWJGL 2.
+
 ## 1.0.8
 
 ### Fixed
