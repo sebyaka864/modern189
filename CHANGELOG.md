@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+### Fixed
+
+- Typing E in the creative inventory's search closed the inventory instead of adding the letter. GLFW reports a key press and the character it types in two callbacks, and the LWJGL 2 layer passed them on as two events, so the screen first got the E key with no character: the search field took nothing, and the inventory took it as its own key. A key press is now held until the character that follows it and passed on in one event with it, as LWJGL 2 did; keys that type nothing (Escape, Ctrl+V) still come through on their own.
 ## 1.0.7
 
 ### Fixed
