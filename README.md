@@ -10,15 +10,6 @@ modern189 brings **Minecraft Forge 1.8.9** to the modern Java platform, in the s
 
 Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mods as their classes load.
 
-> [!WARNING]
-> Early alpha. It is tested on Windows 11 with an AMD GPU only. Back up your worlds.
-
-## If you want to...
-
-- **Play.** See [Running](#running).
-- **Know what works.** See [Status](#status) and [FAQs](#faqs).
-- **Hack on it.** See [Development](#development).
-
 ## Status
 
 | Area | State | Notes |
@@ -167,64 +158,16 @@ release is out.
 The agent also replaces the "Powered by Forge" line of the main menu with "modern189 <version>", as Cleanroom does.
 The Forge version stays visible in the Mods screen.
 
-## Performance
-
-- The agent reads each class's constant pool once and skips classes with nothing to patch. It used to search the raw
-  bytes for every needle, which took about 11% of startup.
-- Forge's library jars are no longer scanned for mods.
-- Startup to the main menu: 6.70 s → 6.42 s (median of 5 runs, `tools/bench-startup.ps1`). The rest is texture,
-  sound and OpenGL setup.
-- `-Dm189.bench=true` with `testmod` opens a test world and logs the FPS every second.
-- Default JVM flags: `-XX:+UseZGC -XX:+UseCompactObjectHeaders`, `-Xms` = `-Xmx` (4G)
-
 ## Running
 
 modern189 is a base for mods. **Corvid**, a PvP client with its own launcher, is a separate project built on it:
 [sebyaka864/corvid-client](https://github.com/sebyaka864/corvid-client).
-
-### Prism Launcher (or another MultiMC-based launcher)
-
-Step-by-step guide and troubleshooting: [docs/INSTALL-PRISM.md](docs/INSTALL-PRISM.md).
-
-1. Download `modern189-<version>-prism.zip` from the [releases](https://github.com/sebyaka864/modern189/releases), or build it:
-   `python tools/build_prism.py` (after the build steps below) writes it to `build/`.
-2. In Prism Launcher: **Add Instance → Import**, and pick the zip.
-3. In the instance settings, under **Java**, select the `javaw.exe` of a Java 25 installation.
-4. Put your mods in the instance's `minecraft/mods` folder and launch.
-
-The instance takes Minecraft 1.8.9 from the launcher. Three local components do the rest:
-- `net.minecraftforge` is the launcher's Forge 11.15.1.2318 component with the modern189 Forge build as its jar;
-- `org.lwjgl` swaps LWJGL 2 for LWJGL 3 and the shim;
-- `dev.modern189` adds the agent, the entry point and the newer libraries.
 
 **Updating** (from an instance made with 0.8.1 or later): when a new version is out, the main menu shows
 **Update to …** next to Mods. It downloads the release's Prism zip and puts its jars and launcher files into the
 instance; the next start runs the new version. Worlds, options, your mods and the instance's Java and memory
 settings stay. Every jar carries its version in its name, so nothing the running game holds open is overwritten;
 old jars Windows keeps locked are removed on the next start. Older instances need one more import.
-
-### Tests
-
-Every test launch (`tools/launch.ps1`) reports `RESULT ... PASS/FAIL` lines, 49 in total, and the release script
-needs all of them in both launch modes with the modern189 Forge, and once more with the official Forge jar:
-
-- Java compatibility (EnumHelper, Guava 17, removed JDK APIs, Mixin), a network ping and a real screenshot.
-- NineFix against vanilla: every crafting and furnace recipe, chat, language switch, scrolling, patched classes.
-- Both config screens open through Forge's Mods list, draw, and save a changed switch to their file.
-- 3D Anaglyph is gone from vanilla's and OptiFine's video screens; the cursor is centered after the mouse is released.
-- Raw mouse motion is on while the mouse is captured; F11 gives a borderless window over the monitor and back.
-- A crash report names the modern189 version and which Forge jar runs.
-- The F3 text drawn from a texture (with a screenshot and FPS with F3 closed, open and as Forge draws it), dark
-  loading screens, the window's place.
-- No MCP, FML or Forge in the Mods list or on the main menu, and modern189's loading logo.
-- Reconnect on the disconnected screen, muting in the background (master volume 0, then the slider's) and the F3 line.
-- No Twitch stream key in Controls and no Twitch SDK loaded; minimized, the frame cap drops to 10; the crash report's
-  OpenGL lines work with and without a context.
-- Options has no Snooper button, the snooper is off, and modern189 Settings and NineFix Settings open their screens.
-- In the test world, a shift-drag over three inventory slots moves the two after the press to the hotbar, server side.
-- **In a world**: the test mod creates a flat singleplayer world, and NineFix checks there that 10 XP orbs become one
-  (sometimes two, when they scatter far apart) with the same XP, that your own potion particles are hidden only in first person, that the tab list draws ping
-  numbers and that a level VI potion tooltip reads "Speed VI". The game then quits by itself.
 
 ## Multiplayer
 
@@ -245,22 +188,6 @@ it builds everything, requires 49/49 PASS with the modern189 Forge in both launc
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
-
-### From source
-
-Requirements: a **JDK 25** and **Python 3**, on Windows.
-
-```powershell
-python tools/setup.py        # downloads Minecraft 1.8.9, Forge 11.15.1.2318, libraries and assets into run/
-./tools/build-shim.ps1       # builds the lwjgl2shim, log4jshim and guavashim jars
-./tools/build.ps1            # builds build/boot.jar (bootstrap + agent)
-./tools/build-forge.ps1      # optional: the modern189 Forge build (JDK 8 and Forge source downloaded, ~5 min once)
-./tools/launch.ps1           # starts the client in offline mode
-```
-
-- Put mods in `run/game/mods`.
-- Logs go to `run/last-launch.log` and `run/game/logs/`.
-- Crash reports go to `run/game/crash-reports/`.
 
 `launch.ps1` options:
 
@@ -314,42 +241,6 @@ Yes, in two ways:
 
 The test mod logs a `${jndi:...}` string, and it appears as plain text.
 
-## Development
-
-| Directory | Contents |
-|---|---|
-| `boot/` | Bootstrap (`Boot`) and Java agent (`Agent`, `Hooks`, `Remaps`, `MethodRedirects`, `Lwjgl3Compat`, `ReflectionUnlock`, `ModCompat`), plus replacements for removed JDK classes (`dev.modern189.compat`). Built with `--release 25` |
-| `lwjgl2shim/` | LWJGL 2 API on LWJGL 3 (`Display`, `Keyboard`, `Mouse`, `GLContext`, ...) |
-| `log4jshim/` | Log4j 2.0-beta9 APIs that were removed from Log4j 2 |
-| `guavashim/` | Guava 17 APIs that were removed from Guava 33 (`CheckedFuture`, ...) |
-| `testmod/` | Smoke-test mod, compiled on purpose against the *old* Log4j, Guava and JDK 8 APIs |
-| `mixintest/` | Mod that shades Mixin 0.7.11 and applies a mixin, the way 1.8.9 client mods do |
-| `tools/` | Setup, build, launch and analysis scripts |
-
-Shims are compiled with `--release 8`, because FML scans the classpath with ASM 5.
-
-### How patching works
-
-1. `Boot` loads the game into its own class loader and starts LaunchWrapper.
-2. For every class, `Agent` applies, in this order:
-   1. `Lwjgl3Compat`, which adds LWJGL 2 method names to the LWJGL 3 classes;
-   2. targeted patches for specific Forge and LaunchWrapper classes;
-   3. `MethodRedirects`, which redirects calls to methods that were removed from libraries;
-   4. `Remaps`, which renames moved types in the constant pool.
-3. All of this uses the JDK's `java.lang.classfile` API, so the agent needs no ASM.
-
-### Main tasks
-
-| Script | Behavior |
-|---|---|
-| `tools/setup.py` | Downloads the game and libraries and writes `run/classpath.txt` |
-| `tools/build.ps1` | Builds `build/boot.jar` |
-| `tools/build-shim.ps1` | Builds the shim jars |
-| `tools/build-testmod.ps1` | Builds the test mod into `run/game/mods` |
-| `tools/build-mixintest.ps1` | Builds the Mixin test mod (`-Remove` deletes it again) |
-| `tools/launch.ps1` | Launches the client |
-| `tools/api_diff.py` | Finds the library APIs that consumer jars use but that a newer library version no longer has |
-| `tools/import_shim.py` | Re-imports the upstream legacy-lwjgl3 sources |
 
 ## License
 
