@@ -80,6 +80,11 @@ public final class Agent implements ClassFileTransformer {
         PATCHES.put("net/minecraftforge/fml/common/registry/ObjectHolderRef", b -> redirect(emptyMethod(b, "makeWritable"),
                 "java/lang/reflect/Method", "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
                 "objectHolderInvoke", "(Ljava/lang/Object;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;"));
+        // Class loading: FML's transformers skip classes that cannot hold what they look for (see Hooks.noSideOnly).
+        String fml = "net/minecraftforge/fml/common/asm/transformers/";
+        PATCHES.put(fml + "SideTransformer", b -> returnBytesIf(b, "noSideOnly"));
+        PATCHES.put(fml + "EventSubscriberTransformer", b -> returnBytesIf(b, "noSubscribeEvent"));
+        PATCHES.put(fml + "TerminalTransformer", b -> returnBytesIf(b, "noExit"));
         // EnumHelper relied on sun.reflect.ReflectionFactory and Field.modifiers (both gone).
         PATCHES.put("net/minecraftforge/common/util/EnumHelper", b -> {
             b = emptyMethod(b, "setup");
@@ -323,6 +328,34 @@ public final class Agent implements ClassFileTransformer {
         };
         return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
                 (MethodModel m) -> m.methodName().equalsString(name), prefix));
+    }
+
+    /** Prepends to transform(String, String, byte[]): {@code if (Hooks.hookName(bytes)) return bytes;}. */
+    static byte[] returnBytesIf(byte[] bytes, String hookName) {
+        if (!hookExists(HOOKS, hookName, "([B)Z")) {
+            return bytes;
+        }
+        ClassFile cf = classFile();
+        CodeTransform prefix = new CodeTransform() {
+            @Override
+            public void atStart(java.lang.classfile.CodeBuilder cb) {
+                java.lang.classfile.Label orig = cb.newLabel();
+                cb.aload(3);
+                cb.invokestatic(HOOKS, hookName, MethodTypeDesc.ofDescriptor("([B)Z"));
+                cb.ifeq(orig);
+                cb.aload(3);
+                cb.areturn();
+                cb.labelBinding(orig);
+            }
+
+            @Override
+            public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
+                cb.with(e);
+            }
+        };
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString("transform")
+                        && m.methodType().equalsString("(Ljava/lang/String;Ljava/lang/String;[B)[B"), prefix));
     }
 
     /** Passes every value the method name(desc) returns through Hooks.hook(hookDesc). */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10
+
+### Faster
+
+- Classes load faster at start. FML's SideTransformer, EventSubscriberTransformer and TerminalTransformer read and rewrite every class with ASM, but each only changes classes that name what it looks for (`@SideOnly`, `@SubscribeEvent`, `System.exit`/`Runtime.exit`/`halt`). A class without that name in its constant pool is now handed on as it is, which is what the transformer would have produced. Time spent in class transformers at start dropped by about 30% in a profile.
+
 ## 1.0.9
 
 ### Fixed

@@ -15,6 +15,43 @@ import java.util.jar.JarOutputStream;
 public final class Hooks {
     private Hooks() {}
 
+    /** The last class's Utf8 constants: FML's transformers hand the same array on when they leave a class as it is. */
+    private static volatile Object[] lastPool = new Object[2];
+
+    private static java.util.Set<String> pool(byte[] bytes) {
+        Object[] last = lastPool;
+        if (last[0] == bytes) {
+            @SuppressWarnings("unchecked")
+            java.util.Set<String> cached = (java.util.Set<String>) last[1];
+            return cached;
+        }
+        String[] utf8 = bytes == null ? null : ConstantPool.utf8(bytes);
+        java.util.Set<String> set = utf8 == null ? null : new java.util.HashSet<>(java.util.Arrays.asList(utf8));
+        lastPool = new Object[] {bytes, set};
+        return set;
+    }
+
+    /*
+     * FML's SideTransformer, EventSubscriberTransformer and TerminalTransformer read and rewrite every class, but each
+     * only changes classes naming what it looks for. Without that name in the constant pool the class is handed on as
+     * it is, which is what the transformer would have produced, minus a full ASM read and write.
+     */
+
+    public static boolean noSideOnly(byte[] bytes) {
+        java.util.Set<String> pool = pool(bytes);
+        return pool != null && !pool.contains("Lnet/minecraftforge/fml/relauncher/SideOnly;");
+    }
+
+    public static boolean noSubscribeEvent(byte[] bytes) {
+        java.util.Set<String> pool = pool(bytes);
+        return pool != null && !pool.contains("Lnet/minecraftforge/fml/common/eventhandler/SubscribeEvent;");
+    }
+
+    public static boolean noExit(byte[] bytes) {
+        java.util.Set<String> pool = pool(bytes);
+        return pool != null && !pool.contains("exit") && !pool.contains("halt");
+    }
+
     /**
      * Replacement for Pack200.Unpacker.unpack(InputStream, JarOutputStream).
      *
