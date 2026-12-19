@@ -202,7 +202,6 @@ public final class WorldTest {
                 f.setAccessible(true);
                 return f.get(target);
             } catch (NoSuchFieldException e) {
-                // superclass
             }
         }
         throw new NoSuchFieldException(name);

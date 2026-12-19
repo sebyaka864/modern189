@@ -154,7 +154,6 @@ final class ConstantPool {
         return ((b[i] & 0xFF) << 8) | (b[i + 1] & 0xFF);
     }
 
-    /** True if any entry contains any of the needles. */
     static boolean containsAny(String[] entries, String[] needles) {
         for (String e : entries) {
             if (e.indexOf('/') < 0) {

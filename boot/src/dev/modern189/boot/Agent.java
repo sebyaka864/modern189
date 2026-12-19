@@ -145,7 +145,6 @@ public final class Agent implements ClassFileTransformer {
                 }
             }
         } catch (ClassNotFoundException e) {
-            // reported below
         }
         System.err.println("[modern189] ERROR missing hook " + className + "." + name + desc + ", patch skipped");
         return false;
@@ -380,7 +379,6 @@ public final class Agent implements ClassFileTransformer {
         CodeTransform nul = new CodeTransform() {
             @Override
             public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
-                // drop everything
             }
 
             @Override
@@ -401,7 +399,6 @@ public final class Agent implements ClassFileTransformer {
         CodeTransform drop = new CodeTransform() {
             @Override
             public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
-                // drop everything
             }
 
             @Override

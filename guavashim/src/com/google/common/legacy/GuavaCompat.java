@@ -52,7 +52,6 @@ public final class GuavaCompat {
         return new DoneCheckedFuture<V, X>(Futures.immediateFuture(value));
     }
 
-    // Misc removals.
 
     public static <T> UnmodifiableIterator<T> emptyIterator() {
         return Iterators.<T>forArray();

@@ -72,7 +72,6 @@ public final class WindowTheme {
         }
     }
 
-    /** Applies the current Windows theme to the title bar of the window {@code hwnd}. */
     public static void apply(long hwnd) {
         if (hwnd == 0 || !ClientTweaks.config("windowTheme", true) || !init()) {
             return;
