@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.11
+
+### Fixed
+
+- The Print Screen key reached the game as Enter: the LWJGL 2 shim gave it Enter's key code (28). Taking a screenshot with Windows could press the focused button, such as Create New World, and keys bound to Enter showed as PRINT_SCREEN. Print Screen is now SYSRQ (183), as in LWJGL 2.
+
 ## 1.0.10
 
 ### Faster
