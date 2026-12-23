@@ -14,6 +14,10 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0007-modern189-names-in-screens` | Forge's error screens and server list tooltips say modern189 instead of Forge Mod Loader / FML. |
 | `0008-dark-loading-screen` | Forge's loading screen in dark colours (`darkLoadingScreen`); the logos keep their colours, and its text uses the font colour from `splash.properties`, which Forge ignored. |
 | `0009-sky-colour-cache` | `ForgeHooksClient.getSkyBlendColour` stored the position's Y where the Z belongs, so its cache never matched and the sky colour was blended from the surrounding biomes on every call. |
+| `0010-event-listeners` | A listener registered late on a parent event was never seen by its child events once the parent's own list had rebuilt: they all shared the parent's one flag. Each list has its own now, set for its children too; checking it no longer walks up the parents on every post. `@SubscribeEvent` handlers keep `receiveCanceled` in a field. |
+| `0011-vertex-attributes` | `ForgeHooksClient.preDraw`/`postDraw`: `GENERIC` fell through to the default case and logged an unimplemented attribute on every draw. The texture unit is no longer set again when it is already the right one. |
+| `0012-item-transform-kept` | `TRSRTransformation.blockCornerToCenter` keeps its result; it was worked out again for every item drawn, every frame. |
+| `0013-tile-entity-unload` | `World.updateEntities` removes unloaded tile entities through an identity set, as later Forge versions do, instead of comparing two lists with each other. |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.

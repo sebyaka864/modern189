@@ -79,4 +79,6 @@ $jar = Join-Path $src "build\distributions\forge-1.8.9-11.15.1.2318-1.8.9-univer
 $out = Join-Path $root "build\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 Copy-Item $jar $out -Force
+$check = java -cp "$out;$((Get-Content (Join-Path $root 'run\classpath.txt') -Raw).Trim())" (Join-Path $PSScriptRoot "ForgeCheck.java")
+if ("$check" -notlike "*RESULT forge PASS*") { throw "The patched Forge failed its check: $check" }
 "built $out"

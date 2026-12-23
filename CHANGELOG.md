@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.12
+
+### Fixed (Forge)
+
+- A mod that registered an event handler late on a parent event could be missed by that event's children: when the parent event was posted first, its child events kept their old list of handlers for good.
+- Drawing with a generic vertex attribute logged "Unimplemented vanilla attribute upload" on every draw, although it worked.
+
+### Faster (Forge)
+
+- Posting an event no longer checks every parent event's list first, and `@SubscribeEvent` handlers read their settings from a field.
+- Two OpenGL calls fewer for every textured draw through the Tessellator.
+- An item model's transform is worked out once, not for every item drawn on every frame.
+- Leaving an area with many tile entities (chests, signs, skulls): dropping 500 of 3000 took 2.1 ms and now takes 0.2 ms, with the same ones left.
+
 ## 1.0.11
 
 ### Fixed

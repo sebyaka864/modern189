@@ -56,7 +56,7 @@ if ($DryRun) { "dry run: $zip and build/release-notes.md ready"; return }
 
 git add -A
 $msgFile = Join-Path $env:TEMP "m189msg.txt"
-[IO.File]::WriteAllText($msgFile, "${Version}: $Message`n`nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`n", $utf8)
+[IO.File]::WriteAllText($msgFile, "${Version}: $Message`n`nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`n", $utf8)
 git commit -q -F $msgFile
 git tag -a "v$Version" -m "modern189 $Version"
 $env:GIT_TERMINAL_PROMPT = "0"
