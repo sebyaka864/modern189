@@ -370,4 +370,17 @@ public class GLU {
                 return Util.translateGLErrorString(error_code);
         }
     }
+
+    public static GLUtessellator gluNewTess() {
+        return new org.lwjgl.util.glu.tessellation.GLUtessellatorImpl();
+    }
+
+    public static int gluBuild2DMipmaps(int target, int components, int width, int height, int format, int type, java.nio.ByteBuffer data) {
+        return MipMap.gluBuild2DMipmaps(target, components, width, height, format, type, data);
+    }
+
+    public static int gluScaleImage(int format, int widthIn, int heightIn, int typeIn, java.nio.ByteBuffer dataIn,
+                                    int widthOut, int heightOut, int typeOut, java.nio.ByteBuffer dataOut) {
+        return MipMap.gluScaleImage(format, widthIn, heightIn, typeIn, dataIn, widthOut, heightOut, typeOut, dataOut);
+    }
 }

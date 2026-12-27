@@ -452,7 +452,7 @@ public final class Agent implements ClassFileTransformer {
         byte[] out = bytes;
         try {
             if (Lwjgl3Compat.handles(name)) {
-                byte[] patched = Lwjgl3Compat.patch(name, out);
+                byte[] patched = Lwjgl3Compat.patch(loader, name, out);
                 if (patched != null) {
                     out = patched;
                 }

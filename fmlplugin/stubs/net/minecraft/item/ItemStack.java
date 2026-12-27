@@ -7,5 +7,11 @@ public class ItemStack {
 
     public int func_77960_j() { return 0; }
 
+    public ItemStack func_77946_l() { return null; }
+
+    public boolean func_77969_a(ItemStack other) { return false; }
+
+    public static boolean func_77970_a(ItemStack a, ItemStack b) { return false; }
+
     public static boolean func_77989_b(ItemStack a, ItemStack b) { return false; }
 }

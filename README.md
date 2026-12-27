@@ -27,15 +27,14 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms removed ([details](#client-tweaks)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
 
-## NineFix
+## Fixes
 
-`ninefix/` (built into `build/ninefix-<version>.jar` by `tools/build-ninefix.ps1`) is a separate Forge 1.8.9 coremod with
-performance fixes, in the spirit of Chibi. It targets Java 8 bytecode and Forge's own ASM 5, so it does not depend on
-modern189. The Prism instance ships it in `minecraft/mods`.
+Fixes for Minecraft's own bugs and slow spots, until 1.0.12 a separate mod called NineFix. `FixesTransformer` in
+`fmlplugin/` makes them as the classes load.
 
 | Fix | Switch | What it does |
 |---|---|---|
-| Fast Workbench | `fastWorkbench` | Crafting tries the last matching recipe before scanning them all (7.8 µs → 0.07 µs per lookup) |
+| Fast Workbench | `fastWorkbench` | Making the same thing again skips the search through every recipe (24 µs → 0.13 µs per lookup) |
 | Fast Furnace | `fastFurnace` | Smelting results are remembered per item and metadata (459 ns → 67 ns) |
 | Enchantment levels | `enchantmentLevels` | Levels above X show as roman numerals (Sharpness XV) instead of `enchantment.level.15` |
 | Keep sent messages | `keepSentMessages` | The chat input history (up arrow) survives leaving a world |
@@ -45,17 +44,16 @@ modern189. The Prism instance ships it in `minecraft/mods`.
 | No potion shift | `noPotionShift` | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
 | No night vision flash | `noNightVisionFlash` | No flashing in the last 10 seconds of night vision |
 | Locale fix | `localeFix` | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
-| XP orb clumping | `xpOrbClumping` | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without NineFix |
+| XP orb clumping | `xpOrbClumping` | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without modern189 |
 | Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 | Fast language switch | `fastLanguageSwitch` | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
-| Smooth scrolling | `smoothScrolling` | Lists such as servers, worlds, resource packs and languages glide to where the mouse wheel sends them; dragging the scrollbar stays instant |
 | Potion levels | `potionLevels` | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
 | Hide own potion particles | `hideOwnPotionParticles` | In first person, the swirls of your own effects no longer spawn around the camera; others still see them |
 | No panorama overlay | `noPanoramaOverlay` | The main menu panorama shows clear, without Minecraft's white wash and dark gradient over it |
 
-Switches live in `config/ninefix.properties`, or in game under **Mods → NineFix → Config** (applied on the next start). `-Dninefix.selftest=true` (set by `tools/launch.ps1`) compares every
-cached answer with vanilla's. The stubs in `ninefix/stubs` only give the compiler the SRG names the game uses at
-runtime.
+Their switches are in `config/modern189.properties` too, or in game under **Options → modern189 Settings** (applied on the
+next start); what was chosen in an old `config/ninefix.properties` is carried over. An update removes the old NineFix jar;
+while one is still in the mods folder, it makes the fixes and modern189 leaves them to it.
 
 ## Runtime
 
@@ -84,6 +82,7 @@ never modified on disk.
 | `sun.misc.Unsafe.defineClass` | Java 11 | Calls `ClassLoader.defineClass` through a trusted lookup |
 | `Thread.stop` / `suspend` / `resume` | Java 20 | `stop` interrupts the thread; `suspend` and `resume` do nothing |
 | Mixin 0.7 (`MixinTweaker`) | Java 11 | Ships `javax.annotation.Resource` |
+| `Quaternion`, `Sphere`, `GLU.gluNewTess`, `glVertexPointer(int, int, FloatBuffer)`, `glGetShader(int, int)`... | LWJGL 3 | Gives LWJGL 3 back what LWJGL 2 had |
 
 `testmod/` and `mixintest/` check every row above in game. Look for `RESULT ... PASS` in the log.
 
@@ -103,7 +102,7 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | Menu framerate | `menuFramerate` | Menus outside a world run at up to 60 FPS (vanilla: 30) |
 
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
-sets. It changes no bytecode and only uses Forge events:
+sets. Besides the [fixes](#fixes) above it only uses Forge events:
 - modern189 is listed in the Mods screen, with logo, version and links, and named in the window title;
 - Options drops Super Secret Settings and Broadcast Settings (Twitch, shut down in 2016); the other eight buttons fill a
   4 by 2 grid. A mod that rearranges the screen keeps its layout.
@@ -114,7 +113,7 @@ sets. It changes no bytecode and only uses Forge events:
 - Opening a screen (Esc, the inventory, chat) puts the cursor in the middle of the window, as with LWJGL 2. GLFW put it
   back where it was before the game captured the mouse.
 - The usage snooper (statistics to Mojang every 15 minutes) is off and its button leaves Options; **modern189
-  Settings** takes its place, and its screen has **NineFix Settings...** when NineFix is installed.
+  Settings** takes its place.
 - Twitch (shut down in 2016) is gone: its four stream keys leave Controls and are unbound, and the game starts with its
   empty stream, so the Twitch SDK and its native libraries are never loaded.
 - **Background framerate** (`backgroundFramerate`, default 60): frame cap while another window has the focus, 10 FPS
@@ -171,10 +170,10 @@ old jars Windows keeps locked are removed on the next start. Older instances nee
 
 ## Multiplayer
 
-modern189 and NineFix are client-side and do not change the network protocol, so you can join vanilla and Forge
-1.8.9 servers, and servers do not need either of them installed:
+modern189 is client-side and does not change the network protocol, so you can join vanilla and Forge 1.8.9 servers, and
+servers do not need it installed:
 
-- Neither registers itself as a network mod, so Forge's mod list check on servers ignores them.
+- It does not register itself as a network mod, so Forge's mod list check on servers ignores it.
 - Nothing changes packets. Crafting and furnace caches only answer the same question faster, and the server stays in
   charge of the real result.
 - No hit delay is off on servers by default (see the table above).

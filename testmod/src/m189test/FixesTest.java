@@ -1,4 +1,4 @@
-package ninefix;
+package m189test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -11,26 +11,40 @@ import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.ShapedRecipes;
 
-/** With -Dninefix.selftest=true: every cached answer must equal the vanilla answer, for every recipe. */
-final class SelfTest {
-    private SelfTest() {}
+import modern189.fml.FixesHooks;
+
+/** The fixes in Minecraft's own classes: every cached answer must equal the vanilla answer, for every recipe. */
+public final class FixesTest {
+    private FixesTest() {}
 
     static void run() {
+        checks();
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
+        FixesWorldTest.register();
+    }
+
+    /** Without the game: Corvid's tools/check-headless.ps1 loads its classes and runs this. */
+    public static void main(String[] args) throws ReflectiveOperationException {
+        new modern189.fml.Modern189Plugin();
+        Class.forName("net.minecraft.init.Bootstrap").getMethod("func_151354_b").invoke(null);
+        checks();
+    }
+
+    /** What needs neither the window nor a world. */
+    public static void checks() {
         try {
             furnace();
             crafting();
+            conflictingRecipes();
             enchantmentLevels();
             entityNaN();
             locale();
             patchedClassesLoad();
-            smoothScrolling();
-            net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
-            WorldTest.register();
         } catch (Throwable t) {
-            System.out.println("[ninefix] RESULT selftest FAIL " + t);
+            System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
         } finally {
-            Hooks.enabled = true;
+            FixesHooks.enabled = true;
         }
     }
 
@@ -39,21 +53,21 @@ final class SelfTest {
         List<ItemStack> inputs = new ArrayList<ItemStack>(recipes.func_77599_b().keySet());
         int bad = 0;
         for (ItemStack input : inputs) {
-            Hooks.enabled = false;
+            FixesHooks.enabled = false;
             ItemStack vanilla = recipes.func_151395_a(input);
-            Hooks.enabled = true;
+            FixesHooks.enabled = true;
             if (recipes.func_151395_a(input) != vanilla || recipes.func_151395_a(input) != vanilla) {
                 bad++;
             }
         }
         ItemStack last = inputs.get(inputs.size() - 1);
         long off = time(recipes, last, false), on = time(recipes, last, true);
-        System.out.println("[ninefix] RESULT furnace-cache " + (bad == 0 ? "PASS" : "FAIL") + " " + inputs.size()
+        System.out.println("[m189test] RESULT furnace-cache " + (bad == 0 ? "PASS" : "FAIL") + " " + inputs.size()
                 + " recipes, " + bad + " different; lookup " + off + " ns -> " + on + " ns");
     }
 
     private static long time(FurnaceRecipes recipes, ItemStack input, boolean cache) {
-        Hooks.enabled = cache;
+        FixesHooks.enabled = cache;
         recipes.func_151395_a(input);
         long start = System.nanoTime();
         for (int i = 0; i < 20000; i++) {
@@ -71,7 +85,8 @@ final class SelfTest {
         int checked = 0, bad = 0;
         InventoryCrafting lastInv = null;
         for (IRecipe recipe : new ArrayList<IRecipe>(manager.func_77592_b())) {
-            if (!(recipe instanceof ShapedRecipes)) {
+            // Not its subclass for bigger maps, which asks the world for the map.
+            if (recipe.getClass() != ShapedRecipes.class) {
                 continue;
             }
             InventoryCrafting inv = new InventoryCrafting(null, 3, 3);
@@ -83,9 +98,9 @@ final class SelfTest {
                     cells[x + y * 3] = pattern[x + y * w];
                 }
             }
-            Hooks.enabled = false;
+            FixesHooks.enabled = false;
             ItemStack vanilla = manager.func_82787_a(inv, null);
-            Hooks.enabled = true;
+            FixesHooks.enabled = true;
             ItemStack first = manager.func_82787_a(inv, null), second = manager.func_82787_a(inv, null);
             if (!ItemStack.func_77989_b(vanilla, first) || !ItemStack.func_77989_b(vanilla, second)) {
                 bad++;
@@ -94,12 +109,56 @@ final class SelfTest {
             lastInv = inv;
         }
         long off = time(manager, lastInv, false), on = time(manager, lastInv, true);
-        System.out.println("[ninefix] RESULT crafting-cache " + (bad == 0 && checked > 0 ? "PASS" : "FAIL") + " "
+        System.out.println("[m189test] RESULT crafting-cache " + (bad == 0 && checked > 0 ? "PASS" : "FAIL") + " "
                 + checked + " shaped recipes, " + bad + " different; lookup " + off + " ns -> " + on + " ns");
     }
 
+    /** Two recipes for one grid: the first one registered counts, also right after the other was the one that matched. */
+    private static void conflictingRecipes() throws ReflectiveOperationException {
+        CraftingManager manager = CraftingManager.func_77594_a();
+        Field grid = field(InventoryCrafting.class, "field_70466_a");
+        final ItemStack stick = item("field_151055_y"), coal = item("field_151044_h");
+        final ItemStack exact = item("field_151045_i"), any = item("field_151043_k");
+        List<IRecipe> recipes = manager.func_77592_b(), before = new ArrayList<IRecipe>(recipes);
+        String crafted = "";
+        try {
+            recipes.clear();
+            recipes.add(recipe(grid, stick, exact));
+            recipes.add(recipe(grid, null, any));
+            for (ItemStack in : new ItemStack[] {coal, stick, coal, stick}) {
+                InventoryCrafting inv = new InventoryCrafting(null, 3, 3);
+                ((ItemStack[]) grid.get(inv))[4] = in;
+                crafted += manager.func_82787_a(inv, null) == exact ? "exact " : "any ";
+            }
+        } finally {
+            recipes.clear();
+            recipes.addAll(before);
+        }
+        System.out.println("[m189test] RESULT conflicting-recipes " + ("any exact any exact ".equals(crafted) ? "PASS" : "FAIL") + " " + crafted);
+    }
+
+    private static ItemStack item(String name) throws ReflectiveOperationException {
+        Class<?> item = Class.forName("net.minecraft.item.Item");
+        return (ItemStack) Class.forName("net.minecraft.item.ItemStack").getConstructor(item)
+                .newInstance(Class.forName("net.minecraft.init.Items").getField(name).get(null));
+    }
+
+    /** Matches a grid with this in the middle, or with anything there. */
+    private static IRecipe recipe(final Field grid, final ItemStack middle, final ItemStack result) {
+        return (IRecipe) java.lang.reflect.Proxy.newProxyInstance(FixesTest.class.getClassLoader(), new Class<?>[] {IRecipe.class},
+                new java.lang.reflect.InvocationHandler() {
+                    public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) throws Throwable {
+                        if (m.getName().equals("func_77569_a")) {
+                            ItemStack in = ((ItemStack[]) grid.get(args[0]))[4];
+                            return in != null && (middle == null || in.func_77969_a(middle));
+                        }
+                        return m.getName().equals("func_77572_b") ? result : null;
+                    }
+                });
+    }
+
     private static long time(CraftingManager manager, InventoryCrafting inv, boolean cache) {
-        Hooks.enabled = cache;
+        FixesHooks.enabled = cache;
         manager.func_82787_a(inv, null);
         long start = System.nanoTime();
         for (int i = 0; i < 5000; i++) {
@@ -108,7 +167,7 @@ final class SelfTest {
         return (System.nanoTime() - start) / 5000;
     }
 
-    /** GuiNewChat needs the in-game GUI, which exists only from the first client tick on. */
+    /** GuiNewChat needs the in-game GUI, and the OpenGL calls a context: both there from the first client tick on. */
     public static final class ChatTest {
         @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
         public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
@@ -116,44 +175,20 @@ final class SelfTest {
             try {
                 language();
             } catch (Throwable t) {
-                System.out.println("[ninefix] RESULT language FAIL " + t);
+                System.out.println("[m189test] RESULT language FAIL " + t);
                 t.printStackTrace();
             }
+            LegacyGlTest.run();
             try {
                 chat();
             } catch (Throwable t) {
-                System.out.println("[ninefix] RESULT chat FAIL " + t);
-                t.printStackTrace();
-            }
-            try {
-                configScreen();
-            } catch (Throwable t) {
-                System.out.println("[ninefix] RESULT config-screen FAIL " + t);
+                System.out.println("[m189test] RESULT chat FAIL " + t);
                 t.printStackTrace();
             }
         }
     }
 
-    private static void configScreen() throws Exception {
-        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
-        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
-        net.minecraftforge.fml.client.IModGuiFactory factory = net.minecraftforge.fml.client.FMLClientHandler.instance()
-                .getGuiFactoryFor(net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("ninefix"));
-        Class<?> screenClass = factory.mainConfigGuiClass();
-        Object screen = screenClass.getConstructor(guiScreen).newInstance(new Object[] {null});
-        java.lang.reflect.Method display = minecraft.getMethod("func_147108_a", guiScreen);
-        display.invoke(mc, screen);
-        screen.getClass().getMethod("func_73863_a", int.class, int.class, float.class).invoke(screen, 0, 0, 0f);
-        boolean open = minecraft.getField("field_71462_r").get(mc) == screen;
-        int rows = ConfigGui.shownCount();
-        String off = ConfigGui.saveForTest("xpOrbClumping", Boolean.FALSE);
-        String on = ConfigGui.saveForTest("xpOrbClumping", Boolean.TRUE);
-        display.invoke(mc, (Object) null);
-        boolean ok = open && rows == Config.OPTIONS.length + 1 && "false".equals(off) && "true".equals(on);
-        System.out.println("[ninefix] RESULT config-screen " + (ok ? "PASS" : "FAIL") + " " + screenClass.getSimpleName()
-                + " open: " + open + ", " + rows + " options, xpOrbClumping saved as " + off + " then " + on);
-    }
+    private static final int CHAT_LINES = 500;
 
     private static void chat() throws ReflectiveOperationException {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
@@ -165,52 +200,29 @@ final class SelfTest {
         Field linesField = chat.getClass().getDeclaredField("field_146252_h");
         linesField.setAccessible(true);
         java.util.List<?> lines = (java.util.List<?>) linesField.get(chat);
-        for (int i = 0; i < Config.CHAT_LINES + 50; i++) {
-            print.invoke(chat, text.newInstance("ninefix filler " + i));
+        for (int i = 0; i < CHAT_LINES + 50; i++) {
+            print.invoke(chat, text.newInstance("m189test filler " + i));
         }
         int kept = lines.size();
-        boolean linesOk = kept == Config.CHAT_LINES;
-        System.out.println("[ninefix] RESULT chat " + (linesOk ? "PASS" : "FAIL") + " history " + kept + "/" + Config.CHAT_LINES);
+        boolean linesOk = kept == CHAT_LINES;
+        System.out.println("[m189test] RESULT chat " + (linesOk ? "PASS" : "FAIL") + " history " + kept + "/" + CHAT_LINES);
     }
 
     /** Patched bytecode is only verified when the class loads; some of these would otherwise first load in a world. */
     private static void patchedClassesLoad() {
         String[] names = {"net.minecraft.entity.item.EntityXPOrb", "net.minecraft.client.gui.GuiPlayerTabOverlay",
                 "net.minecraft.client.renderer.EntityRenderer", "net.minecraft.client.renderer.InventoryEffectRenderer",
-                "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase", "net.minecraft.client.gui.GuiSlot",
+                "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase", "net.minecraft.client.gui.GuiMainMenu",
                 "net.minecraft.client.gui.GuiLanguage$List", "net.minecraft.item.ItemPotion"};
         StringBuilder failed = new StringBuilder();
         for (String name : names) {
             try {
-                Class.forName(name, true, SelfTest.class.getClassLoader());
+                Class.forName(name, true, FixesTest.class.getClassLoader());
             } catch (Throwable t) {
                 failed.append(' ').append(name).append(": ").append(t);
             }
         }
-        System.out.println("[ninefix] RESULT patched-classes-load " + (failed.length() == 0 ? "PASS " + names.length + " classes" : "FAIL" + failed));
-    }
-
-    private static void smoothScrolling() throws InterruptedException {
-        Object slot = new Object();
-        float shown = 0;
-        Hooks.scrollWheel(slot, 30, shown);
-        StringBuilder path = new StringBuilder();
-        boolean increasing = true;
-        for (int frame = 0; frame < 40 && shown != 30; frame++) {
-            Thread.sleep(16);
-            float next = Hooks.scrollFrame(slot, shown);
-            increasing &= next >= shown;
-            shown = next;
-            if (frame < 5) {
-                path.append(Math.round(shown)).append(' ');
-            }
-        }
-        Hooks.scrollWheel(slot, 60, shown);
-        float dragged = Hooks.scrollFrame(slot, 5);
-        float afterDrag = Hooks.scrollFrame(slot, dragged);
-        boolean ok = increasing && shown == 30 && dragged == 5 && afterDrag == 5;
-        System.out.println("[ninefix] RESULT smooth-scrolling " + (ok ? "PASS" : "FAIL") + " 0 -> 30: " + path + "... "
-                + shown + "; drag to 5 stops the animation: " + afterDrag);
+        System.out.println("[m189test] RESULT patched-classes-load " + (failed.length() == 0 ? "PASS " + names.length + " classes" : "FAIL" + failed));
     }
 
     private static void language() throws ReflectiveOperationException {
@@ -229,27 +241,27 @@ final class SelfTest {
                 romanian = language;
             }
         }
-        Hooks.localeStrings().put("ninefix.test.injected", "kept");
-        boolean optifine = Hooks.localeStrings().containsKey("of.options.quality");
+        FixesHooks.localeStrings().put("m189test.injected", "kept");
+        boolean optifine = FixesHooks.localeStrings().containsKey("of.options.quality");
         Object settings = minecraftClass.getField("field_71474_y").get(mc);
         java.lang.reflect.Field languageSetting = settings.getClass().getField("field_74363_ab");
         String original = (String) languageSetting.get(settings);
         select.invoke(manager, romanian);
         languageSetting.set(settings, "ro_RO");
         long start = System.nanoTime();
-        Hooks.reloadLanguage(mc);
+        FixesHooks.reloadLanguage(mc);
         long ms = (System.nanoTime() - start) / 1000000;
         String translated = (String) format.invoke(null, "gui.done", new Object[0]);
         String optifineRo = (String) format.invoke(null, "of.options.quality", new Object[0]);
         select.invoke(manager, english);
         languageSetting.set(settings, original);
-        Hooks.reloadLanguage(mc);
+        FixesHooks.reloadLanguage(mc);
         String back = (String) format.invoke(null, "gui.done", new Object[0]);
         String optifineEn = (String) format.invoke(null, "of.options.quality", new Object[0]);
-        String injected = Hooks.localeStrings().remove("ninefix.test.injected");
+        String injected = FixesHooks.localeStrings().remove("m189test.injected");
         boolean ok = !translated.equals(back) && back.equals("Done") && "kept".equals(injected)
                 && (!optifine || optifineRo.equals("Calitate...") && optifineEn.equals("Quality..."));
-        System.out.println("[ninefix] RESULT language " + (ok ? "PASS" : "FAIL") + " ro_RO \"" + translated + "\", en_US \""
+        System.out.println("[m189test] RESULT language " + (ok ? "PASS" : "FAIL") + " ro_RO \"" + translated + "\", en_US \""
                 + back + "\", OptiFine " + (optifine ? "\"" + optifineRo + "\" / \"" + optifineEn + "\"" : "absent")
                 + ", mod string " + injected + ", reload " + ms + " ms");
     }
@@ -257,26 +269,23 @@ final class SelfTest {
     private static void locale() {
         String language = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT).getLanguage();
         String lower = "TITLE".toLowerCase();
-        boolean ok = !Config.LOCALE_FIX || lower.equals("title");
-        System.out.println("[ninefix] RESULT locale " + (ok ? "PASS" : "FAIL") + " system=" + language
-                + " \"TITLE\".toLowerCase()=\"" + lower + "\"; inventory 427/176 -> " + Hooks.inventoryLeft(160, 427, 176)
-                + ", 480/176 -> " + Hooks.inventoryLeft(212, 480, 176));
+        boolean ok = lower.equals("title");
+        System.out.println("[m189test] RESULT locale " + (ok ? "PASS" : "FAIL") + " system=" + language
+                + " \"TITLE\".toLowerCase()=\"" + lower + "\"; inventory 427/176 -> " + FixesHooks.inventoryLeft(160, 427, 176)
+                + ", 480/176 -> " + FixesHooks.inventoryLeft(212, 480, 176));
     }
 
     private static void enchantmentLevels() {
         net.minecraft.enchantment.Enchantment sharpness = net.minecraft.enchantment.Enchantment.func_180305_b("sharpness");
         String five = sharpness.func_77316_c(5), fifteen = sharpness.func_77316_c(15);
-        String potency = Hooks.enchantmentLevel("potion.potency.4"), inventory = Hooks.potionLevel("Speed", 5);
-        boolean ok = (!Config.ENCHANTMENT_LEVELS || five.endsWith(" V") && fifteen.endsWith(" XV"))
-                && potency.equals("V") && inventory.equals("Speed VI") && Hooks.potionLevel("Speed", 1).equals("Speed");
-        System.out.println("[ninefix] RESULT enchantment-levels " + (ok ? "PASS" : "FAIL") + " \"" + five + "\", \"" + fifteen
+        String potency = FixesHooks.enchantmentLevel("potion.potency.4"), inventory = FixesHooks.potionLevel("Speed", 5);
+        boolean ok = five.endsWith(" V") && fifteen.endsWith(" XV")
+                && potency.equals("V") && inventory.equals("Speed VI") && FixesHooks.potionLevel("Speed", 1).equals("Speed");
+        System.out.println("[m189test] RESULT enchantment-levels " + (ok ? "PASS" : "FAIL") + " \"" + five + "\", \"" + fifteen
                 + "\", potency.4 -> " + potency + ", amplifier 5 -> " + inventory);
     }
 
     private static void entityNaN() throws ReflectiveOperationException {
-        if (!Config.ENTITY_NAN) {
-            return;
-        }
         Class<?> world = Class.forName("net.minecraft.world.World");
         Object pig = Class.forName("net.minecraft.entity.passive.EntityPig").getConstructor(world).newInstance(new Object[] {null});
         Class<?> living = Class.forName("net.minecraft.entity.EntityLivingBase");
@@ -287,7 +296,7 @@ final class SelfTest {
                 .invoke(pig, source.getField("field_76377_j").get(null), Float.NaN);
         float after = (Float) living.getMethod("func_110143_aJ").invoke(pig);
         boolean ok = !hurt && after == before && !Float.isNaN(after);
-        System.out.println("[ninefix] RESULT entity-nan " + (ok ? "PASS" : "FAIL") + " health " + before + " -> " + after);
+        System.out.println("[m189test] RESULT entity-nan " + (ok ? "PASS" : "FAIL") + " health " + before + " -> " + after);
     }
 
     private static Field field(Class<?> owner, String name) throws NoSuchFieldException {

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.13
+
+### NineFix is part of modern189
+
+- Its fixes are in modern189 itself, with their switches in **modern189 Settings** and `config/modern189.properties`. What was chosen in `config/ninefix.properties` is carried over, and an update removes the NineFix jar. Smooth scrolling is gone.
+- Fast Workbench gave the recipe it had remembered for a grid that two mods' recipes both match, and could then answer unlike Minecraft. It now remembers the grid, not only the recipe.
+- Merged XP orbs could hold more than a save can store in one orb (32767), and came back wrong after a reload.
+- Each fix is applied on its own: when another mod had changed the chat, Keep Sent Messages stopped working along with the chat history.
+
+### Fixed
+
+- Mods that use parts of LWJGL 2 which LWJGL 3 dropped crashed with NoClassDefFoundError or NoSuchMethodError. Back again: `Quaternion`, `Matrix3f`, `Sphere`, `Cylinder`, `Color` and the rest of `org.lwjgl.util`, the GLU tessellator and mipmaps, vertex arrays given as a buffer without a type, getters such as `glGetShader(int, int)`, `Sys.getClipboard`, `Sys.is64Bit`.
+- `Mouse.getEventDWheel` is 120 for a notch as in LWJGL 2, and slow turns of a free-spinning wheel add up instead of being lost.
+- The menu key has LWJGL 2's name and code (APPS, 221).
+- The window forgot that it was maximized when the game was closed in fullscreen, and fullscreen offered the main monitor's resolutions on a second monitor.
+- Quitting right after F2 could leave a cut-off screenshot.
+- An update check without an answer gives up after 15 seconds.
+
 ## 1.0.12
 
 ### Fixed (Forge)

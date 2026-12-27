@@ -1,7 +1,12 @@
 # Build the smoke-test mod (Java 8 bytecode, like real 1.8.9 mods) into run/game/mods.
 $root = Split-Path -Parent $PSScriptRoot
 $L = Join-Path $root "run\libraries"
+# Compiled against fmlplugin's SRG-named stubs and its fixes too: run build-shim.ps1 first.
 $cp = @(
+  # and against LWJGL 2, as mods are.
+  "$L\org\lwjgl\lwjgl\lwjgl\2.9.4-nightly-20150209\lwjgl-2.9.4-nightly-20150209.jar",
+  "$L\org\lwjgl\lwjgl\lwjgl_util\2.9.4-nightly-20150209\lwjgl_util-2.9.4-nightly-20150209.jar",
+  (Join-Path $root "build\fmlplugin-stubs"), (Join-Path $root "build\fmlplugin"),
   "$L\net\minecraftforge\forge\1.8.9-11.15.1.2318-1.8.9\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar",
   (Join-Path $root "run\versions\1.8.9\1.8.9.jar"),
   # compile against the Log4j API real 1.8.9 mods were built with (binary compatibility test)

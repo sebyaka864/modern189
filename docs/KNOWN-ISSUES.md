@@ -31,6 +31,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 | Mods that install a `SecurityManager` | Removed from Java; the call is ignored, so the mod's sandbox does nothing |
 | Mods that call `Thread.suspend` / `resume` | These do nothing on modern Java; `stop` becomes an interrupt |
 | Twitch broadcasting | Twitch shut its API for Minecraft down in 2016; the keys and SDK are removed |
+| Mods that use LWJGL 2's `Pbuffer`, `Controllers`, mapped objects or `GLSync` | LWJGL 3 has no such classes and the shim does not add them |
 | Realms | Shut down for 1.8.9; its button and notifications are removed |
 
 ## Behaviour that differs from vanilla 1.8.9
@@ -53,6 +54,7 @@ off in **Options → modern189 Settings** unless marked "always".
 | A modern189 feature that fails | Switched off with one log line and stack trace; the game goes on |
 | Menu framerate 60, background framerate 60, minimized 10 | The video setting still wins when lower |
 | Screenshots saved in the background | |
+| Fixes that were the NineFix mod | See the README's [Fixes](../README.md#fixes): ping numbers in the tab list, no night vision flash, 500 lines of chat history... |
 | Snooper off (always) | No usage statistics to Mojang |
 | 3D Anaglyph removed (always) | |
 | Cursor centered when a screen opens (always) | As with LWJGL 2 |

@@ -16,4 +16,13 @@ public final class Modern189Config {
             return def;
         }
     }
+
+    public static int get(String key, int def) {
+        try {
+            return (Integer) Class.forName("dev.modern189.boot.ClientTweaks").getMethod("config", String.class, int.class)
+                    .invoke(null, key, def);
+        } catch (Throwable t) {
+            return def;
+        }
+    }
 }

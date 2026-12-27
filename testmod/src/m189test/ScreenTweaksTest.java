@@ -212,7 +212,7 @@ public final class ScreenTweaksTest {
 
     /**
      * Options has no Snooper button and the snooper is off; its place holds modern189 Settings, which opens
-     * modern189's config, whose NineFix Settings button opens NineFix's. Clicked the way the mouse does.
+     * modern189's config. Clicked the way the mouse does.
      */
     private static void settingsButtons() throws Exception {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
@@ -230,13 +230,11 @@ public final class ScreenTweaksTest {
         snooper.setAccessible(true);
         boolean snooperOn = snooper.getBoolean(settings);
         String first = click(options, 0x6d189011);
-        String second = click(current.get(mc), 0x6d189012);
-        String last = current.get(mc) == null ? "none" : current.get(mc).getClass().getName();
         display.invoke(mc, (Object) null);
-        boolean ok = !snooperButton && !snooperOn && "modern189.fml.ConfigGui".equals(first) && "ninefix.ConfigGui".equals(last);
+        boolean ok = !snooperButton && !snooperOn && "modern189.fml.ConfigGui".equals(first);
         System.out.println("[m189test] RESULT settings-button " + (ok ? "PASS" : "FAIL") + " snooper button "
                 + (snooperButton ? "still there" : "gone") + ", snooper " + (snooperOn ? "on" : "off") + "; modern189 Settings opened "
-                + first + " (\"" + second + "\" clicked there), then " + last);
+                + first);
     }
 
     private static Object findButton(Object screen, int id) throws Exception {

@@ -24,7 +24,7 @@ public class MenuTweaks {
     private static final int SUPER_SECRET_BUTTON = 8675309;
     private static final int BROADCAST_BUTTON = 107;
     private static final int SNOOPER_BUTTON = 104;
-    static final int SETTINGS_BUTTON = 0x6d189011, NINEFIX_BUTTON = 0x6d189012;
+    static final int SETTINGS_BUTTON = 0x6d189011;
     /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs, modern189: row by row, left then right. */
     private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105, SETTINGS_BUTTON};
 
@@ -121,18 +121,13 @@ public class MenuTweaks {
                 if (removeButton(event.buttonList, SUPER_SECRET_BUTTON) & removeButton(event.buttonList, BROADCAST_BUTTON)) {
                     regridOptions(event.gui, event.buttonList);
                 }
-            } else if (screen.equals("modern189.fml.ConfigGui") && Loader.isModLoaded("ninefix")) {
-                initFields();
-                ((List<Object>) (List<?>) event.buttonList).add(Class.forName("net.minecraft.client.gui.GuiButton")
-                        .getConstructor(int.class, int.class, int.class, int.class, int.class, String.class)
-                        .newInstance(NINEFIX_BUTTON, screenWidth.getInt(event.gui) - 105, 5, 100, 20, "NineFix Settings..."));
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             Failures.report("screen tweaks for " + screen, e);
         }
     }
 
-    /** The modern189 button opens its settings; from there, NineFix's settings open on top. */
+    /** The modern189 button opens its settings. */
     @SubscribeEvent
     public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
         try {
@@ -141,8 +136,6 @@ public class MenuTweaks {
             Object next = null;
             if (id == SETTINGS_BUTTON && event.gui.getClass().getName().equals("net.minecraft.client.gui.GuiOptions")) {
                 next = configScreen("modern189", event.gui);
-            } else if (id == NINEFIX_BUTTON && event.gui.getClass().getName().equals("modern189.fml.ConfigGui")) {
-                next = configScreen("ninefix", event.gui);
             }
             if (next != null) {
                 Class<?> mc = Class.forName("net.minecraft.client.Minecraft");

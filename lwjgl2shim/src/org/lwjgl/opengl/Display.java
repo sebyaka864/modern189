@@ -210,7 +210,8 @@ public final class Display {
         p.setProperty("y", String.valueOf(normalY));
         p.setProperty("width", String.valueOf(normalW));
         p.setProperty("height", String.valueOf(normalH));
-        p.setProperty("maximized", String.valueOf(normalMaximized));
+        // Fullscreen restores a maximized window first.
+        p.setProperty("maximized", String.valueOf(normalMaximized || maximizeAfterFullscreen));
         try {
             PLACEMENT.getParentFile().mkdirs();
             java.io.OutputStream out = new java.io.FileOutputStream(PLACEMENT);
@@ -468,7 +469,8 @@ public final class Display {
 
     public static DisplayMode getDesktopDisplayMode() {
         boolean init = handle != 0 || GLFW.glfwInit();
-        GLFWVidMode vm = init ? GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor()) : null;
+        // The monitor fullscreen will be on: with the primary's size a window on another one missed its resolution.
+        GLFWVidMode vm = init ? GLFW.glfwGetVideoMode(handle != 0 ? currentMonitor() : GLFW.glfwGetPrimaryMonitor()) : null;
         if (vm == null) {
             return new DisplayMode(640, 480, 24, 60);
         }
@@ -479,7 +481,7 @@ public final class Display {
         if (handle == 0 && !GLFW.glfwInit()) {
             throw new LWJGLException("Unable to initialize GLFW");
         }
-        long monitor = GLFW.glfwGetPrimaryMonitor();
+        long monitor = handle != 0 ? currentMonitor() : GLFW.glfwGetPrimaryMonitor();
         GLFWVidMode.Buffer modes = monitor == 0 ? null : GLFW.glfwGetVideoModes(monitor);
         if (modes == null) {
             return new DisplayMode[0];

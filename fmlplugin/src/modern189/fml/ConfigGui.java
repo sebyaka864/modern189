@@ -40,6 +40,21 @@ public class ConfigGui extends GuiConfig {
         {"darkLoadingScreen", "true", "Dark loading screen", "The loading screens are dark instead of white"},
         {"rememberWindow", "true", "Remember window", "The window opens where and as large as it was when the game closed"},
         {"fastDebugScreen", "true", "Fast F3 screen", "The F3 text is drawn at most 20 times a second instead of every frame, which costs far fewer FPS"},
+        {"fastWorkbench", "true", "Fast workbench", "Making the same thing again skips the search through every recipe"},
+        {"fastFurnace", "true", "Fast furnace", "Furnaces remember smelting results per item"},
+        {"fastWorldLoading", "true", "Fast world loading", "No forced garbage collection when a world loads or unloads"},
+        {"fastLanguageSwitch", "true", "Fast language switch", "Picking a language reloads only the language files, not every resource"},
+        {"xpOrbClumping", "true", "XP orb clumping", "XP orbs within 4 blocks merge into one with the same total XP, in singleplayer: fewer entities at mob farms"},
+        {"entityNaN", "true", "Entity NaN guard", "NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity"},
+        {"localeFix", "true", "Turkish locale fix", "Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes"},
+        {"keepSentMessages", "true", "Keep sent messages", "The chat input history (up arrow) survives leaving a world"},
+        {"enchantmentLevels", "true", "Enchantment levels", "Levels above X show as roman numerals instead of enchantment.level.N"},
+        {"potionLevels", "true", "Potion levels", "Potion levels above IV show as V, VI... in tooltips and the inventory"},
+        {"noPotionShift", "true", "No potion shift", "The inventory stays centered with potion effects active, if their list still fits on the left"},
+        {"noNightVisionFlash", "true", "No night vision flash", "No flashing when night vision is about to run out"},
+        {"hideOwnPotionParticles", "true", "Hide own potion particles", "In first person, your own potion swirls do not spawn around the camera"},
+        {"pingNumbers", "true", "Ping numbers", "The tab list shows ping in milliseconds instead of bars"},
+        {"noPanoramaOverlay", "true", "No panorama overlay", "The main menu panorama shows clear, without the white wash and dark gradient over it"},
     };
     private static volatile List<Option> shown = new ArrayList<Option>();
 
@@ -65,6 +80,9 @@ public class ConfigGui extends GuiConfig {
         options.add(new Option("backgroundFramerate", "Background framerate", "Frame cap while another window has the "
                 + "focus (10 when minimized); 0 turns it off", ConfigGuiType.INTEGER, Integer.valueOf(60),
                 Integer.valueOf(number(current, "backgroundFramerate", 60, 0, 260)), Integer.valueOf(0), Integer.valueOf(260)));
+        options.add(new Option("chatLines", "Chat lines", "Chat history kept for scrolling, 100 in vanilla",
+                ConfigGuiType.INTEGER, Integer.valueOf(500), Integer.valueOf(number(current, "chatLines", 500, 100, 32767)),
+                Integer.valueOf(100), Integer.valueOf(32767)));
         shown = options;
         return new ArrayList<IConfigElement>(options);
     }

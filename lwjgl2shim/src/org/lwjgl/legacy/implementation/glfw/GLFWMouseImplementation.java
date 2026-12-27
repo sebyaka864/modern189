@@ -32,6 +32,10 @@ public class GLFWMouseImplementation implements MouseImplementation {
     private int accum_dx;
     private int accum_dy;
     private int accum_dz;
+    /** Part of a notch turned by a smooth wheel or a touchpad and not given to the game yet, in {@link #NOTCH}s. */
+    private int wheel;
+    /** What LWJGL 2 gave for a notch of the wheel: some mods divide by it. */
+    private static final int NOTCH = 120;
     private byte[] button_states = new byte[this.getButtonCount()];
     private long last_event_nanos;
 
@@ -67,8 +71,15 @@ public class GLFWMouseImplementation implements MouseImplementation {
             }
         });
         this.scrollCallback = GLFWScrollCallback.create((window, xoffset, yoffset) -> {
-            accum_dz += yoffset;
-            putMouseEvent((byte)-1, (byte)0, (int) yoffset, System.nanoTime());
+            int turned = (int) Math.round(yoffset * NOTCH);
+            wheel = (wheel ^ turned) < 0 ? turned : wheel + turned;
+            // Whole notches only: the game takes any event for one, however small.
+            int notches = wheel / NOTCH * NOTCH;
+            if (notches != 0) {
+                wheel -= notches;
+                accum_dz += notches;
+                putMouseEvent((byte)-1, (byte)0, notches, System.nanoTime());
+            }
         });
         this.cursorEnterCallback = GLFWCursorEnterCallback.create((window, entered) -> this.isInsideWindow = entered);
 

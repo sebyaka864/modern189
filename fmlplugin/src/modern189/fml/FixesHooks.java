@@ -1,4 +1,4 @@
-package ninefix;
+package modern189.fml;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -6,49 +6,89 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.world.World;
 
-/** Called from CraftingManager and FurnaceRecipes as patched by {@link NineFixTransformer}. */
-public final class Hooks {
-    private Hooks() {}
+import org.lwjgl.legacy.Modern189Config;
 
-    /** Switched off by the self test to get vanilla answers to compare with. */
+/** Called from Minecraft's classes as patched by {@link FixesTransformer}. */
+public final class FixesHooks {
+    private FixesHooks() {}
+
+    /** Switched off by the test mod to get vanilla answers to compare with. */
     public static volatile boolean enabled = true;
 
-    // Fast Workbench: the recipe that matched last is tried before the full scan of every registered recipe.
-    // Crafting the same thing again (shift-click, refilling the grid) then costs one match instead of thousands.
+    // Fast Workbench: the grid that matched last keeps its recipe, so making the same thing again (shift-click, refilling
+    // the grid) costs one match instead of thousands. Another grid is scanned from the start, as two recipes can match it.
 
-    private static volatile IRecipe lastRecipe;
+    private static final class Crafted {
+        final IRecipe recipe;
+        final int width, recipes;
+        final ItemStack[] grid;
+
+        Crafted(IRecipe recipe, InventoryCrafting inv) {
+            this.recipe = recipe;
+            width = inv.func_174922_i();
+            recipes = CraftingManager.func_77594_a().func_77592_b().size();
+            grid = new ItemStack[inv.func_70302_i_()];
+            for (int i = 0; i < grid.length; i++) {
+                ItemStack stack = inv.func_70301_a(i);
+                grid[i] = stack == null ? null : stack.func_77946_l();
+            }
+        }
+
+        boolean same(InventoryCrafting inv) {
+            if (inv.func_70302_i_() != grid.length || inv.func_174922_i() != width
+                    || CraftingManager.func_77594_a().func_77592_b().size() != recipes) {
+                return false;
+            }
+            for (int i = 0; i < grid.length; i++) {
+                ItemStack now = inv.func_70301_a(i), then = grid[i];
+                if (now == null || then == null ? now != then : !now.func_77969_a(then) || !ItemStack.func_77970_a(now, then)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    private static volatile Crafted last;
+
+    private static IRecipe lastRecipe(InventoryCrafting inv, World world) {
+        Crafted crafted = last;
+        return enabled && crafted != null && crafted.same(inv) && crafted.recipe.func_77569_a(inv, world) ? crafted.recipe : null;
+    }
 
     public static ItemStack craft(InventoryCrafting inv, World world) {
-        IRecipe recipe = lastRecipe;
-        return enabled && recipe != null && recipe.func_77569_a(inv, world) ? recipe.func_77572_b(inv) : null;
+        IRecipe recipe = lastRecipe(inv, world);
+        return recipe == null ? null : recipe.func_77572_b(inv);
     }
 
     public static ItemStack[] remaining(InventoryCrafting inv, World world) {
-        IRecipe recipe = lastRecipe;
-        return enabled && recipe != null && recipe.func_77569_a(inv, world) ? recipe.func_179532_b(inv) : null;
+        IRecipe recipe = lastRecipe(inv, world);
+        return recipe == null ? null : recipe.func_179532_b(inv);
     }
 
     public static boolean matches(IRecipe recipe, InventoryCrafting inv, World world) {
         boolean matches = recipe.func_77569_a(inv, world);
         if (matches && enabled) {
-            lastRecipe = recipe;
+            last = new Crafted(recipe, inv);
         }
         return matches;
     }
 
     // Fast Furnace: getSmeltingResult compares the input with every smelting recipe, for every furnace, every tick.
     // Its answer only depends on the input's item and metadata, so it is remembered per (item, metadata) until the
-    // recipe map changes size or is replaced.
+    // recipe map changes size or is replaced, and for a second at most: a mod can swap one recipe for another.
 
     public static final Object MISS = new Object();
     private static final Object NONE = new Object();
     private static final ConcurrentHashMap<Item, Map<Integer, Object>> smelting = new ConcurrentHashMap<Item, Map<Integer, Object>>();
     private static volatile Map<?, ?> smeltingList;
     private static volatile int smeltingSize = -1;
+    private static volatile long smeltingSince;
 
     public static Object smeltLookup(FurnaceRecipes recipes, ItemStack input) {
         Item item = input == null ? null : input.func_77973_b();
@@ -56,8 +96,10 @@ public final class Hooks {
             return MISS;
         }
         Map<?, ?> list = recipes.func_77599_b();
-        if (list != smeltingList || list.size() != smeltingSize) {
+        long now = System.nanoTime();
+        if (list != smeltingList || list.size() != smeltingSize || now - smeltingSince > 1000000000L) {
             smelting.clear();
+            smeltingSince = now;
             smeltingList = list;
             smeltingSize = list.size();
             return MISS;
@@ -149,6 +191,7 @@ public final class Hooks {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.func_71410_x();
         return mc != null && entity == mc.field_71439_g && mc.field_71474_y.field_74320_O == 0;
     }
+
     // No potion shift: the effect list is drawn 124 px left of the inventory, so only center when that still fits.
 
     public static int inventoryLeft(int shiftedLeft, int screenWidth, int inventoryWidth) {
@@ -162,7 +205,7 @@ public final class Hooks {
     static void fixLocale() {
         java.util.Locale original = java.util.Locale.getDefault();
         String language = original.getLanguage();
-        if (!Config.LOCALE_FIX || !("tr".equals(language) || "az".equals(language))) {
+        if (!Modern189Config.get("localeFix", true) || !("tr".equals(language) || "az".equals(language))) {
             return;
         }
         java.util.Locale format = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
@@ -170,7 +213,7 @@ public final class Hooks {
         java.util.Locale.setDefault(java.util.Locale.ROOT);
         java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, format);
         java.util.Locale.setDefault(java.util.Locale.Category.DISPLAY, display);
-        NineFix.LOG.info("default locale {} lowercases with dotless i; using the root locale for case mapping", original);
+        System.out.println("[modern189] default locale " + original + " lowercases with dotless i; using the root locale for case mapping");
     }
 
     // XP orb clumping (as in Clumps/Fixeroo): every second an orb absorbs the orbs around it, so mob farms do not
@@ -178,8 +221,8 @@ public final class Hooks {
 
     private static final double CLUMP_RADIUS = 4.0;
 
-    /** Counted for the in-world self test. */
-    static int hiddenPotionParticles, pingsDrawn;
+    /** Counted for the test mod. */
+    public static int hiddenPotionParticles, pingsDrawn;
 
     public static void clumpXp(net.minecraft.entity.item.EntityXPOrb orb) {
         if (orb.field_70128_L || orb.field_70170_p == null || orb.field_70170_p.field_72995_K || orb.field_70173_aa % 20 != 0) {
@@ -192,7 +235,8 @@ public final class Hooks {
                 continue;
             }
             long sum = (long) orb.field_70530_e + other.field_70530_e;
-            if (sum > Integer.MAX_VALUE) {
+            // Saved as a short: more would come back as another number after the world is closed.
+            if (sum > Short.MAX_VALUE) {
                 continue;
             }
             orb.field_70530_e = (int) sum;
@@ -204,12 +248,12 @@ public final class Hooks {
     // Ping numbers: the tab list shows the ping in milliseconds instead of the five bars; its column is made wider.
 
     public static int pingColumn(int vanilla) {
-        return Config.PING_NUMBERS ? 26 : vanilla;
+        return 26;
     }
 
     public static boolean drawPing(int width, int x, int y, net.minecraft.client.network.NetworkPlayerInfo player) {
         int ping = player.func_178853_c();
-        if (!Config.PING_NUMBERS || ping < 0) {
+        if (ping < 0) {
             return false;
         }
         int color = ping < 150 ? 0x55FF55 : ping < 300 ? 0xFFFF55 : ping < 600 ? 0xFFAA00 : 0xFF5555;
@@ -236,7 +280,7 @@ public final class Hooks {
             languages.getClass().getMethod("func_110549_a", Class.forName("net.minecraft.client.resources.IResourceManager"))
                     .invoke(languages, resources);
             try {
-                Class.forName("net.optifine.Lang", false, Hooks.class.getClassLoader()).getMethod("resourcesReloaded").invoke(null);
+                Class.forName("net.optifine.Lang", false, FixesHooks.class.getClassLoader()).getMethod("resourcesReloaded").invoke(null);
             } catch (ClassNotFoundException e) {
                 // no OptiFine
             }
@@ -246,7 +290,7 @@ public final class Hooks {
                 }
             }
         } catch (ReflectiveOperationException e) {
-            NineFix.LOG.warn("fast language reload failed, reloading all resources", e);
+            Failures.report("fast language switch", e);
             try {
                 minecraft.getClass().getMethod("func_110436_a").invoke(minecraft);
             } catch (ReflectiveOperationException e2) {
@@ -256,58 +300,12 @@ public final class Hooks {
     }
 
     @SuppressWarnings("unchecked")
-    static java.util.Map<String, String> localeStrings() throws ReflectiveOperationException {
+    public static java.util.Map<String, String> localeStrings() throws ReflectiveOperationException {
         java.lang.reflect.Field locale = Class.forName("net.minecraft.client.resources.I18n").getDeclaredField("field_135054_a");
         locale.setAccessible(true);
         Object current = locale.get(null);
         java.lang.reflect.Field strings = current.getClass().getDeclaredField("field_135032_a");
         strings.setAccessible(true);
         return (java.util.Map<String, String>) strings.get(current);
-    }
-
-    // Smooth scrolling for GuiSlot lists (servers, worlds, resource packs, languages...): the mouse wheel sets a
-    // target and each frame moves part of the way there. Dragging or clamping cancels the animation.
-
-    private static final class Scroll {
-        float target, shown;
-        long lastFrame;
-        boolean active;
-    }
-
-    private static final java.util.Map<Object, Scroll> SCROLLS = new java.util.WeakHashMap<Object, Scroll>();
-
-    public static float scrollWheel(Object slot, float wanted, float current) {
-        Scroll s = SCROLLS.get(slot);
-        if (s == null) {
-            s = new Scroll();
-            SCROLLS.put(slot, s);
-        }
-        s.target = (s.active ? s.target : current) + (wanted - current);
-        s.shown = current;
-        if (!s.active) {
-            s.active = true;
-            s.lastFrame = System.nanoTime();
-        }
-        return current;
-    }
-
-    public static float scrollFrame(Object slot, float amount) {
-        Scroll s = SCROLLS.get(slot);
-        if (s == null || !s.active) {
-            return amount;
-        }
-        if (amount != s.shown) {
-            s.active = false;
-            return amount;
-        }
-        long now = System.nanoTime();
-        float seconds = Math.min(0.1F, (now - s.lastFrame) / 1.0E9F);
-        s.lastFrame = now;
-        float step = (s.target - s.shown) * (1.0F - (float) Math.exp(-seconds * 18.0F));
-        s.shown = Math.abs(s.target - s.shown - step) < 0.5F ? s.target : s.shown + step;
-        if (s.shown == s.target) {
-            s.active = false;
-        }
-        return s.shown;
     }
 }

@@ -546,6 +546,6 @@ public class Keyboard {
     public static final int KEY_RCONTROL = register("RCONTROL", 157);
     public static final int KEY_RMENU = register("RMENU", 184);
     public static final int KEY_RMETA = register("RMETA", 220);
-    public static final int KEY_MENU = register("MENU", 348);
+    public static final int KEY_APPS = register("APPS", 221);
 
 }

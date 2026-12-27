@@ -26,7 +26,7 @@ import java.util.zip.ZipFile;
  * Every jar the zip brings carries its version in its file name, so new jars never collide with the open ones;
  * then patches/*.json and mmc-pack.json point the launcher at them for the next start. Jars of older versions
  * that Windows keeps locked are listed in a pending file and deleted by the agent on the next start, before FML
- * opens anything (two NineFix jars in mods/ must never meet). instance.cfg, saves and options stay untouched.
+ * opens anything (two versions of a jar must never meet). instance.cfg, saves and options stay untouched.
  */
 public final class Updater {
     private Updater() {}
@@ -37,6 +37,7 @@ public final class Updater {
     private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z.+-]{1,40}");
     private static final Pattern OWN_LIBRARY = Pattern.compile("(boot|lwjgl2shim|log4jshim|guavashim|fmlplugin)-.+\\.jar"
             + "|forge-1\\.8\\.9-11\\.15\\.1\\.2318-1\\.8\\.9-universal.*\\.jar");
+    /** Its fixes are in modern189 since 1.0.13: an update takes the old jar out of mods/. */
     private static final Pattern OWN_MOD = Pattern.compile("ninefix-.+\\.jar");
 
     private static volatile String state = "idle";
@@ -91,7 +92,8 @@ public final class Updater {
     }
 
     static void download(String version, Path target) throws IOException, InterruptedException {
-        HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+        HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(java.time.Duration.ofSeconds(15)).build();
         HttpRequest request = HttpRequest.newBuilder(URI.create(String.format(DOWNLOAD, version)))
                 .header("User-Agent", "modern189-updater").build();
         HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
@@ -211,7 +213,7 @@ public final class Updater {
                 }
             }
             Files.delete(pending);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             System.out.println("[modern189] update: cannot finish removing old files: " + e);
         }
     }

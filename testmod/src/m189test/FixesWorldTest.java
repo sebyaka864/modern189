@@ -1,4 +1,4 @@
-package ninefix;
+package m189test;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -10,11 +10,13 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import modern189.fml.FixesHooks;
+
 /**
- * Runs once a world is loaded (the modern189 test mod opens one): the fixes that only act in a world, checked against
- * what really happens there. Sets the system property ninefix.worldtest.done when finished.
+ * Runs once {@link WorldTest} has opened a world: the fixes that only act in one, checked against what really happens
+ * there. Sets the system property m189test.fixes.done when finished.
  */
-public final class WorldTest {
+public final class FixesWorldTest {
     private static final int ORBS = 10, ORB_XP = 5;
 
     private int ticks;
@@ -28,7 +30,7 @@ public final class WorldTest {
     private final AtomicReference<String> orbResult = new AtomicReference<String>();
 
     static void register() {
-        WorldTest test = new WorldTest();
+        FixesWorldTest test = new FixesWorldTest();
         FMLCommonHandler.instance().bus().register(test);
         MinecraftForge.EVENT_BUS.register(test);
     }
@@ -54,15 +56,15 @@ public final class WorldTest {
             if (ticks == 20) {
                 start();
             } else if (ticks == 120) {
-                firstPersonHidden = Hooks.hiddenPotionParticles;
+                firstPersonHidden = FixesHooks.hiddenPotionParticles;
                 setThirdPerson(1);
-                Hooks.hiddenPotionParticles = 0;
+                FixesHooks.hiddenPotionParticles = 0;
                 countOrbs();
             } else if (ticks == 180) {
                 finish();
             }
         } catch (Throwable t) {
-            System.out.println("[ninefix] RESULT world FAIL " + t);
+            System.out.println("[m189test] RESULT world FAIL " + t);
             t.printStackTrace();
             done();
         }
@@ -85,14 +87,14 @@ public final class WorldTest {
                 }
             }
         } catch (Throwable t) {
-            System.out.println("[ninefix] RESULT ping-numbers FAIL " + t);
+            System.out.println("[m189test] RESULT ping-numbers FAIL " + t);
             t.printStackTrace();
         }
     }
 
     private void start() throws ReflectiveOperationException {
         setThirdPerson(0);
-        Hooks.hiddenPotionParticles = 0;
+        FixesHooks.hiddenPotionParticles = 0;
         final Object server = mcClass.getMethod("func_71401_C").invoke(mc);
         final Object world = server.getClass().getMethod("func_71218_a", int.class).invoke(server, 0);
         final Object player = ((List<?>) field(world, "field_73010_i")).get(0);
@@ -140,7 +142,7 @@ public final class WorldTest {
                         }
                     }
                     // Spawned orbs scatter at random; now and then two or three groups end up more than 4 blocks apart.
-                    boolean ok = !Config.XP_ORB_CLUMPING || count >= 1 && count <= 3 && xp == ORBS * ORB_XP;
+                    boolean ok = count >= 1 && count <= 3 && xp == ORBS * ORB_XP;
                     orbResult.compareAndSet(null, (ok ? "PASS " : "FAIL ") + ORBS + " orbs of " + ORB_XP + " XP -> " + count
                             + " orb(s), " + xp + " XP");
                 } catch (Throwable t) {
@@ -151,16 +153,16 @@ public final class WorldTest {
     }
 
     private void finish() throws ReflectiveOperationException {
-        int thirdPersonHidden = Hooks.hiddenPotionParticles;
+        int thirdPersonHidden = FixesHooks.hiddenPotionParticles;
         setThirdPerson(0);
-        System.out.println("[ninefix] RESULT xp-clumping " + orbResult.get());
-        boolean particles = !Config.HIDE_OWN_POTION_PARTICLES || firstPersonHidden > 0 && (thirdPersonHidden == 0 || viewChanged);
-        System.out.println("[ninefix] RESULT own-potion-particles " + (particles ? "PASS" : "FAIL") + " with Speed: hidden "
+        System.out.println("[m189test] RESULT xp-clumping " + orbResult.get());
+        boolean particles = firstPersonHidden > 0 && (thirdPersonHidden == 0 || viewChanged);
+        System.out.println("[m189test] RESULT own-potion-particles " + (particles ? "PASS" : "FAIL") + " with Speed: hidden "
                 + firstPersonHidden + " in first person, " + thirdPersonHidden + " in third person"
                 + (viewChanged ? " (the view left third person during the test, a key press?)" : ""));
-        boolean ping = !Config.PING_NUMBERS || tabDrawn && Hooks.pingsDrawn > 0;
-        System.out.println("[ninefix] RESULT ping-numbers " + (ping ? "PASS" : "FAIL") + " tab list drawn: " + tabDrawn
-                + ", ping numbers drawn: " + Hooks.pingsDrawn);
+        boolean ping = tabDrawn && FixesHooks.pingsDrawn > 0;
+        System.out.println("[m189test] RESULT ping-numbers " + (ping ? "PASS" : "FAIL") + " tab list drawn: " + tabDrawn
+                + ", ping numbers drawn: " + FixesHooks.pingsDrawn);
         done();
     }
 
@@ -178,11 +180,11 @@ public final class WorldTest {
             List<?> lines = (List<?>) stackClass.getMethod("func_82840_a", Class.forName("net.minecraft.entity.player.EntityPlayer"),
                     boolean.class).invoke(stack, player, false);
             String text = String.valueOf(lines.size() > 1 ? lines.get(1) : lines);
-            boolean ok = !Config.POTION_LEVELS || text.contains(" VI") && !text.contains("potency");
-            System.out.println("[ninefix] RESULT potion-tooltip " + (ok ? "PASS" : "FAIL") + " Speed amplifier 5: \""
+            boolean ok = text.contains(" VI") && !text.contains("potency");
+            System.out.println("[m189test] RESULT potion-tooltip " + (ok ? "PASS" : "FAIL") + " Speed amplifier 5: \""
                     + text.replaceAll("\u00a7.", "") + "\"");
         } catch (Throwable t) {
-            System.out.println("[ninefix] RESULT potion-tooltip FAIL " + t);
+            System.out.println("[m189test] RESULT potion-tooltip FAIL " + t);
             t.printStackTrace();
         }
     }
@@ -210,6 +212,6 @@ public final class WorldTest {
     private void done() {
         FMLCommonHandler.instance().bus().unregister(this);
         MinecraftForge.EVENT_BUS.unregister(this);
-        System.setProperty("ninefix.worldtest.done", "true");
+        System.setProperty("m189test.fixes.done", "true");
     }
 }

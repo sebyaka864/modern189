@@ -86,6 +86,19 @@ public class Sys {
     public static void initialize() {
     }
 
+    public static boolean is64Bit() {
+        return System.getProperty("os.arch", "").contains("64");
+    }
+
+    public static String getClipboard() {
+        long window = org.lwjgl.opengl.Display.getHandle();
+        return window == 0 ? null : org.lwjgl.glfw.GLFW.glfwGetClipboardString(window);
+    }
+
+    public static void alert(String title, String message) {
+        System.err.println(title + ": " + message);
+    }
+
     public static boolean openURL(String url) {
         try {
             Desktop.getDesktop().browse(new URI(url));

@@ -25,21 +25,23 @@ import java.util.regex.Pattern;
  *   LWJGL 3's glGetFloatv, glUniform1(int, IntBuffer) is glUniform1iv, glLoadMatrix(FloatBuffer)
  *   is glLoadMatrixf. For every static method taking an NIO buffer we add the suffix-less alias.
  * - org.lwjgl.openal.AL gets LWJGL 2's create()/destroy()/isCreated().
- * - glShaderSource(int, ByteBuffer) and its ARB twin, which LWJGL 3 removed.
+ * - LWJGL 2's getters of one value, glGetShader(int, int), are LWJGL 3's glGetShaderi.
+ * - What LWJGL 3 changed or removed (glVertexPointer without a type, ...) comes from lwjgl2shim's GLCompat.
  */
 final class Lwjgl3Compat {
     private Lwjgl3Compat() {}
 
     private static final String SHIM = "org/lwjgl/legacy/";
     private static final Pattern VENDOR = Pattern.compile("(ARB|EXT|NV|NVX|AMD|ATI|APPLE|KHR|INTEL|OES|SGIS|IBM|SUN|MESA|GREMEDY)$");
-    // leftmost match wins, so glGetFloatv -> "fv", alSourceStopv -> "v"
-    private static final Pattern SUFFIX = Pattern.compile("(i64v|ui64v|uiv|usv|ubv|fv|iv|dv|sv|bv|f|d|v)$");
+    // leftmost match wins, so glGetFloatv -> "fv", alSourceStopv -> "v"; unsigned ones kept their u: glUniform1uiv -> "iv"
+    private static final Pattern SUFFIX = Pattern.compile("(i64v|fv|iv|dv|sv|bv|f|d|v)$");
+    private static final Pattern GETTER_SUFFIX = Pattern.compile("(i64|i|f)$");
 
     static boolean handles(String name) {
         return name.startsWith("org/lwjgl/opengl/") || name.startsWith("org/lwjgl/openal/");
     }
 
-    static byte[] patch(String name, byte[] bytes) {
+    static byte[] patch(ClassLoader loader, String name, byte[] bytes) throws java.io.IOException {
         ClassFile cf = Agent.classFile();
         ClassModel model = cf.parse(bytes);
         ClassDesc self = model.thisClass().asSymbol();
@@ -57,22 +59,26 @@ final class Lwjgl3Compat {
                     continue;
                 }
                 MethodTypeDesc t = m.methodTypeSymbol();
-                if (t.parameterList().stream().noneMatch(Lwjgl3Compat::isNioBuffer)) {
+                boolean buffer = t.parameterList().stream().anyMatch(Lwjgl3Compat::isNioBuffer);
+                if (!buffer && !(gl && m.methodName().stringValue().startsWith("glGet"))) {
                     continue;
                 }
-                String legacy = legacyName(m.methodName().stringValue());
+                String legacy = legacyName(m.methodName().stringValue(), buffer ? SUFFIX : GETTER_SUFFIX);
                 if (legacy != null && existing.add(legacy + t.descriptorString())) {
                     aliases.add(new Alias(legacy, t, self, m.methodName().stringValue()));
                 }
             }
         }
-        ClassDesc shim = ClassDesc.ofInternalName(SHIM + "GLCompat");
-        MethodTypeDesc shaderSrc = MethodTypeDesc.ofDescriptor("(ILjava/nio/ByteBuffer;)V");
-        if (name.equals("org/lwjgl/opengl/GL20") && existing.add("glShaderSource" + shaderSrc.descriptorString())) {
-            aliases.add(new Alias("glShaderSource", shaderSrc, shim, "glShaderSource"));
-        }
-        if (name.equals("org/lwjgl/opengl/ARBShaderObjects") && existing.add("glShaderSourceARB" + shaderSrc.descriptorString())) {
-            aliases.add(new Alias("glShaderSourceARB", shaderSrc, shim, "glShaderSourceARB"));
+        String compat = SHIM + "GLCompat$" + name.substring(name.lastIndexOf('/') + 1);
+        try (java.io.InputStream in = loader == null ? null : loader.getResourceAsStream(compat + ".class")) {
+            if (in != null) {
+                for (MethodModel m : cf.parse(in.readAllBytes()).methods()) {
+                    String method = m.methodName().stringValue();
+                    if (m.flags().has(AccessFlag.STATIC) && existing.add(method + m.methodType().stringValue())) {
+                        aliases.add(new Alias(method, m.methodTypeSymbol(), ClassDesc.ofInternalName(compat), method));
+                    }
+                }
+            }
         }
 
         boolean alMain = name.equals("org/lwjgl/openal/AL");
@@ -122,14 +128,14 @@ final class Lwjgl3Compat {
     }
 
     /** glGetFloatv -> glGetFloat, glUniform1ivARB -> glUniform1ARB, glLoadMatrixf -> glLoadMatrix. */
-    static String legacyName(String name) {
+    static String legacyName(String name, Pattern suffix) {
         String vendor = "";
         Matcher v = VENDOR.matcher(name);
         if (v.find()) {
             vendor = v.group(1);
             name = name.substring(0, v.start());
         }
-        Matcher s = SUFFIX.matcher(name);
+        Matcher s = suffix.matcher(name);
         if (!s.find() || s.start() < 3) {
             return null;
         }

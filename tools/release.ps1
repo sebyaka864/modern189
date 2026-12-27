@@ -26,7 +26,6 @@ if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
 
 ./tools/build.ps1 | Out-Null
 ./tools/build-shim.ps1 | Out-Null
-./tools/build-ninefix.ps1 | Out-Null
 ./tools/build-testmod.ps1 | Out-Null
 ./tools/build-forge.ps1 | Out-Null
 # The modern189 Forge in both launch modes, and the official Forge jar (agent fallback) once.
@@ -62,5 +61,4 @@ git tag -a "v$Version" -m "modern189 $Version"
 $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
-$ninefix = (Get-ChildItem build/ninefix-*.jar)[0].FullName
-& $gh release create "v$Version" $zip $ninefix --title "modern189 $Version" --notes-file $notesFile @(if (-not $Stable) { "--prerelease" })
+& $gh release create "v$Version" $zip --title "modern189 $Version" --notes-file $notesFile @(if (-not $Stable) { "--prerelease" })

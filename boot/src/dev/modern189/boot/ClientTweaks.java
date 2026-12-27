@@ -19,6 +19,7 @@ public final class ClientTweaks {
     private ClientTweaks() {}
 
     private static final Path FILE = Path.of("config", "modern189.properties");
+    private static final Path NINEFIX = Path.of("config", "ninefix.properties");
     private static final Properties DEFAULTS = new Properties();
     private static final Properties CONFIG = new Properties();
 
@@ -38,12 +39,21 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("darkLoadingScreen", "true");
         DEFAULTS.setProperty("rememberWindow", "true");
         DEFAULTS.setProperty("fastDebugScreen", "true");
+        // The fixes in fmlplugin's FixesTransformer.
+        for (String fix : ("fastWorkbench fastFurnace fastWorldLoading fastLanguageSwitch xpOrbClumping entityNaN localeFix "
+                + "keepSentMessages enchantmentLevels potionLevels noPotionShift noNightVisionFlash "
+                + "hideOwnPotionParticles pingNumbers noPanoramaOverlay").split(" ")) {
+            DEFAULTS.setProperty(fix, "true");
+        }
+        DEFAULTS.setProperty("chatLines", "500");
         CONFIG.putAll(DEFAULTS);
         try {
-            Properties fromFile = new Properties();
-            if (Files.exists(FILE)) {
-                try (Reader r = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
-                    fromFile.load(r);
+            Properties fromFile = load(FILE);
+            // The fixes were a mod of their own, NineFix, until 1.0.13: what was chosen in it stays.
+            Properties nineFix = load(NINEFIX);
+            for (String key : DEFAULTS.stringPropertyNames()) {
+                if (nineFix.containsKey(key)) {
+                    CONFIG.setProperty(key, nineFix.getProperty(key));
                 }
             }
             CONFIG.putAll(fromFile);
@@ -65,11 +75,45 @@ public final class ClientTweaks {
                             + " reconnectButton - Reconnect on the screen shown after losing a server connection\n"
                             + " darkLoadingScreen - the loading screens are dark instead of white\n"
                             + " rememberWindow - the window opens where and as large as it was when the game closed\n"
-                            + " fastDebugScreen - the F3 text is drawn at most 20 times a second instead of every frame");
+                            + " fastDebugScreen - the F3 text is drawn at most 20 times a second instead of every frame\n"
+                            + " fastWorkbench - making the same thing again skips the search through every recipe\n"
+                            + " fastFurnace - furnaces remember smelting results per item\n"
+                            + " fastWorldLoading - no forced garbage collection when a world loads or unloads\n"
+                            + " fastLanguageSwitch - picking a language reloads only the language files, not every resource\n"
+                            + " xpOrbClumping - XP orbs within 4 blocks merge into one with the same total XP, in singleplayer: fewer entities at mob farms\n"
+                            + " entityNaN - NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity\n"
+                            + " localeFix - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes\n"
+                            + " keepSentMessages - the chat input history (up arrow) survives leaving a world\n"
+                            + " enchantmentLevels - levels above X show as roman numerals instead of enchantment.level.N\n"
+                            + " potionLevels - potion levels above IV show as V, VI... in tooltips and the inventory\n"
+                            + " noPotionShift - the inventory stays centered with potion effects active, if their list still fits on the left\n"
+                            + " noNightVisionFlash - no flashing when night vision is about to run out\n"
+                            + " hideOwnPotionParticles - in first person, your own potion swirls do not spawn around the camera\n"
+                            + " pingNumbers - the tab list shows ping in milliseconds instead of bars\n"
+                            + " noPanoramaOverlay - the main menu panorama shows clear, without the white wash and dark gradient over it\n"
+                            + " chatLines - chat history kept for scrolling, 100 in vanilla (100-32767)");
                 }
             }
         } catch (IOException e) {
             System.err.println("[modern189] could not read/write " + FILE.toAbsolutePath() + ": " + e);
+        }
+    }
+
+    private static Properties load(Path file) throws IOException {
+        Properties p = new Properties();
+        if (Files.exists(file)) {
+            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                p.load(r);
+            }
+        }
+        return p;
+    }
+
+    public static int config(String key, int def) {
+        try {
+            return Integer.parseInt(CONFIG.getProperty(key, "").trim());
+        } catch (NumberFormatException e) {
+            return def;
         }
     }
 
@@ -202,6 +246,15 @@ public final class ClientTweaks {
                 t.setDaemon(true);
                 return t;
             });
+            // One taken right before quitting is still written.
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                screenshotWriter.shutdown();
+                try {
+                    screenshotWriter.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    // the system is shutting down
+                }
+            }));
         }
         screenshotWriter.execute(() -> {
             try {
@@ -221,26 +274,14 @@ public final class ClientTweaks {
         return "modern189";
     }
 
-    private static final int MENU_FRAMERATE = menuFramerateConfig();
-
-    private static int menuFramerateConfig() {
-        try {
-            return Math.max(10, Integer.parseInt(CONFIG.getProperty("menuFramerate", "60").trim()));
-        } catch (NumberFormatException e) {
-            return 60;
-        }
-    }
+    private static final int MENU_FRAMERATE = Math.max(10, config("menuFramerate", 60));
 
     private static final int BACKGROUND_FRAMERATE = backgroundFramerateConfig();
     private static java.lang.invoke.MethodHandle displayActive, displayVisible;
 
     private static int backgroundFramerateConfig() {
-        try {
-            int fps = Integer.parseInt(CONFIG.getProperty("backgroundFramerate", "60").trim());
-            return fps <= 0 ? 0 : Math.max(10, fps);
-        } catch (NumberFormatException e) {
-            return 60;
-        }
+        int fps = config("backgroundFramerate", 60);
+        return fps <= 0 ? 0 : Math.max(10, fps);
     }
 
     /** Minecraft.getLimitFramerate: lower while the window is in the background, lowest while minimized. */

@@ -55,7 +55,9 @@ public final class UpdaterTest {
         Files.createDirectories(game.resolve("saves/World"));
         Files.writeString(game.resolve("saves/World/level.dat"), "world");
         Files.writeString(game.resolve("options.txt"), "lang:ro_RO\n");
+        Files.createDirectories(game.resolve("mods"));
         Files.writeString(game.resolve("mods/othermod-1.0.jar"), "other mod");
+        Files.writeString(game.resolve("mods/ninefix-0.0.1-old.jar"), "NineFix, which came in the zip until 1.0.12");
         Path lockedJar = instance.resolve("libraries/fmlplugin-0.0.1-old.jar");
 
         List<Path> locked;
