@@ -104,6 +104,16 @@ public class Sys {
             Desktop.getDesktop().browse(new URI(url));
             return true;
         } catch (IOException | URISyntaxException | UnsupportedOperationException e) {
+            return LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_LINUX && xdgOpen(url);
+        }
+    }
+
+    /** Java opens links on GNOME only; LWJGL 2 asked xdg-open too, which knows every desktop. */
+    private static boolean xdgOpen(String url) {
+        try {
+            new ProcessBuilder("xdg-open", url).start();
+            return true;
+        } catch (IOException e) {
             return false;
         }
     }

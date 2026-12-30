@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.14
+
+- macOS on a Retina screen, and Linux with Wayland on a scaled one: the game is drawn at the size the mouse moves in, as with LWJGL 2. Without it the mouse pointed at the wrong place in menus. Nothing changes on Windows.
+- macOS: Java's own fonts, clipboard and links no longer wait for the thread the game runs on. Text is copied and pasted
+  through the game's window, links and folders open with macOS's own command.
+- Linux without GNOME's libraries: the buttons that open a folder or a link through LWJGL work, with xdg-open.
+- Wayland and macOS: no more errors in the log about the window's icon, which those systems take from the program.
+
 ## 1.0.13
 
 ### NineFix is part of modern189

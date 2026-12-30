@@ -411,9 +411,15 @@ public final class Agent implements ClassFileTransformer {
                 drop));
     }
 
+    static final boolean MAC = System.getProperty("os.name", "").startsWith("Mac");
+
     public static void premain(String args, Instrumentation inst) {
         Updater.finishPending();
         ReflectionUnlock.run();
+        if (MAC) {
+            // Java's windows want the thread that runs the game: the first font or picture would wait for it forever.
+            System.setProperty("java.awt.headless", "true");
+        }
         inst.addTransformer(new Agent());
     }
 

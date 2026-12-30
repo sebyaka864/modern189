@@ -32,6 +32,11 @@ final class Remaps {
         // JDK APIs removed after Java 8 that mods still use: replacements live in boot.jar (dev.modern189.compat).
         MAP.put("sun/misc/BASE64", "dev/modern189/compat/BASE64");
         MAP.put("javax/xml/bind/DatatypeConverter", "dev/modern189/compat/DatatypeConverter");
+        if (Agent.MAC) {
+            // Minecraft asks for it by name.
+            MAP.put("java/awt/Desktop", "dev/modern189/compat/MacDesktop");
+            MAP.put("java.awt.Desktop", "dev.modern189.compat.MacDesktop");
+        }
     }
 
     private static final String[] KEYS = MAP.keySet().toArray(new String[0]);

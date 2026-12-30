@@ -62,6 +62,8 @@ public final class Display {
         GLFW.glfwWindowHint(GLFW.GLFW_DEPTH_BITS, Math.max(format.getDepthBits(), 24));
         GLFW.glfwWindowHint(GLFW.GLFW_STENCIL_BITS, Math.max(format.getStencilBits(), 8));
         GLFW.glfwWindowHint(GLFW.GLFW_ALPHA_BITS, format.getAlphaBits());
+        // One pixel for each of the mouse's steps, as in LWJGL 2: on Retina and scaled Wayland screens they would differ.
+        GLFW.glfwWindowHint(GLFW.GLFW_SCALE_FRAMEBUFFER, GLFW.GLFW_FALSE);
         if (format.getSamples() > 0) {
             GLFW.glfwWindowHint(GLFW.GLFW_SAMPLES, format.getSamples());
         }
@@ -628,6 +630,10 @@ public final class Display {
     }
 
     private static void applyIcons() {
+        int platform = GLFW.glfwGetPlatform();
+        if (platform == GLFW.GLFW_PLATFORM_WAYLAND || platform == GLFW.GLFW_PLATFORM_COCOA) {
+            return; // They take a window's icon from its program, and GLFW would only report an error.
+        }
         try (GLFWImage.Buffer images = GLFWImage.malloc(cachedIcons.length)) {
             for (int i = 0; i < cachedIcons.length; i++) {
                 int dim = (int) Math.sqrt(cachedIcons[i].remaining() / 4.0);

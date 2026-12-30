@@ -86,6 +86,10 @@ final class MethodRedirects {
         virtual("sun/misc/Unsafe", "defineClass", "(Ljava/lang/String;[BIILjava/lang/ClassLoader;"
                 + "Ljava/security/ProtectionDomain;)Ljava/lang/Class;", COMPAT, "unsafeDefineClass");
 
+        if (Agent.MAC) {
+            virtual("java/awt/Toolkit", "getSystemClipboard", "()Ljava/awt/datatransfer/Clipboard;", "org/lwjgl/MacClipboard", "of");
+        }
+
         OWNER_SET = java.util.Set.copyOf(MAP.keySet().stream().map(k -> k.substring(0, k.indexOf('.'))).toList());
     }
 
