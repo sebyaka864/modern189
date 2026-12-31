@@ -113,7 +113,7 @@ public final class Hooks {
     }
 
     /**
-     * Replaces the two Method.invoke calls in Forge's ObjectHolderRef.apply():
+     * Replaces the two Method.invoke calls in apply() of Forge's ObjectHolderRef and ItemStackHolderRef:
      * newFieldAccessor.invoke(reflectionFactory, [field, false]) -> we return the Field itself;
      * fieldAccessorSet.invoke(accessor, [null, value])            -> we write the static final field.
      */

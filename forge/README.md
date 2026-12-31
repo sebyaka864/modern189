@@ -18,6 +18,16 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0011-vertex-attributes` | `ForgeHooksClient.preDraw`/`postDraw`: `GENERIC` fell through to the default case and logged an unimplemented attribute on every draw. The texture unit is no longer set again when it is already the right one. |
 | `0012-item-transform-kept` | `TRSRTransformation.blockCornerToCenter` keeps its result; it was worked out again for every item drawn, every frame. |
 | `0013-tile-entity-unload` | `World.updateEntities` removes unloaded tile entities through an identity set, as later Forge versions do, instead of comparing two lists with each other. |
+| `0014-food-finished-by-the-server` | With some ping the client finished eating by itself one tick after its count ran out, began the next piece, and the server's answer then finished that one: food and potions came out wrong for a moment. As in vanilla, the client waits for the server. |
+| `0015-head-above-low-water` | `ForgeHooks.isInsideOfMaterial` counted the head as under water anywhere in a block of flowing water, also above its surface: overlay, slow digging, drowning. |
+| `0016-data-for-a-missing-tile-entity` | `NetHandlerPlayClient.handleUpdateTileEntity`: data for a place without a tile entity was a `NullPointerException`. |
+| `0017-worlds-as-in-vanilla` | Things Forge's own patches changed by mistake: caves and ravines (lava one block low, no grass put back at openings), dead bushes, savanna trees, fire spreading by the wrong number, the spawn point always north-west of the middle, mob groups counted by their Z coordinate, furnace minecarts, bone meal particles, beds left occupied, `ChunkCache.isSideSolid`. |
+| `0018-creative-tab-pages` | The Survival Inventory tab had no name on later pages, and 22, 32... tabs made an empty last page. |
+| `0019-old-world-freed` | The cache of chunk regions kept the last world in memory after leaving it. |
+| `0020-listener-lock` | Event listeners can be added on one thread while another posts. |
+| `0021-large-mod-packets` | A mod's packet over 1 MB never arrived: its parts were 16 MB, more than the game sends, and the last byte of each was lost. |
+| `0022-broken-mcmod-info` | An `mcmod.info` that is valid JSON but not what FML expects made it skip the whole mod; it is ignored now, as with invalid JSON. |
+| `0023-small-fixes` | Mod list logos freed; profiler section of a cancelled chat event; red and blue swapped on tinted `IColoredBakedQuad`s; `ItemTextureQuadConverter` reading past the texture; `BlockSnapshot` losing tile entity data when read back; `PotionBrewEvent.Pre` changes noticed; `/forge track` running for its whole time. |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.
@@ -26,7 +36,7 @@ Translations come from the official jar (Forge took them from Crowdin at build t
 `\:` and `\=` unescaped, since Minecraft's lang loader does not unescape.
 
 The modern189 agent keeps the same fixes for the official Forge jar and skips them when it sees this one
-(`FMLTweaker.MODERN189_FORK`). Fixes that depend on the Java 25 runtime (EnumHelper, `@ObjectHolder`) stay in the agent.
+(`FMLTweaker.MODERN189_FORK`); those from 0014 on are only in this Forge. Fixes that depend on the Java 25 runtime (EnumHelper, `@ObjectHolder`, `@ItemStackHolder`) stay in the agent.
 
 Build: `tools/build-forge.ps1` (downloads JDK 8 and the Forge source on first use, about 5 minutes; afterwards about
 1 minute) writes `build/forge-1.8.9-11.15.1.2318-1.8.9-universal.jar`. Forge is LGPL 2.1; see the license files in its

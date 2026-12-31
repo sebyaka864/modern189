@@ -13,6 +13,7 @@ import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -76,10 +77,12 @@ public final class Agent implements ClassFileTransformer {
         // Mixin 0.7 (shaded by client mods) reads class bytes through here, the JDK's Java 25 classes included.
         PATCHES.put("org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper", b -> passReturn(b, "getClassBytes",
                 "(Ljava/lang/String;Ljava/lang/String;)[B", "legacyClassBytes", "([B)[B"));
-        // @ObjectHolder injection wrote static finals via sun.reflect.FieldAccessor (gone since Java 9).
-        PATCHES.put("net/minecraftforge/fml/common/registry/ObjectHolderRef", b -> redirect(emptyMethod(b, "makeWritable"),
-                "java/lang/reflect/Method", "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
-                "objectHolderInvoke", "(Ljava/lang/Object;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;"));
+        // @ObjectHolder and @ItemStackHolder wrote static finals via sun.reflect.FieldAccessor (gone since Java 9).
+        for (String ref : List.of("ObjectHolderRef", "ItemStackHolderRef")) {
+            PATCHES.put("net/minecraftforge/fml/common/registry/" + ref, b -> redirect(emptyMethod(b, "makeWritable"),
+                    "java/lang/reflect/Method", "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
+                    "objectHolderInvoke", "(Ljava/lang/Object;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;"));
+        }
         // Class loading: FML's transformers skip classes that cannot hold what they look for (see Hooks.noSideOnly).
         String fml = "net/minecraftforge/fml/common/asm/transformers/";
         PATCHES.put(fml + "SideTransformer", b -> returnBytesIf(b, "noSideOnly"));

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.15
+
+Forge's own code for 1.8.9 was searched for bugs. These are fixed in modern189's Forge:
+
+- Eating and drinking with some ping: the game finished the food by itself, started the next piece, and the server's answer then finished that one too. It waits for the server now, as Minecraft does without Forge.
+- With your head in the same block as low flowing water but above its surface, you no longer count as under water: no overlay, no slow digging, no lost air.
+- A server that sends data for a block entity which is not there no longer causes an error.
+- Caves and ravines in new chunks are block for block as without Forge again (lava was one block low, dirt stayed bare at openings), and dead bushes as common as they should be.
+- In your own worlds: fire spreads at its normal speed, not up to four times faster; players appear all around the spawn point, not only north-west of it; mobs appear in groups of the right size; furnace minecarts push other carts as they should.
+- Bone meal particles follow the height of the plant.
+- The last world no longer stays in memory after you leave it.
+- Mods that use `@ItemStackHolder` no longer stop the game at start on new Java.
+- A mod with a slightly wrong `mcmod.info` is loaded, not skipped.
+- Mod packets over 1 MB arrive.
+- Smaller ones: the Survival Inventory tab's name on later creative pages, no empty last page, mod list logos freed, `/forge track` runs for the time you gave it.
+
 ## 1.0.14
 
 - macOS on a Retina screen, and Linux with Wayland on a scaled one: the game is drawn at the size the mouse moves in, as with LWJGL 2. Without it the mouse pointed at the wrong place in menus. Nothing changes on Windows.
