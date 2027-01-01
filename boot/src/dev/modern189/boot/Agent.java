@@ -496,7 +496,7 @@ public final class Agent implements ClassFileTransformer {
                 return out == bytes ? null : out;
             }
             // Library methods removed/moved in the versions we ship (Log4j 2, Guava 33): before Remaps renames types.
-            if (MethodRedirects.needed(cp) && !name.startsWith("com/google/common/") && !name.startsWith("org/apache/logging/")) {
+            if (MethodRedirects.needed(cp, out) && !name.startsWith("com/google/common/") && !name.startsWith("org/apache/logging/")) {
                 out = MethodRedirects.apply(out);
             }
             if (Remaps.needed(cp)) {

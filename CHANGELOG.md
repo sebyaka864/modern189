@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.29
+
+- The game's own files are found in about half the time, at the start and when you change resource packs. For each of the thousands of files that are not there, such as the animation settings most pictures do not have, Java searched every part of itself and went through the game's files three times.
+- With many big mods, classes load about an eighth faster (5.1 to 4.5 seconds for 11,500 classes); with few mods the difference is too small to notice. Forge looked through every file of the game for classes of Java that never have another name, read whole classes only to see what their parent is, and modern189 itself read and wrote classes in which it then had nothing to change.
+
 ## 1.0.28
 
 - The game starts faster, by about 0.7 seconds on a fast computer and more on a slow one. At every start Forge unpacked its changes to Minecraft from a slow double compression, read every class of the game only to learn the types of its fields, and read the code of every method of every mod to find the mods in it.

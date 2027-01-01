@@ -113,7 +113,9 @@ public final class Boot {
         @Override
         public URL getResource(String name) {
             URL u = findResource(name);
-            return u != null ? u : super.getResource(name);
+            // The game asks for thousands of files that are not there (a .mcmeta for every picture and model), and Java
+            // looks for each in every module of its own, which hold no assets.
+            return u != null || name.startsWith("assets/") ? u : super.getResource(name);
         }
 
         @Override

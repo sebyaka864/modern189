@@ -120,11 +120,15 @@ final class MethodRedirects {
                 new Target(ClassDesc.ofInternalName(newOwner), newName, MethodTypeDesc.ofDescriptor(newDesc), itf));
     }
 
-    /** Every call or field access names its owner as an exact class constant, so a set lookup suffices. */
-    static boolean needed(String[] cp) {
+    /**
+     * Every call or field access has its own entry in the constant pool. The owner alone is not enough: many classes use another
+     * method of it, and for them apply reads and writes the whole class for nothing.
+     */
+    static boolean needed(String[] cp, byte[] bytes) {
         for (String e : cp) {
             if (OWNER_SET.contains(e)) {
-                return true;
+                return ConstantPool.anyMember(bytes, (owner, name, desc) -> OWNER_SET.contains(owner) && (MAP.containsKey(owner + "." + name + desc)
+                        || MAP.containsKey(owner + ".!" + name + desc) || MAP.containsKey(owner + ".#" + name)));
             }
         }
         return false;

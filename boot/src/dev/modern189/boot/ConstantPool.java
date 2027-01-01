@@ -39,6 +39,41 @@ final class ConstantPool {
         return r;
     }
 
+    interface Member {
+        boolean test(String owner, String name, String desc);
+    }
+
+    /** Does the class, which utf8 could read, name a field or method that `member` accepts? */
+    static boolean anyMember(byte[] b, Member member) {
+        int count = u2(b, 8);
+        int[] at = new int[count];
+        int i = 10;
+        for (int idx = 1; idx < count; idx++) {
+            at[idx] = i;
+            switch (b[i] & 0xFF) {
+                case 1 -> i += 3 + u2(b, i + 1);
+                case 7, 8, 16, 19, 20 -> i += 3;
+                case 15 -> i += 4;
+                case 5, 6 -> { i += 9; idx++; }
+                default -> i += 5;
+            }
+        }
+        for (int p : at) {
+            int tag = p == 0 ? 0 : b[p] & 0xFF;
+            if (tag >= 9 && tag <= 11) {
+                int nameAndType = at[u2(b, p + 3)];
+                if (member.test(text(b, at[u2(b, at[u2(b, p + 1)] + 1)]), text(b, at[u2(b, nameAndType + 1)]), text(b, at[u2(b, nameAndType + 3)]))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String text(byte[] b, int at) {
+        return new String(b, at + 3, u2(b, at + 1), StandardCharsets.ISO_8859_1);
+    }
+
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> JDK_INTERFACES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
