@@ -80,6 +80,8 @@ final class MethodRedirects {
                 COMPAT, "systemClassLoader", "()Ljava/lang/ClassLoader;", false);
         same("sun/reflect/Reflection", "getCallerClass", "()Ljava/lang/Class;", COMPAT);
         same("sun/reflect/Reflection", "getCallerClass", "(I)Ljava/lang/Class;", COMPAT);
+        virtual("java/text/DateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
+        virtual("java/text/SimpleDateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
         virtual("java/lang/Thread", "stop", "()V", COMPAT, "threadStop");
         virtual("java/lang/Thread", "suspend", "()V", COMPAT, "threadSuspend");
         virtual("java/lang/Thread", "resume", "()V", COMPAT, "threadResume");

@@ -15,6 +15,22 @@ import java.util.stream.Collectors;
 public final class ModCompat {
     private ModCompat() {}
 
+    // Java 20+ puts a narrow no-break space before AM and PM, which Minecraft's font draws as a box. The same format
+    // still reads the date back with a plain space; without the direction marks of Arabic dates it would not.
+
+    public static String date(java.text.DateFormat format, java.util.Date date) {
+        return format.format(date).replace('\u202f', ' ');
+    }
+
+    /** The date of a world in the list, only ever shown: its direction marks would be boxes too. */
+    public static String shownDate(java.text.DateFormat format, java.util.Date date) {
+        return date(format, date).replaceAll("[\u200e\u200f\u061c]", "");
+    }
+
+    public static String date(java.text.SimpleDateFormat format, java.util.Date date) {
+        return date((java.text.DateFormat) format, date);
+    }
+
     // "Remove final" hack: Field.modifiers is cleared, then field.set(null, v) on a static final.
     // Java 18+ field accessors refuse that write even with the modifiers changed, so when a write
     // fails on a field whose final bit was cleared by the mod, we do the write ourselves.

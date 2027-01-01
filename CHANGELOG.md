@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.22
+
+Newer Java writes numbers and dates differently from Java 8:
+
+- On Windows set to Arabic, Persian, Bengali, Marathi, Nepali or Burmese, worn armor had the purple and black of a missing texture: the digit in `iron_layer_1.png` was asked for in that language's own digits. Numbers are written with 0-9 there now, as Java 8 mostly did.
+- The list of worlds showed a box before AM and PM, where Java now puts a special narrow space. It is a plain space again, in mods with a clock too.
+
 ## 1.0.21
 
 - Resource packs and mods packed in an unusual way open again: some old mods and packs protected against copying have a field in their zip that Java 8 ignored and newer Java refuses ("invalid zip64 extra data field size"). Such a pack was missing from the list.

@@ -243,7 +243,10 @@ public final class FixesTest {
     private static void locale() {
         String language = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT).getLanguage();
         String lower = "TITLE".toLowerCase();
-        boolean ok = lower.equals("title");
+        // 11:46 in the morning: with the narrow space of Java 20+ it is a box in the list of worlds.
+        String date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT,
+                java.util.Locale.US).format(new java.util.Date(1798796760000L));
+        boolean ok = lower.equals("title") && date.indexOf('\u202f') < 0 && String.format("%d", 12).equals("12");
         System.out.println("[m189test] RESULT locale " + (ok ? "PASS" : "FAIL") + " system=" + language
                 + " \"TITLE\".toLowerCase()=\"" + lower + "\"; inventory 427/176 -> " + FixesHooks.inventoryLeft(160, 427, 176)
                 + ", 480/176 -> " + FixesHooks.inventoryLeft(212, 480, 176));

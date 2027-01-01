@@ -183,8 +183,10 @@ public final class FixesHooks {
 
     // Locale fix: String.toLowerCase() without a locale turns "I" into a dotless i on Turkish and Azerbaijani systems,
     // which breaks registry names, resource paths and enum lookups. Number and date formats keep the user's locale.
+    // Except for its digits: newer Java writes "%d" with Arabic, Persian, Bengali... ones, also in "iron_layer_%d.png".
 
     static void fixLocale() {
+        fixDigits();
         java.util.Locale original = java.util.Locale.getDefault();
         String language = original.getLanguage();
         if (!("tr".equals(language) || "az".equals(language))) {
@@ -196,6 +198,21 @@ public final class FixesHooks {
         java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, format);
         java.util.Locale.setDefault(java.util.Locale.Category.DISPLAY, display);
         System.out.println("[modern189] default locale " + original + " lowercases with dotless i; using the root locale for case mapping");
+    }
+
+    private static void fixDigits() {
+        java.util.Locale format = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
+        if (java.text.DecimalFormatSymbols.getInstance(format).getZeroDigit() == '0') {
+            return;
+        }
+        java.util.Locale latin;
+        try {
+            latin = new java.util.Locale.Builder().setLocale(format).setUnicodeLocaleKeyword("nu", "latn").build();
+        } catch (java.util.IllformedLocaleException e) {
+            latin = java.util.Locale.ENGLISH;
+        }
+        java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, latin);
+        System.out.println("[modern189] numbers of " + format + " are written with 0-9, file names depend on it");
     }
 
     // XP orb clumping (as in Clumps/Fixeroo): every second an orb absorbs the orbs around it, so mob farms do not
