@@ -78,7 +78,7 @@ public final class Agent implements ClassFileTransformer {
                     "(Ljava/lang/SecurityManager;)V", "setSecurityManager", "(Ljava/lang/SecurityManager;)V");
         });
         // Let classes loaded by LaunchClassLoader see our hooks (one shared copy, from the app loader).
-        PATCHES.put("net/minecraft/launchwrapper/LaunchClassLoader", Agent::addHookExclusion);
+        PATCHES.put("net/minecraft/launchwrapper/LaunchClassLoader", b -> findJava(addHookExclusion(b)));
         // Mixin 0.7 (shaded by client mods) reads class bytes through here, the JDK's Java 25 classes included.
         PATCHES.put("org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper", b -> passReturn(b, "getClassBytes",
                 "(Ljava/lang/String;Ljava/lang/String;)[B", "legacyClassBytes", "([B)[B"));
@@ -424,6 +424,7 @@ public final class Agent implements ClassFileTransformer {
     public static void premain(String args, Instrumentation inst) {
         Updater.finishPending();
         ReflectionUnlock.run();
+        System.getProperties().putIfAbsent("java.util.concurrent.ForkJoinPool.common.threadFactory", PoolThreads.class.getName());
         if (MAC) {
             // Java's windows want the thread that runs the game: the first font or picture would wait for it forever.
             System.setProperty("java.awt.headless", "true");
@@ -452,8 +453,8 @@ public final class Agent implements ClassFileTransformer {
     @Override
     public byte[] transform(Module module, ClassLoader loader, String name, Class<?> cls,
                             ProtectionDomain pd, byte[] bytes) {
-        if (name == null || name.startsWith("java/") || name.startsWith("jdk/") || name.startsWith("sun/")
-                || name.startsWith("dev/modern189/")) {
+        // Java's own classes need no patch and cannot see this package: sent here, its web server and its statistics failed.
+        if (name == null || module.isNamed() || name.startsWith("dev/modern189/")) {
             return null;
         }
         ClassLoader outer = LOADER.get();
@@ -556,6 +557,27 @@ public final class Agent implements ClassFileTransformer {
                     }
                 });
         return cf.transformClass(cf.parse(bytes), ct);
+    }
+
+    /** findClass asks for Java's own classes first, see {@link ModCompat#javaClass}. */
+    private static byte[] findJava(byte[] bytes) {
+        ClassFile cf = classFile();
+        CodeTransform ask = new CodeTransform() {
+            @Override
+            public void atStart(java.lang.classfile.CodeBuilder cb) {
+                java.lang.classfile.Label own = cb.newLabel();
+                cb.aload(1).invokestatic(ClassDesc.ofInternalName("dev/modern189/boot/ModCompat"), "javaClass",
+                        MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)Ljava/lang/Class;"));
+                cb.dup().ifnull(own).areturn().labelBinding(own).pop();
+            }
+
+            @Override
+            public void accept(java.lang.classfile.CodeBuilder cb, java.lang.classfile.CodeElement e) {
+                cb.with(e);
+            }
+        };
+        return cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(
+                (MethodModel m) -> m.methodName().equalsString("findClass"), ask));
     }
 
     private static byte[] addHookExclusion(byte[] bytes) {

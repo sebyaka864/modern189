@@ -41,6 +41,7 @@ public final class FixesTest {
             locale();
             oldZip();
             oldText();
+            javaItself();
             numberFields();
             patchedClassesLoad();
         } catch (Throwable t) {
@@ -293,6 +294,32 @@ public final class FixesTest {
         } finally {
             file.delete();
         }
+    }
+
+    /** Java's classes that call something modern189 replaces in mods: a local web server, as a login in the browser uses, and its statistics. And its shared threads. */
+    private static void javaItself() {
+        String got;
+        try {
+            Class.forName("com.sun.jndi.dns.DnsContextFactory"); // as Minecraft does for a server's name that leads to another port
+            Class<?> type = Class.forName("com.sun.net.httpserver.HttpServer");
+            Object server = type.getMethod("create", java.net.InetSocketAddress.class, int.class)
+                    .invoke(null, new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+            type.getMethod("stop", int.class).invoke(server, 0);
+            got = java.lang.management.ManagementFactory.getPlatformMBeanServer().getMBeanCount() > 5 ? "PASS" : "FAIL no statistics";
+            final ClassLoader[] shared = new ClassLoader[1];
+            java.util.concurrent.ForkJoinPool.commonPool().submit(new Runnable() {
+                @Override
+                public void run() {
+                    shared[0] = Thread.currentThread().getContextClassLoader();
+                }
+            }).get();
+            if (shared[0] != Thread.currentThread().getContextClassLoader()) {
+                got = "FAIL a shared thread looks for classes in " + shared[0];
+            }
+        } catch (Throwable t) {
+            got = "FAIL " + (t.getCause() == null ? t : t.getCause());
+        }
+        System.out.println("[m189test] RESULT java-itself " + got);
     }
 
     /** A field of the customized world's last page, on a system that writes 684,412. */

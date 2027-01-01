@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.25
+
+- Servers whose name leads to another address or port (an SRV record, common with server hosts) can be joined and show as online by that name. The game always tried port 25565 of the name itself: the part of newer Java that looks this up was out of its reach.
+- The same for mods that use Java's web server (a login in the browser), scripting or SQL: they stopped with an error about a missing class.
+- Mods that read Java's own statistics, such as profilers, work. modern189 had changed a part of Java for which that could not work.
+- Mods that look for a part of themselves on a background thread find it, as on Java 8.
+
 ## 1.0.24
 
 - A mod that switches off a part of the game or of Forge could stop the game with "Invalid index 1 in LocalVariableTable", when modern189 had something to change in the same class.

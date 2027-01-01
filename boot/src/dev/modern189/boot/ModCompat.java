@@ -51,6 +51,19 @@ public final class ModCompat {
         return openZip(new java.io.File(file));
     }
 
+    // Java 8 had all its classes in one place, which every loader asks. Since Java 9 some are with a second loader that the
+    // game's does not know: DNS (a server's name that leads to another port), a web server, scripting, SQL.
+
+    private static final java.util.Set<String> JAVA_PACKAGES = ModuleLayer.boot().modules().stream()
+            .filter(m -> m.getClassLoader() == ClassLoader.getPlatformClassLoader())
+            .flatMap(m -> m.getPackages().stream()).collect(java.util.stream.Collectors.toSet());
+
+    /** One of those classes, or null when the name is not in a package of theirs. */
+    public static Class<?> javaClass(String name) throws ClassNotFoundException {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 && JAVA_PACKAGES.contains(name.substring(0, dot)) ? ClassLoader.getPlatformClassLoader().loadClass(name) : null;
+    }
+
     // Java 8 wrote text in the code page of the PC, this Java reads UTF-8: a \u00a7 or an accent in a file from before (the
     // name of a resource pack, a mod's coloured text) came out broken, and was then saved like that.
 
