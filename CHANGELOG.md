@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.27
+
+- Forge's log of the first seconds of a start (`logs/fml-junk-earlystartup.log`) starts over each time. Every start was added to it since the game was installed, so it only ever grew: 5 to 18 MB after three weeks here.
+
 ## 1.0.26
 
 - OptiFine's "Native" line on the F3 screen shows how much memory is in use outside Java's heap. It always said 0.
