@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.31
+
+- modern189 comes only with Corvid now, whose launcher installs and updates it. Its own update check and the Update button in the main menu are gone.
+- It is no longer open source, except for its changes to Forge and the LWJGL 2 layer, which stay public under the LGPL.
+
 ## 1.0.30
 
 - The settings screens of mods (Mods, then Config): a list being edited lost everything typed when the window changed its size, F11 included. The text, the cursor and the place in the list stay now.

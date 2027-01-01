@@ -425,7 +425,6 @@ public final class Agent implements ClassFileTransformer {
     static final boolean MAC = System.getProperty("os.name", "").startsWith("Mac");
 
     public static void premain(String args, Instrumentation inst) {
-        Updater.finishPending();
         ReflectionUnlock.run();
         System.getProperties().putIfAbsent("java.util.concurrent.ForkJoinPool.common.threadFactory", PoolThreads.class.getName());
         if (MAC) {

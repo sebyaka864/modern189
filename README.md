@@ -22,7 +22,6 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 | Mod compatibility layer | ✅ done | reflection unlocked, "remove final" hack, removed JDK APIs, Mixin 0.7 ([details](#mod-compatibility)) |
 | OptiFine | ✅ works | 1.8.9 HD U M6_pre2: menu, world, connected textures; ~1700 FPS in the bench world |
 | Performance | 🔨 started | faster agent class scan, Forge libraries skipped in the mod scan ([details](#performance)) |
-| Prism Launcher / MultiMC instance | 🧪 new | `tools/build_prism.py`, see [Running](#running) |
 | Scala 2.11.1 → 2.11.12 | ✅ done | 2.11.1 throws on Java 9+ version checks; 2.11.12 is binary compatible |
 | Branding and main menu | ✅ done | modern189 in the mod list and the menu corner, Realms removed ([details](#client-tweaks)) |
 | Client tweaks | ✅ done | high polling-rate mice, no hit delay, 1.12-style keybinds, themed title bar ([details](#client-tweaks)) |
@@ -147,22 +146,13 @@ The Mods screen gets Cleanroom-style extras: **Website** and **Report Bug** (Git
 **Favorite** (favorites are starred and kept on top) and **Hide Libs** (hides Forge, FML, MCP and library mods; favorites
 stay). Both choices are saved in `config/modern189-modlist.properties`.
 
-modern189 also joins Forge's version check (`update.json` in this repository), so the Mods screen says when a newer
-release is out.
-
 The agent also replaces the "Powered by Forge" line of the main menu with "modern189 <version>", as Cleanroom does.
 The Forge version stays visible in the Mods screen.
 
 ## Running
 
-modern189 is a base for mods. **Corvid**, a PvP client with its own launcher, is a separate project built on it:
-[sebyaka864/corvid-client](https://github.com/sebyaka864/corvid-client).
-
-**Updating** (from an instance made with 0.8.1 or later): when a new version is out, the main menu shows
-**Update to …** next to Mods. It downloads the release's Prism zip and puts its jars and launcher files into the
-instance; the next start runs the new version. Worlds, options, your mods and the instance's Java and memory
-settings stay. Every jar carries its version in its name, so nothing the running game holds open is overwritten;
-old jars Windows keeps locked are removed on the next start. Older instances need one more import.
+modern189 comes only with **Corvid**, the PvP client in `corvid/` (a repository of its own), whose launcher installs and
+updates it.
 
 ## Multiplayer
 
@@ -178,11 +168,9 @@ servers do not need it installed:
 
 ## Releasing
 
-`./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 45/45 PASS with the modern189 Forge in both launch modes and with the official Forge
-jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
-the last published zip), writes `update.json`, commits, tags, pushes and creates
-the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.
+`./tools/release.ps1 -Version <version> -Message "<summary>"` builds the version at the top of `CHANGELOG.md`, requires
+45/45 PASS with the modern189 Forge in both launch modes and with the official Forge jar, commits, tags and pushes here.
+The instance zip stays in `build/`: Corvid's next release carries it. `-DryRun` stops before git.
 
 `launch.ps1` options:
 
@@ -239,7 +227,8 @@ The test mod logs a `${jndi:...}` string, and it appears as plain text.
 
 ## License
 
-- modern189 is licensed under the [MIT License](LICENSE).
+- All rights reserved: see [LICENSE](LICENSE).
+- `forge/` changes Minecraft Forge, which is under the LGPL-2.1; its patches are public with every Corvid release.
 - The files in `lwjgl2shim/` that come from legacy-lwjgl3 are licensed under the LGPL-2.1. See
   [lwjgl2shim/NOTICE.md](lwjgl2shim/NOTICE.md).
 - Minecraft is © Mojang. Forge is © its authors. Neither is distributed here.

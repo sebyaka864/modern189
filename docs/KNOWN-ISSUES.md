@@ -1,7 +1,7 @@
 # Known issues and compatibility
 
 What has been checked, what has not, and what cannot work. If something here is wrong or missing, open an
-[issue](https://github.com/sebyaka864/modern189/issues) with `minecraft/logs/latest.log` and the crash report.
+[issue](https://github.com/sebyaka864/corvid-client/issues) with `minecraft/logs/latest.log` and the crash report.
 
 ## Tested
 
@@ -68,5 +68,3 @@ off in `config/modern189.properties` unless marked "always".
   its own builds that way.
 - Prism lists the Twitch libraries under the instance's libraries. They come with Prism's Minecraft component; the
   game does not load them.
-- Updating from the main menu needs an instance made from 0.8.2 or later. 0.8.1 instances do not start (GLFW was
-  missing); import a new zip instead.

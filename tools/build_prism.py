@@ -160,6 +160,8 @@ def main():
     out = os.path.join(BUILD, "modern189-%s-prism.zip" % VERSION)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modern189/instance.cfg", INSTANCE_CFG)
+        z.write(os.path.join(ROOT, "LICENSE"), "modern189/LICENSE.txt")
+        z.write(os.path.join(ROOT, "lwjgl2shim", "LICENSE-legacy-lwjgl3"), "modern189/LGPL-2.1.txt")
         z.writestr("modern189/mmc-pack.json", json.dumps(mmc_pack(), indent=2))
         z.writestr("modern189/patches/org.lwjgl.json", json.dumps(lwjgl_patch(), indent=2))
         z.writestr("modern189/patches/dev.modern189.json", json.dumps(modern189_patch(), indent=2))

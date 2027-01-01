@@ -1,29 +1,23 @@
 # Builds, tests and publishes the version at the top of CHANGELOG.md:
-# VERSION, update.json, jars, Prism zip, both test launches, commit, tag, push, GitHub prerelease.
+# VERSION, jars, instance zip, both test launches, commit, tag, push. Corvid's next release carries the zip.
 # Usage: ./tools/release.ps1 -Version 0.3.0-alpha -Message "Short summary"   (add -DryRun to stop before git)
-# -Stable publishes a normal release instead of a prerelease.
 # -NoLaunch skips the three game launches, for code that already passed them: the game window opens over the desktop.
 param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $Message,
     [switch] $DryRun,
-    [switch] $NoLaunch,
-    [switch] $Stable
+    [switch] $NoLaunch
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $utf8 = New-Object Text.UTF8Encoding $false
-$gh = "C:\Program Files\GitHub CLI\gh.exe"
 
 $changelog = [IO.File]::ReadAllText((Join-Path $root "CHANGELOG.md"))
 if ($changelog -notmatch "(?m)^## $([regex]::Escape($Version))\s*$") { throw "CHANGELOG.md has no '## $Version' section" }
 if (git tag --list "v$Version") { throw "tag v$Version exists" }
 
 [IO.File]::WriteAllText((Join-Path $root "VERSION"), $Version, $utf8)
-python tools/update_json.py
-if ($LASTEXITCODE -ne 0) { throw "update.json failed" }
-
 ./tools/build.ps1 | Out-Null
 ./tools/build-shim.ps1 | Out-Null
 ./tools/build-testmod.ps1 | Out-Null
@@ -42,16 +36,7 @@ foreach ($run in @(if (-not $NoLaunch) { @{ flat = $false; official = $false }, 
 Remove-Item build/modern189-*-prism.zip -ErrorAction SilentlyContinue
 python tools/build_prism.py
 $zip = "build/modern189-$Version-prism.zip"
-# The in-game updater on this zip: an older instance updated in place; also downloads the last published zip.
-$published = ([regex]::Match((git show HEAD:update.json) -join "`n", '"1.8.9-latest": "([^"]+)"')).Groups[1].Value
-$updater = java -cp build/boot.jar dev.modern189.boot.UpdaterTest $zip build/updater-test $published
-$updater
-if ($LASTEXITCODE -ne 0 -or -not ($updater -match "RESULT updater PASS")) { throw "updater test failed" }
-
-$notes = $changelog -replace "(?s)^.*?\n## $([regex]::Escape($Version))\s*\n", "" -replace "(?s)\n## .*$", ""
-$notesFile = Join-Path $root "build/release-notes.md"
-[IO.File]::WriteAllText($notesFile, $notes.Trim() + "`n", $utf8)
-if ($DryRun) { "dry run: $zip and build/release-notes.md ready"; return }
+if ($DryRun) { "dry run: $zip ready"; return }
 
 git add -A
 $msgFile = Join-Path $env:TEMP "m189msg.txt"
@@ -61,4 +46,4 @@ git tag -a "v$Version" -m "modern189 $Version"
 $env:GIT_TERMINAL_PROMPT = "0"
 git push -q
 git push -q origin "v$Version"
-& $gh release create "v$Version" $zip --title "modern189 $Version" --notes-file $notesFile @(if (-not $Stable) { "--prerelease" })
+"$zip goes out with the next Corvid release (corvid/tools/release.ps1)"

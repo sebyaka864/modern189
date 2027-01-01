@@ -2,8 +2,6 @@ package modern189.fml;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.Scanner;
 
@@ -45,7 +43,7 @@ public class Modern189Container extends DummyModContainer {
         meta.description = "Forge 1.8.9 on Java 25 with LWJGL 3 and current libraries, in the spirit of Cleanroom.\n\n"
                 + "Mods run unmodified: a Java agent patches Forge, LaunchWrapper and mods as their classes load.";
         meta.authorList = Arrays.asList("sebyaka864");
-        meta.url = "https://github.com/sebyaka864/modern189";
+        meta.url = "https://sebyaka864.github.io/corvid-client/";
         meta.credits = "Cleanroom (inspiration), legacy-lwjgl3 (LWJGL 2 API shim)";
         meta.logoFile = "/assets/modern189/logo.png";
         meta.screenshots = new String[0];
@@ -55,15 +53,6 @@ public class Modern189Container extends DummyModContainer {
     public boolean registerBus(EventBus bus, LoadController controller) {
         bus.register(this);
         return true;
-    }
-
-    @Override
-    public URL getUpdateUrl() {
-        try {
-            return new URL("https://raw.githubusercontent.com/sebyaka864/modern189/main/update.json");
-        } catch (MalformedURLException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** The modern189 Forge build carries this field (forge/patches/0001); Forge's own jar does not. */
@@ -96,7 +85,6 @@ public class Modern189Container extends DummyModContainer {
             MenuTweaks tweaks = new MenuTweaks();
             MinecraftForge.EVENT_BUS.register(tweaks);
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
-            MinecraftForge.EVENT_BUS.register(new UpdateButton());
             ClientExtras extras = new ClientExtras();
             MinecraftForge.EVENT_BUS.register(extras);
             FMLCommonHandler.instance().bus().register(extras);
