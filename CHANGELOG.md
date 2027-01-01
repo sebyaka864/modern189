@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.24
+
+- A mod that switches off a part of the game or of Forge could stop the game with "Invalid index 1 in LocalVariableTable", when modern189 had something to change in the same class.
+- Text that Java 8 saved with a § or an accent (the name of a resource pack in options.txt, a shader pack, a mod's coloured text) is read as it was. Newer Java reads such files in another encoding, and the letters were lost for good at the next save.
+- An emoji typed with Win + . no longer turns into another character.
+
 ## 1.0.23
 
 - A resource pack or shader pack is no longer missing from the list because of one file name with an accent or other special letter in it. Older programs write such names into a zip in a way that newer Java refuses, together with the whole pack.

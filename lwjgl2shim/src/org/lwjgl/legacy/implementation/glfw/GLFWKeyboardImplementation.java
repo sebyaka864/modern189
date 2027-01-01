@@ -73,6 +73,12 @@ public class GLFWKeyboardImplementation implements KeyboardImplementation {
     }
 
     void character(int codepoint) {
+        if (codepoint > Character.MAX_VALUE) {
+            // An emoji takes two chars, and an event holds one: cut to one it became another character.
+            character(Character.highSurrogate(codepoint));
+            character(Character.lowSurrogate(codepoint));
+            return;
+        }
         if (this.pendingKey >= 0) {
             int key = this.pendingKey;
             this.pendingKey = -1;

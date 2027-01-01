@@ -40,6 +40,7 @@ public final class FixesTest {
             entityNaN();
             locale();
             oldZip();
+            oldText();
             numberFields();
             patchedClassesLoad();
         } catch (Throwable t) {
@@ -270,6 +271,25 @@ public final class FixesTest {
             Object domains = pack.getClass().getMethod("func_110587_b").invoke(pack);
             pack.close();
             System.out.println("[m189test] RESULT old-zip " + (domains.toString().equals("[minecraft]") ? "PASS" : "FAIL") + " " + domains);
+        } finally {
+            file.delete();
+        }
+    }
+
+    /** A file written by Java 8, which used the code page of the PC, and one of today. */
+    private static void oldText() throws Exception {
+        java.io.File file = java.io.File.createTempFile("m189test", ".txt");
+        try {
+            String got = "";
+            for (String charset : new String[] {System.getProperty("native.encoding"), "UTF-8"}) {
+                java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+                out.write("\u00a7bPack".getBytes(charset));
+                out.close();
+                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.FileReader(file));
+                got += in.readLine();
+                in.close();
+            }
+            System.out.println("[m189test] RESULT old-text " + (got.equals("\u00a7bPack\u00a7bPack") ? "PASS" : "FAIL " + got.length()));
         } finally {
             file.delete();
         }

@@ -29,6 +29,7 @@ final class MethodRedirects {
     private static final String GUAVA = "com/google/common/legacy/GuavaCompat";
     private static final String LOG4J = "org/apache/logging/log4j/legacy/Log4jCompat";
     private static final String ZIP = "java/util/zip/ZipFile";
+    private static final String TEXT = "java/io/FileReader";
     private static final String COMPAT = "dev/modern189/boot/ModCompat";
 
     static {
@@ -84,6 +85,7 @@ final class MethodRedirects {
         same("sun/reflect/Reflection", "getCallerClass", "(I)Ljava/lang/Class;", COMPAT);
         for (String file : new String[] {"Ljava/io/File;", "Ljava/lang/String;"}) {
             to(ZIP, "<init>", "(" + file + ")V", COMPAT, "openZip", "(" + file + ")L" + ZIP + ";", false);
+            to(TEXT, "<init>", "(" + file + ")V", COMPAT, "openText", "(" + file + ")L" + TEXT + ";", false);
         }
         virtual("java/text/DateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
         virtual("java/text/SimpleDateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
@@ -133,10 +135,11 @@ final class MethodRedirects {
         boolean[] hit = {false};
         ClassFile cf = Agent.classFile();
         ClassModel model = cf.parse(bytes);
-        // There the call is super(file), with nothing to put another object in place of.
-        boolean zip = model.superclass().filter(s -> s.asInternalName().equals(ZIP)).isPresent();
+        // A call to its constructor is super(file), with nothing to put another object in place of.
+        String parent = model.superclass().map(s -> s.asInternalName()).orElse("");
         CodeTransform ct = (cb, e) -> {
-            if (e instanceof InvokeInstruction i && i.opcode() == Opcode.INVOKESPECIAL && i.name().equalsString("<init>") && !zip) {
+            if (e instanceof InvokeInstruction i && i.opcode() == Opcode.INVOKESPECIAL && i.name().equalsString("<init>")
+                    && !i.owner().asInternalName().equals(parent)) {
                 Target t = MAP.get(i.owner().asInternalName() + ".<init>" + i.type().stringValue());
                 if (t != null) {
                     hit[0] = true;

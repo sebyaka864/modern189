@@ -435,13 +435,16 @@ public final class Agent implements ClassFileTransformer {
     private static final ThreadLocal<ClassLoader> LOADER = new ThreadLocal<>();
 
     static ClassFile classFile() {
+        // Mods switch a method off with a return at its start. The code left behind is blanked here and its variables are
+        // gone, but a list of their names would still be there: Java refuses such a class.
+        ClassFile.Option names = ClassFile.DebugElementsOption.DROP_DEBUG;
         ClassLoader loader = LOADER.get();
         if (loader == null) {
-            return ClassFile.of();
+            return ClassFile.of(names);
         }
         // Resources first: they are read without loading anything. Minecraft's own classes have other names in its jar,
         // so those are loaded (a failure there leaves the class unpatched, as before).
-        return ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.defaultResolver()
+        return ClassFile.of(names, ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.defaultResolver()
                 .orElse(ClassHierarchyResolver.ofResourceParsing(loader))
                 .orElse(ClassHierarchyResolver.ofClassLoading(loader)).cached()));
     }

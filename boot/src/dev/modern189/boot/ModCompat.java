@@ -51,6 +51,31 @@ public final class ModCompat {
         return openZip(new java.io.File(file));
     }
 
+    // Java 8 wrote text in the code page of the PC, this Java reads UTF-8: a \u00a7 or an accent in a file from before (the
+    // name of a resource pack, a mod's coloured text) came out broken, and was then saved like that.
+
+    public static java.io.FileReader openText(java.io.File file) throws java.io.IOException {
+        return new java.io.FileReader(file, charsetOf(file));
+    }
+
+    public static java.io.FileReader openText(String file) throws java.io.IOException {
+        return openText(new java.io.File(file));
+    }
+
+    private static java.nio.charset.Charset charsetOf(java.io.File file) throws java.io.IOException {
+        java.nio.charset.Charset usual = java.nio.charset.Charset.defaultCharset();
+        if (usual.equals(java.nio.charset.StandardCharsets.UTF_8) && file.isFile()) {
+            try (java.io.Reader in = java.nio.file.Files.newBufferedReader(file.toPath())) {
+                char[] part = new char[8192];
+                while (in.read(part) >= 0) {
+                }
+            } catch (java.nio.charset.CharacterCodingException e) {
+                return java.nio.charset.Charset.forName(System.getProperty("native.encoding"), usual);
+            }
+        }
+        return usual;
+    }
+
     // "Remove final" hack: Field.modifiers is cleared, then field.set(null, v) on a static final.
     // Java 18+ field accessors refuse that write even with the modifiers changed, so when a write
     // fails on a field whose final bit was cleared by the mod, we do the write ourselves.

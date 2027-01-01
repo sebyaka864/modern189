@@ -133,6 +133,10 @@ public final class WindowTest {
         keyboard.readKeyboard(events);
         int n = Keyboard.EVENT_SIZE;
         same("its letter when pressed, held and let go", new int[] {'/', '?', '/'}, events.getInt(5), events.getInt(n + 5), events.getInt(2 * n + 5));
+        events.clear();
+        character.invoke(keyboard, 0x1F600);
+        keyboard.readKeyboard(events);
+        same("both halves of an emoji", new int[] {0xD83D, 0xDE00}, events.getInt(5), events.getInt(n + 5));
         same("its state", new int[] {1, 1, 0}, events.get(4), events.get(n + 4), events.get(2 * n + 4));
     }
 
