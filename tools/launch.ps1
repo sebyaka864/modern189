@@ -22,7 +22,7 @@ if (-not $OfficialForge -and (Test-Path $forgeJar)) {
 $cpArg = @(if (-not $Flat) { "-Dm189.classpath=$cpFile" }) + @(if ($OfficialForge) { "-Dm189test.officialForge=true" })
 if ($Flat) { $cp = (Get-Content $cpFile -Raw).Trim() }
 $JvmArgs = @("-javaagent:$bootJar") + $cpArg + @(
-  "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow") + $opens + $JvmArgs
+  "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-Djdk.util.zip.disableZip64ExtraFieldValidation=true") + $opens + $JvmArgs
 $game = Join-Path $run "game"
 New-Item -ItemType Directory -Force $game | Out-Null
 # GC per https://exa.y2k.diy/newsitetmp/jvm-args for Java 25: ZGC (generational) + compact object headers,

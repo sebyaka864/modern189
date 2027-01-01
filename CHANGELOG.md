@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.21
+
+- Resource packs and mods packed in an unusual way open again: some old mods and packs protected against copying have a field in their zip that Java 8 ignored and newer Java refuses ("invalid zip64 extra data field size"). Such a pack was missing from the list.
+
 ## 1.0.20
 
 - Some keys have no name of their own, such as / on Brazilian keyboards and the yen key on Japanese ones; Minecraft knows them by their letter. Bound to something, such a key stayed pressed after you let go of it: you kept walking, or sneaking. Mods that ask whether it is down get an answer now, where the game could stop before.

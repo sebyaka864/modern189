@@ -25,7 +25,8 @@ FORGE_JAR = "forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
 FORGE_LOCAL = "net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9:universal-m189-%s" % VERSION
 FORGE_LOCAL_FILE = "forge-1.8.9-11.15.1.2318-1.8.9-universal-m189-%s.jar" % VERSION
 
-JVM_ARGS = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"] + [
+# zip64: newer Java refuses archives with an odd extra field, as some old mods and protected resource packs have; Java 8 took them.
+JVM_ARGS = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-Djdk.util.zip.disableZip64ExtraFieldValidation=true"] + [
     "--add-opens=%s=ALL-UNNAMED" % m for m in (
         "java.base/java.lang", "java.base/java.lang.reflect", "java.base/java.lang.invoke", "java.base/java.util",
         "java.base/java.io", "java.base/java.nio", "java.base/sun.nio.ch", "java.base/java.net",
