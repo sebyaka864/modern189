@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/sebyaka864/modern189/releases",
   "1.8.9": {
+    "1.0.27": "https://github.com/sebyaka864/modern189/releases/tag/v1.0.27",
     "1.0.26": "https://github.com/sebyaka864/modern189/releases/tag/v1.0.26",
     "1.0.25": "https://github.com/sebyaka864/modern189/releases/tag/v1.0.25",
     "1.0.24": "https://github.com/sebyaka864/modern189/releases/tag/v1.0.24",
@@ -51,7 +52,7 @@
     "0.1.1-alpha": "https://github.com/sebyaka864/modern189/releases/tag/v0.1.1-alpha"
   },
   "promos": {
-    "1.8.9-latest": "1.0.26",
-    "1.8.9-recommended": "1.0.26"
+    "1.8.9-latest": "1.0.27",
+    "1.8.9-recommended": "1.0.27"
   }
 }
