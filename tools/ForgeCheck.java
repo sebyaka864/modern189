@@ -1,3 +1,6 @@
+import com.google.common.collect.ListMultimap;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import javax.vecmath.Matrix4f;
 import net.minecraftforge.client.model.TRSRTransformation;
@@ -5,10 +8,13 @@ import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.IEventListener;
 import net.minecraftforge.fml.common.eventhandler.ListenerList;
+import net.minecraftforge.fml.common.patcher.ClassPatchManager;
+import net.minecraftforge.fml.relauncher.FMLRelaunchLog;
+import net.minecraftforge.fml.relauncher.Side;
 
 /** Run by build-forge.ps1 on the jar it built: the patches that can be checked without the game. */
 public class ForgeCheck {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         ListenerList.resize(1);
         ListenerList parent = new ListenerList(), child = new ListenerList(parent), grandchild = new ListenerList(child);
         IEventListener late = new IEventListener() {
@@ -38,6 +44,18 @@ public class ForgeCheck {
             check(got.equals(expected), "item transform " + i);
             got.setZero(); // a caller changing its copy must not change the kept one
         }
+        // tools/PlainPatches.java's file, read as at the start of the game.
+        Field side = FMLRelaunchLog.class.getDeclaredField("side");
+        side.setAccessible(true);
+        side.set(null, Side.CLIENT);
+        ClassPatchManager patches = ClassPatchManager.INSTANCE;
+        Method plain = ClassPatchManager.class.getDeclaredMethod("setupPlain", Side.class);
+        plain.setAccessible(true);
+        check((Boolean) plain.invoke(patches, Side.CLIENT), "plain patches");
+        Field read = ClassPatchManager.class.getDeclaredField("patches");
+        read.setAccessible(true);
+        check(((ListMultimap<?, ?>) read.get(patches)).size() > 800, "all plain patches");
+        check(!(Boolean) plain.invoke(patches, Side.SERVER), "the server uses the packed ones");
         System.out.println("RESULT forge PASS");
     }
 

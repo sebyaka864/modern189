@@ -79,6 +79,13 @@ $jar = Join-Path $src "build\distributions\forge-1.8.9-11.15.1.2318-1.8.9-univer
 $out = Join-Path $root "build\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 Copy-Item $jar $out -Force
+$lzma = Join-Path $root "run\libraries\lzma\lzma\0.0.1\lzma-0.0.1.jar"
+$tools = Join-Path $Work "tools"
+New-Item -ItemType Directory -Force $tools | Out-Null
+& (Join-Path $javaHome.FullName "bin\javac.exe") -nowarn "-XDignore.symbol.file" -cp $lzma -d $tools (Join-Path $PSScriptRoot "PlainPatches.java")
+if ($LASTEXITCODE -ne 0) { throw "PlainPatches does not compile" }
+& $java -cp "$tools;$lzma" PlainPatches $out
+if ($LASTEXITCODE -ne 0) { throw "The patches were not unpacked" }
 $check = java -cp "$out;$((Get-Content (Join-Path $root 'run\classpath.txt') -Raw).Trim())" (Join-Path $PSScriptRoot "ForgeCheck.java")
 if ("$check" -notlike "*RESULT forge PASS*") { throw "The patched Forge failed its check: $check" }
 "built $out"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.28
+
+- The game starts faster, by about 0.7 seconds on a fast computer and more on a slow one. At every start Forge unpacked its changes to Minecraft from a slow double compression, read every class of the game only to learn the types of its fields, and read the code of every method of every mod to find the mods in it.
+- The more mods there are, the more the last one saves: the name of each of their classes was also put through a slow text search for mods of the time before Forge.
+
 ## 1.0.27
 
 - Forge's log of the first seconds of a start (`logs/fml-junk-earlystartup.log`) starts over each time. Every start was added to it since the game was installed, so it only ever grew: 5 to 18 MB after three weeks here.
