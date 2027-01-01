@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.20
+
+- Some keys have no name of their own, such as / on Brazilian keyboards and the yen key on Japanese ones; Minecraft knows them by their letter. Bound to something, such a key stayed pressed after you let go of it: you kept walking, or sneaking. Mods that ask whether it is down get an answer now, where the game could stop before.
+
 ## 1.0.19
 
 - The modern189 Settings screen is gone, with its button in Options and in the mod list. The fixes are always on: there was no reason to switch off something like the Turkish fix. What is a matter of taste (window title colour, borderless fullscreen, raw mouse input and a few more) stays in `config/modern189.properties`, and what you had chosen there still counts.

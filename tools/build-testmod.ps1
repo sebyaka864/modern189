@@ -13,7 +13,9 @@ $cp = @(
   "$L\org\apache\logging\log4j\log4j-api\2.0-beta9\log4j-api-2.0-beta9.jar",
   "$L\com\google\guava\guava\17.0\guava-17.0.jar",
   # WindowTest asks GLFW about the window itself
-  "$L\org\lwjgl\lwjgl\3.4.3\lwjgl-3.4.3.jar", "$L\org\lwjgl\lwjgl-glfw\3.4.3\lwjgl-glfw-3.4.3.jar"
+  "$L\org\lwjgl\lwjgl\3.4.3\lwjgl-3.4.3.jar", "$L\org\lwjgl\lwjgl-glfw\3.4.3\lwjgl-glfw-3.4.3.jar",
+  # and the keyboard behind LWJGL 2's
+  (Join-Path $root "build\lwjgl2shim.jar")
 ) -join ";"
 $out = Join-Path $root "build\testmod"
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue

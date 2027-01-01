@@ -119,7 +119,7 @@ public final class WindowTest {
         Method character = GLFWKeyboardImplementation.class.getDeclaredMethod("character", int.class);
         key.setAccessible(true);
         character.setAccessible(true);
-        ByteBuffer events = ByteBuffer.allocate(Keyboard.EVENT_SIZE * 4), down = ByteBuffer.allocate(Keyboard.KEYBOARD_SIZE);
+        ByteBuffer events = ByteBuffer.allocate(Keyboard.EVENT_SIZE * 4), down = ByteBuffer.allocate(512);
         key.invoke(keyboard, GLFW.GLFW_KEY_UNKNOWN, 0x73, GLFW.GLFW_PRESS);
         character.invoke(keyboard, (int) '/');
         // Held on, now with Shift.
