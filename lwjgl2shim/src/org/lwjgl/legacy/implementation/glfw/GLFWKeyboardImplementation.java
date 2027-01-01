@@ -7,6 +7,8 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.EventQueue;
 
 import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * @author Zarzelcow
@@ -24,20 +26,28 @@ public class GLFWKeyboardImplementation implements KeyboardImplementation {
 
     /** A key press or repeat waiting for its character: GLFW reports them in two callbacks, LWJGL 2 in one event. */
     private int pendingKey = -1;
+    private int pendingScancode;
     private byte pendingState;
     private long pendingNanos;
     private boolean pendingRepeat;
 
+    /**
+     * Keys GLFW has no name for (the / of Brazilian keyboards, the yen of Japanese ones), by scancode, with the letter they
+     * typed. Minecraft knows such a key by that letter, 256 up, also when it is let go: without it the key stayed pressed.
+     */
+    private final Map<Integer, Integer> letters = new HashMap<>();
+    private static final int LETTER = 256;
+
     @Override
     public void createKeyboard() {
-        this.keyCallback = GLFWKeyCallback.create((window, glfwKey, scancode, action, mods) -> key(glfwKey, action));
+        this.keyCallback = GLFWKeyCallback.create((window, glfwKey, scancode, action, mods) -> key(glfwKey, scancode, action));
         this.charCallback = GLFWCharCallback.create((window, codepoint) -> character(codepoint));
         this.windowHandle = Display.getHandle();
         GLFW.glfwSetKeyCallback(this.windowHandle, this.keyCallback);
         GLFW.glfwSetCharCallback(this.windowHandle, this.charCallback);
     }
 
-    void key(int glfwKey, int action) {
+    void key(int glfwKey, int scancode, int action) {
         flushPending();
         int key = translateKeyFromGLFW(glfwKey);
         if (action == GLFW.GLFW_PRESS) {
@@ -45,13 +55,18 @@ public class GLFWKeyboardImplementation implements KeyboardImplementation {
         } else if (action == GLFW.GLFW_RELEASE) {
             this.key_down_buffer[key] = 0;
         }
+        Integer letter = key == Keyboard.KEY_NONE && action != GLFW.GLFW_REPEAT ? this.letters.remove(scancode) : null;
+        if (letter != null) {
+            hold(letter, 0);
+        }
         if (action == GLFW.GLFW_RELEASE) {
-            putKeyboardEvent(key, this.key_down_buffer[key], 0, System.nanoTime(), false);
+            putKeyboardEvent(key, this.key_down_buffer[key], letter == null ? 0 : letter, System.nanoTime(), false);
             return;
         }
         // Held back until the character GLFW sends next for it (none for keys that type nothing): a screen gets the
         // key and its letter together, so the creative search types an E instead of taking it for the inventory key.
         this.pendingKey = key;
+        this.pendingScancode = scancode;
         this.pendingState = this.key_down_buffer[key];
         this.pendingNanos = System.nanoTime();
         this.pendingRepeat = action == GLFW.GLFW_REPEAT;
@@ -61,12 +76,21 @@ public class GLFWKeyboardImplementation implements KeyboardImplementation {
         if (this.pendingKey >= 0) {
             int key = this.pendingKey;
             this.pendingKey = -1;
+            if (key == Keyboard.KEY_NONE && this.letters.putIfAbsent(this.pendingScancode, codepoint) == null) {
+                hold(codepoint, 1);
+            }
             putKeyboardEvent(key, this.pendingState, codepoint, this.pendingNanos, this.pendingRepeat);
             return;
         }
         // A character with no key (a second one from the same key, or typed through an input method). With a keycode
         // of 0 Minecraft takes the character for the key pressed, so -1 is used instead.
         putKeyboardEvent(-1, (byte) 1, codepoint, System.nanoTime(), false);
+    }
+
+    private void hold(int letter, int state) {
+        if (LETTER + letter < this.key_down_buffer.length) {
+            this.key_down_buffer[LETTER + letter] = (byte) state;
+        }
     }
 
     private void flushPending() {

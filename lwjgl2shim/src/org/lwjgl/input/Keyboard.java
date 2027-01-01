@@ -209,7 +209,8 @@ public class Keyboard {
 //        synchronized (OpenGLPackageAccess.global_lock) {
             if (!created)
                 throw new IllegalStateException("Keyboard must be created before you can query key state");
-            return keyDownBuffer.get(key) != 0;
+            // Minecraft asks for a key without a code by its letter, 256 up: past the end for most letters.
+            return key >= 0 && key < KEYBOARD_SIZE && keyDownBuffer.get(key) != 0;
 //        }
     }
 

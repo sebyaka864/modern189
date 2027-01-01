@@ -4,17 +4,21 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileWriter;
 import java.io.InputStream;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Properties;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.legacy.implementation.glfw.GLFWKeyboardImplementation;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.PixelFormat;
 
 /**
- * The window and the mouse without the game: called in the order Minecraft does, in an empty folder, with boot.jar,
+ * The window, the mouse and the keys without the game: called in the order Minecraft does, in an empty folder, with boot.jar,
  * lwjgl2shim.jar and LWJGL 3 on the class path.
  */
 public final class WindowTest {
@@ -103,10 +107,35 @@ public final class WindowTest {
         GLFW.glfwRestoreWindow(window);
         same("and can be made smaller", new int[] {854, 480}, size());
         Display.destroy();
+        letterKey();
         System.out.println("[m189test] RESULT window " + (failed == 0 ? "PASS" : "FAIL " + failed));
     }
 
     /** Minecraft.toggleFullscreen. */
+    /** The / of a Brazilian keyboard, which GLFW has no name for: pressed and let go under its letter. */
+    private static void letterKey() throws Exception {
+        GLFWKeyboardImplementation keyboard = new GLFWKeyboardImplementation();
+        Method key = GLFWKeyboardImplementation.class.getDeclaredMethod("key", int.class, int.class, int.class);
+        Method character = GLFWKeyboardImplementation.class.getDeclaredMethod("character", int.class);
+        key.setAccessible(true);
+        character.setAccessible(true);
+        ByteBuffer events = ByteBuffer.allocate(Keyboard.EVENT_SIZE * 4), down = ByteBuffer.allocate(Keyboard.KEYBOARD_SIZE);
+        key.invoke(keyboard, GLFW.GLFW_KEY_UNKNOWN, 0x73, GLFW.GLFW_PRESS);
+        character.invoke(keyboard, (int) '/');
+        // Held on, now with Shift.
+        key.invoke(keyboard, GLFW.GLFW_KEY_UNKNOWN, 0x73, GLFW.GLFW_REPEAT);
+        character.invoke(keyboard, (int) '?');
+        keyboard.pollKeyboard(down);
+        same("a key known by its letter is down", new int[] {1}, down.get(256 + '/'));
+        key.invoke(keyboard, GLFW.GLFW_KEY_UNKNOWN, 0x73, GLFW.GLFW_RELEASE);
+        keyboard.pollKeyboard(down);
+        same("and up", new int[] {0}, down.get(256 + '/'));
+        keyboard.readKeyboard(events);
+        int n = Keyboard.EVENT_SIZE;
+        same("its letter when pressed, held and let go", new int[] {'/', '?', '/'}, events.getInt(5), events.getInt(n + 5), events.getInt(2 * n + 5));
+        same("its state", new int[] {1, 1, 0}, events.get(4), events.get(n + 4), events.get(2 * n + 4));
+    }
+
     private static void f11(boolean on) throws Exception {
         Display.setDisplayMode(on ? Display.getDesktopDisplayMode() : new DisplayMode(854, 480));
         Display.setFullscreen(on);
