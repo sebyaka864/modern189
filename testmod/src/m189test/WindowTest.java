@@ -86,6 +86,19 @@ public final class WindowTest {
         in.close();
         same("window saved when closed in fullscreen", new int[] {123, 145, 700, 400}, number(saved, "x"), number(saved, "y"),
                 number(saved, "width"), number(saved, "height"));
+
+        // Saved by modern189 1.0.16 after F11: a window as large as the monitor.
+        FileWriter old = new FileWriter(placement);
+        old.write("x=0\ny=30\nwidth=" + screen[0] + "\nheight=" + (screen[1] - 19) + "\nmaximized=false\n");
+        old.close();
+        Display.setFullscreen(false);
+        Display.setDisplayMode(new DisplayMode(854, 480));
+        Display.create(new PixelFormat().withDepthBits(24));
+        window = GLFW.glfwGetCurrentContext();
+        same("the old window is maximized", new int[] {1}, GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_MAXIMIZED));
+        GLFW.glfwRestoreWindow(window);
+        same("and can be made smaller", new int[] {854, 480}, size());
+        Display.destroy();
         System.out.println("[m189test] RESULT window " + (failed == 0 ? "PASS" : "FAIL " + failed));
     }
 

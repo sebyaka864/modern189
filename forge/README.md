@@ -30,6 +30,7 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0023-small-fixes` | Mod list logos freed; profiler section of a cancelled chat event; red and blue swapped on tinted `IColoredBakedQuad`s; `ItemTextureQuadConverter` reading past the texture; `BlockSnapshot` losing tile entity data when read back; `PotionBrewEvent.Pre` changes noticed; `/forge track` running for its whole time. |
 | `0024-models-from-mods` | OBJ models: blocks built on several threads at once got only part of the model (or crashed); faces written as plain or negative numbers used the wrong corners; a lone `g` or an indented line broke the model; the model cache missed models asked for with a variant. B3D models keep `smooth_lighting` and `gui3d`. Blockstates may leave a texture empty. The missing mods screen no longer crashes for `mod@1.2`, and a `%` in a log message no longer crashes the game. |
 | `0025-launch-arguments` | A launch option without a value lost the option after it, or itself when it was the last: `--fullscreen --server host` started in a window, in the main menu |
+| `0026-start-on-a-server` | `--server`: the window stood still for 30 seconds when the server hides its status; mods got the address with `:25565` added, or none at all when the first connection failed |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.

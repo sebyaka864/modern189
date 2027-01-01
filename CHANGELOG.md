@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.18
+
+Starting straight on a server, tried with a server that does not answer to a ping:
+
+- The game no longer stands still for 30 seconds before it joins such a server.
+- Mods see the server's address as you gave it, without `:25565` after it, and also when the first connection failed: Reconnect had no server then.
+- A window that F11 had left as large as the monitor before 1.0.17 opens maximized, and can be made smaller again. It kept that size from start to start.
+
 ## 1.0.17
 
 modern189's own code was searched for bugs, the window and the mouse first:

@@ -239,17 +239,25 @@ public final class Display {
             int[] r = {Integer.parseInt(p.getProperty("x").trim()), Integer.parseInt(p.getProperty("y").trim()),
                     Integer.parseInt(p.getProperty("width").trim()), Integer.parseInt(p.getProperty("height").trim()),
                     Boolean.parseBoolean(p.getProperty("maximized", "false").trim()) ? 1 : 0};
-            return r[2] >= 320 && r[3] >= 240 && onAMonitor(r) ? r : null;
+            int[] monitor = monitorOf(r);
+            if (r[2] < 320 || r[3] < 240 || monitor == null) {
+                return null;
+            }
+            if (r[2] >= monitor[2] && r[3] >= monitor[3] - 40 && r[4] == 0) {
+                // As large as the monitor: what F11 left behind before 1.0.17. Maximized looks the same and can be made smaller.
+                r = new int[] {monitor[0] + (monitor[2] - 854) / 2, monitor[1] + Math.max(30, (monitor[3] - 480) / 2), 854, 480, 1};
+            }
+            return r;
         } catch (java.io.IOException | RuntimeException e) {
             return null;
         }
     }
 
-    /** The title bar must be reachable: its middle lies on a connected monitor. */
-    private static boolean onAMonitor(int[] r) {
+    /** {x, y, width, height} of the monitor that the middle of the title bar lies on, or null: it must be reachable. */
+    private static int[] monitorOf(int[] r) {
         PointerBuffer monitors = GLFW.glfwGetMonitors();
         if (monitors == null) {
-            return false;
+            return null;
         }
         try (MemoryStack s = MemoryStack.stackPush()) {
             IntBuffer mx = s.mallocInt(1), my = s.mallocInt(1);
@@ -259,11 +267,11 @@ public final class Display {
                 int cx = r[0] + r[2] / 2, cy = r[1] + 10;
                 if (vm != null && cx >= mx.get(0) && cx < mx.get(0) + vm.width() && cy >= my.get(0)
                         && cy < my.get(0) + vm.height()) {
-                    return true;
+                    return new int[] {mx.get(0), my.get(0), vm.width(), vm.height()};
                 }
             }
         }
-        return false;
+        return null;
     }
 
     private static void readFramebufferSize() {
