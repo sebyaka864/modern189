@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.30
+
+- The settings screens of mods (Mods, then Config): a list being edited lost everything typed when the window changed its size, F11 included. The text, the cursor and the place in the list stay now.
+- There, a wrong value stayed marked red after Undo, and the question to restart the game came exactly when it was not needed: for a wrong text put back to what it had been, and not for one that changed the setting.
+- A tooltip there no longer shows at once when the mouse already is over its button as the screen opens.
+
 ## 1.0.29
 
 - The game's own files are found in about half the time, at the start and when you change resource packs. For each of the thousands of files that are not there, such as the animation settings most pictures do not have, Java searched every part of itself and went through the game's files three times.
