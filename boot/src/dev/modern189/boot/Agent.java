@@ -61,6 +61,9 @@ public final class Agent implements ClassFileTransformer {
         PATCHES.put("net/minecraftforge/fml/common/FMLCommonHandler", b -> beforeReturn(b, "computeBranding", "rebrand"));
         PATCHES.put("net/minecraft/client/gui/GuiOverlayDebug", b -> redirectStatic(b, "net/minecraft/client/ClientBrandRetriever",
                 "getClientModName", "()Ljava/lang/String;", "debugBrand"));
+        // The F3 screen's "Native" line stayed at 0.
+        PATCHES.put("net/optifine/util/NativeMemory", b -> redirectStatic(b, "java/lang/Class", "forName",
+                "(Ljava/lang/String;)Ljava/lang/Class;", "javaClass"));
         // Forge's lang file has "fml.menu.mods.search=Search\:", and Minecraft does not unescape lang values.
         PATCHES.put("net/minecraftforge/fml/client/GuiModList", officialForgeOnly(b -> afterCall(b,
                 "net/minecraft/client/resources/I18n", "func_135052_a", "unescapeLang")));

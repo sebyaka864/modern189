@@ -300,6 +300,8 @@ public final class FixesTest {
     private static void javaItself() {
         String got;
         try {
+            Class.forName("dev.modern189.boot.ClientTweaks").getMethod("javaClass", String.class)
+                    .invoke(null, "jdk.internal.misc.SharedSecrets"); // for the "Native" line OptiFine adds to F3
             Class.forName("com.sun.jndi.dns.DnsContextFactory"); // as Minecraft does for a server's name that leads to another port
             Class<?> type = Class.forName("com.sun.net.httpserver.HttpServer");
             Object server = type.getMethod("create", java.net.InetSocketAddress.class, int.class)

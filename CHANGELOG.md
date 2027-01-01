@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.26
+
+- OptiFine's "Native" line on the F3 screen shows how much memory is in use outside Java's heap. It always said 0.
+
 ## 1.0.25
 
 - Servers whose name leads to another address or port (an SRV record, common with server hosts) can be joined and show as online by that name. The game always tried port 25565 of the name itself: the part of newer Java that looks this up was out of its reach.

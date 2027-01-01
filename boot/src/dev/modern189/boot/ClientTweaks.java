@@ -241,6 +241,11 @@ public final class ClientTweaks {
         return "modern189";
     }
 
+    /** OptiFine knows where this class was in Java 8 and in Java 9 to 11; it moved once more in Java 12. */
+    public static Class<?> javaClass(String name) throws ClassNotFoundException {
+        return Class.forName(name.equals("jdk.internal.misc.SharedSecrets") ? "jdk.internal.access.SharedSecrets" : name);
+    }
+
     private static final int MENU_FRAMERATE = Math.max(10, config("menuFramerate", 60));
 
     private static final int BACKGROUND_FRAMERATE = backgroundFramerateConfig();
