@@ -52,6 +52,8 @@ public final class Agent implements ClassFileTransformer {
         }
         PATCHES.put("net/minecraft/util/ScreenShotHelper", b -> redirectStatic(b, "javax/imageio/ImageIO", "write",
                 "(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z", "writeScreenshot"));
+        PATCHES.put("net/minecraft/client/gui/GuiCustomizeWorldScreen", b -> redirectStatic(b, "java/lang/String", "format",
+                "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;", "withPoint"));
         PATCHES.put("net/minecraft/client/gui/GuiSelectWorld$List", b -> redirect(b, "java/text/DateFormat", "format",
                 "(Ljava/util/Date;)Ljava/lang/String;", ClassDesc.ofInternalName("dev/modern189/boot/ModCompat"), "shownDate",
                 "(Ljava/text/DateFormat;Ljava/util/Date;)Ljava/lang/String;"));

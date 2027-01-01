@@ -39,6 +39,8 @@ public final class FixesTest {
             enchantmentLevels();
             entityNaN();
             locale();
+            oldZip();
+            numberFields();
             patchedClassesLoad();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
@@ -250,6 +252,43 @@ public final class FixesTest {
         System.out.println("[m189test] RESULT locale " + (ok ? "PASS" : "FAIL") + " system=" + language
                 + " \"TITLE\".toLowerCase()=\"" + lower + "\"; inventory 427/176 -> " + FixesHooks.inventoryLeft(160, 427, 176)
                 + ", 480/176 -> " + FixesHooks.inventoryLeft(212, 480, 176));
+    }
+
+    /** A resource pack with an accented name in the code page of an old Windows, which newer Java does not open. */
+    private static void oldZip() throws Exception {
+        java.io.File file = java.io.File.createTempFile("m189test", ".zip");
+        try {
+            java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(file),
+                    java.nio.charset.StandardCharsets.ISO_8859_1);
+            for (String name : new String[] {"pack.mcmeta", "assets/minecraft/textures/K\u00f6pie.png"}) {
+                out.putNextEntry(new java.util.zip.ZipEntry(name));
+                out.closeEntry();
+            }
+            out.close();
+            java.io.Closeable pack = (java.io.Closeable) Class.forName("net.minecraft.client.resources.FileResourcePack")
+                    .getConstructor(java.io.File.class).newInstance(file);
+            Object domains = pack.getClass().getMethod("func_110587_b").invoke(pack);
+            pack.close();
+            System.out.println("[m189test] RESULT old-zip " + (domains.toString().equals("[minecraft]") ? "PASS" : "FAIL") + " " + domains);
+        } finally {
+            file.delete();
+        }
+    }
+
+    /** A field of the customized world's last page, on a system that writes 684,412. */
+    private static void numberFields() throws Exception {
+        java.util.Locale before = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
+        java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, java.util.Locale.GERMANY);
+        try {
+            Class<?> screen = Class.forName("net.minecraft.client.gui.GuiCustomizeWorldScreen");
+            java.lang.reflect.Method text = screen.getDeclaredMethod("func_175330_b", int.class, float.class);
+            text.setAccessible(true);
+            Object shown = text.invoke(screen.getConstructor(Class.forName("net.minecraft.client.gui.GuiScreen"), String.class)
+                    .newInstance(null, ""), 132, 684.412f);
+            System.out.println("[m189test] RESULT number-fields " + ("684.412".equals(shown) ? "PASS" : "FAIL") + " " + shown);
+        } finally {
+            java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, before);
+        }
     }
 
     private static void enchantmentLevels() {

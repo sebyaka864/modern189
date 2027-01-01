@@ -1,6 +1,7 @@
 package dev.modern189.boot;
 
 import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassModel;
 import java.lang.classfile.ClassTransform;
 import java.lang.classfile.CodeTransform;
 import java.lang.classfile.Opcode;
@@ -27,6 +28,7 @@ final class MethodRedirects {
 
     private static final String GUAVA = "com/google/common/legacy/GuavaCompat";
     private static final String LOG4J = "org/apache/logging/log4j/legacy/Log4jCompat";
+    private static final String ZIP = "java/util/zip/ZipFile";
     private static final String COMPAT = "dev/modern189/boot/ModCompat";
 
     static {
@@ -80,6 +82,9 @@ final class MethodRedirects {
                 COMPAT, "systemClassLoader", "()Ljava/lang/ClassLoader;", false);
         same("sun/reflect/Reflection", "getCallerClass", "()Ljava/lang/Class;", COMPAT);
         same("sun/reflect/Reflection", "getCallerClass", "(I)Ljava/lang/Class;", COMPAT);
+        for (String file : new String[] {"Ljava/io/File;", "Ljava/lang/String;"}) {
+            to(ZIP, "<init>", "(" + file + ")V", COMPAT, "openZip", "(" + file + ")L" + ZIP + ";", false);
+        }
         virtual("java/text/DateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
         virtual("java/text/SimpleDateFormat", "format", "(Ljava/util/Date;)Ljava/lang/String;", COMPAT, "date");
         virtual("java/lang/Thread", "stop", "()V", COMPAT, "threadStop");
@@ -126,8 +131,20 @@ final class MethodRedirects {
     /** Returns the patched class, or the same array when nothing matched. */
     static byte[] apply(byte[] bytes) {
         boolean[] hit = {false};
+        ClassFile cf = Agent.classFile();
+        ClassModel model = cf.parse(bytes);
+        // There the call is super(file), with nothing to put another object in place of.
+        boolean zip = model.superclass().filter(s -> s.asInternalName().equals(ZIP)).isPresent();
         CodeTransform ct = (cb, e) -> {
-            if (e instanceof InvokeInstruction i
+            if (e instanceof InvokeInstruction i && i.opcode() == Opcode.INVOKESPECIAL && i.name().equalsString("<init>") && !zip) {
+                Target t = MAP.get(i.owner().asInternalName() + ".<init>" + i.type().stringValue());
+                if (t != null) {
+                    hit[0] = true;
+                    // new, dup, argument: the one from the static method takes the place of both.
+                    cb.invokestatic(t.owner(), t.name(), t.type(), t.isInterface()).dup_x2().pop().pop2();
+                    return;
+                }
+            } else if (e instanceof InvokeInstruction i
                     && (i.opcode() == Opcode.INVOKESTATIC || i.opcode() == Opcode.INVOKEVIRTUAL)) {
                 String sep = i.opcode() == Opcode.INVOKESTATIC ? "." : ".!";
                 Target t = MAP.get(i.owner().asInternalName() + sep + i.name().stringValue() + i.type().stringValue());
@@ -147,8 +164,7 @@ final class MethodRedirects {
             }
             cb.with(e);
         };
-        ClassFile cf = Agent.classFile();
-        byte[] out = cf.transformClass(cf.parse(bytes), ClassTransform.transformingMethodBodies(ct));
+        byte[] out = cf.transformClass(model, ClassTransform.transformingMethodBodies(ct));
         return hit[0] ? out : bytes;
     }
 }

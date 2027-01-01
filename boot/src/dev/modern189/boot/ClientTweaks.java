@@ -232,6 +232,11 @@ public final class ClientTweaks {
      * The brand in F3's first line. Only the screen: the brand sent to servers stays "fml,forge", which servers and
      * their anticheats rely on to recognise a Forge client.
      */
+    /** Minecraft reads these numbers back, and only with a point: where a comma stands in numbers the fields took no input. */
+    public static String withPoint(String format, Object[] args) {
+        return String.format(java.util.Locale.ROOT, format, args);
+    }
+
     public static String debugBrand() {
         return "modern189";
     }

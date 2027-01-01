@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.23
+
+- A resource pack or shader pack is no longer missing from the list because of one file name with an accent or other special letter in it. Older programs write such names into a zip in a way that newer Java refuses, together with the whole pack.
+- Customized worlds: the number fields on the last page can be changed on systems that write 684,412 with a comma, such as Romanian, German and French ones. A mistake of Minecraft: it showed the comma and only read a point.
+
 ## 1.0.22
 
 Newer Java writes numbers and dates differently from Java 8:

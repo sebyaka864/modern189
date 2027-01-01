@@ -31,6 +31,26 @@ public final class ModCompat {
         return date((java.text.DateFormat) format, date);
     }
 
+    // A zip made by the Windows Explorer of old has its accented names in the code page of that PC. Java 8 opened it and
+    // stumbled only over those names; newer Java refuses the whole file, so a resource pack was missing from the list.
+
+    public static java.util.zip.ZipFile openZip(java.io.File file) throws java.io.IOException {
+        try {
+            return new java.util.zip.ZipFile(file);
+        } catch (java.util.zip.ZipException e) {
+            try {
+                // Any byte is a letter in it: the accented names come out wrong, the others as they are.
+                return new java.util.zip.ZipFile(file, java.nio.charset.StandardCharsets.ISO_8859_1);
+            } catch (java.util.zip.ZipException again) {
+                throw e;
+            }
+        }
+    }
+
+    public static java.util.zip.ZipFile openZip(String file) throws java.io.IOException {
+        return openZip(new java.io.File(file));
+    }
+
     // "Remove final" hack: Field.modifiers is cleared, then field.set(null, v) on a static final.
     // Java 18+ field accessors refuse that write even with the modifiers changed, so when a write
     // fails on a field whose final bit was cleared by the mod, we do the write ourselves.
