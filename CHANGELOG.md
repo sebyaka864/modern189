@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.16
+
+The rest of Forge's code was read. These are fixed in modern189's Forge:
+
+- Mods with OBJ models: when several chunks were built at the same moment, blocks could show only part of their model or stop the game. In a test with three threads it went wrong in two of three builds.
+- OBJ models whose faces are written as plain or negative numbers, with an empty group name or with indented lines, are read as they should be.
+- B3D models keep the smooth lighting and item lighting their mod asked for.
+- A blockstate file may leave a texture empty.
+- When a mod is missing that another one asks for as `mod@1.2`, the screen that says so is shown. It crashed the game.
+- A `%` in a message a mod writes to the log no longer crashes the game.
+
 ## 1.0.15
 
 Forge's own code for 1.8.9 was searched for bugs. These are fixed in modern189's Forge:

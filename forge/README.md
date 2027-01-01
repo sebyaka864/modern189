@@ -28,6 +28,7 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0021-large-mod-packets` | A mod's packet over 1 MB never arrived: its parts were 16 MB, more than the game sends, and the last byte of each was lost. |
 | `0022-broken-mcmod-info` | An `mcmod.info` that is valid JSON but not what FML expects made it skip the whole mod; it is ignored now, as with invalid JSON. |
 | `0023-small-fixes` | Mod list logos freed; profiler section of a cancelled chat event; red and blue swapped on tinted `IColoredBakedQuad`s; `ItemTextureQuadConverter` reading past the texture; `BlockSnapshot` losing tile entity data when read back; `PotionBrewEvent.Pre` changes noticed; `/forge track` running for its whole time. |
+| `0024-models-from-mods` | OBJ models: blocks built on several threads at once got only part of the model (or crashed); faces written as plain or negative numbers used the wrong corners; a lone `g` or an indented line broke the model; the model cache missed models asked for with a variant. B3D models keep `smooth_lighting` and `gui3d`. Blockstates may leave a texture empty. The missing mods screen no longer crashes for `mod@1.2`, and a `%` in a log message no longer crashes the game. |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.
