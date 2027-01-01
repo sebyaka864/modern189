@@ -26,11 +26,10 @@ public final class Display {
 
     private static long handle;
     private static String title = "";
-    private static DisplayMode mode = new DisplayMode(640, 480, 24, 60);
+    private static DisplayMode mode = new DisplayMode(640, 480);
     private static boolean resizable, fullscreen, vsync, resized;
     private static int width, height;          // framebuffer size (what GL renders to)
     private static int x = -1, y = -1;         // requested window position
-    private static int winX, winY, winW, winH; // saved windowed placement while fullscreen
     private static ByteBuffer[] cachedIcons;
     private static GLCapabilities caps;
     private static final Drawable DRAWABLE = new MainDrawable();
@@ -88,6 +87,10 @@ public final class Display {
             GLFW.glfwSetWindowPos(handle, placement[0], placement[1]);
             readFramebufferSize();
             resized = true;
+            normalX = placement[0];
+            normalY = placement[1];
+            normalW = placement[2];
+            normalH = placement[3];
         }
         trackPlacement();
         GLFW.glfwMakeContextCurrent(handle);
@@ -115,18 +118,6 @@ public final class Display {
                 maximizeAfterFullscreen = true;
             } else {
                 GLFW.glfwMaximizeWindow(handle);
-            }
-        }
-        if (fullscreen) {
-            // Started in fullscreen: leaving it goes back to this window.
-            try (MemoryStack s = MemoryStack.stackPush()) {
-                IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
-                GLFW.glfwGetWindowPos(handle, a, b);
-                winX = a.get(0);
-                winY = b.get(0);
-                GLFW.glfwGetWindowSize(handle, a, b);
-                winW = a.get(0);
-                winH = b.get(0);
             }
         }
         GLFW.glfwFocusWindow(handle);
@@ -172,9 +163,14 @@ public final class Display {
 
     private static final boolean REMEMBER_WINDOW = org.lwjgl.legacy.Modern189Config.get("rememberWindow", true);
     private static final java.io.File PLACEMENT = new java.io.File("config", "modern189-window.properties");
-    /** The last windowed (not fullscreen, minimized or maximized) position and size, and whether it was maximized. */
+    /**
+     * The last windowed (not fullscreen, minimized or maximized) position and size, and whether it was maximized: what
+     * leaving fullscreen goes back to, and what is saved. No size when the game started in fullscreen.
+     */
     private static int normalX, normalY, normalW, normalH;
     private static boolean normalMaximized, maximizeAfterFullscreen;
+    /** Until the next frame: Minecraft makes the window as large as the monitor right before it asks for fullscreen. */
+    private static boolean beforeFullscreen;
 
     private static void trackPlacement() {
         rememberNormal();
@@ -188,7 +184,7 @@ public final class Display {
     }
 
     private static void rememberNormal() {
-        if (fullscreen || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE
+        if (fullscreen || beforeFullscreen || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE
                 || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE) {
             return;
         }
@@ -320,6 +316,10 @@ public final class Display {
     }
 
     public static void processMessages() {
+        if (beforeFullscreen) {
+            beforeFullscreen = false;
+            rememberNormal();
+        }
         GLFW.glfwPollEvents();
         if (Mouse.isCreated()) {
             Mouse.poll();
@@ -465,6 +465,7 @@ public final class Display {
         if (fullscreen && newMode.isFullscreenCapable()) {
             applyFullscreen();
         } else if (!fullscreen) {
+            beforeFullscreen = newMode.isFullscreenCapable();
             GLFW.glfwSetWindowSize(handle, newMode.getWidth(), newMode.getHeight());
         }
     }
@@ -504,34 +505,36 @@ public final class Display {
         if (fullscreen == value) {
             return;
         }
-        if (value && handle != 0) {
+        if (handle == 0) {
+            if (value && !mode.isFullscreenCapable()) {
+                mode = getDesktopDisplayMode(); // what LWJGL 2 starts with
+            }
+            fullscreen = value;
+            return;
+        }
+        if (value) {
             // A maximized window made borderless keeps Windows' maximized frame, larger than the monitor: restore it
             // first, and maximize it again when fullscreen ends.
             maximizeAfterFullscreen = GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
             if (maximizeAfterFullscreen) {
                 GLFW.glfwRestoreWindow(handle);
             }
-            try (MemoryStack s = MemoryStack.stackPush()) {
-                IntBuffer a = s.mallocInt(1), b = s.mallocInt(1);
-                GLFW.glfwGetWindowPos(handle, a, b);
-                winX = a.get(0);
-                winY = b.get(0);
-                GLFW.glfwGetWindowSize(handle, a, b);
-                winW = a.get(0);
-                winH = b.get(0);
-            }
-        }
-        fullscreen = value;
-        if (handle == 0) {
-            return;
-        }
-        if (value) {
+            fullscreen = true;
             applyFullscreen();
         } else {
             GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
             borderless = false;
-            GLFW.glfwSetWindowMonitor(handle, 0L, winX, winY, Math.max(winW, mode.getWidth()),
-                    Math.max(winH, mode.getHeight()), GLFW.GLFW_DONT_CARE);
+            int w = normalW, h = normalH;
+            if (w == 0 || mode.isFullscreenCapable()) { // no window to go back to, or none asked for
+                w = Math.max(w, mode.getWidth());
+                h = Math.max(h, mode.getHeight());
+            }
+            GLFW.glfwSetWindowMonitor(handle, 0L, normalX, normalY, w, h, GLFW.GLFW_DONT_CARE);
+            if (normalW == 0) {
+                center();
+            }
+            fullscreen = false; // only now: the changes above are not the player's
+            rememberNormal();
             if (maximizeAfterFullscreen) {
                 GLFW.glfwMaximizeWindow(handle);
                 maximizeAfterFullscreen = false;

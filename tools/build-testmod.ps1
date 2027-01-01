@@ -11,7 +11,9 @@ $cp = @(
   (Join-Path $root "run\versions\1.8.9\1.8.9.jar"),
   # compile against the Log4j API real 1.8.9 mods were built with (binary compatibility test)
   "$L\org\apache\logging\log4j\log4j-api\2.0-beta9\log4j-api-2.0-beta9.jar",
-  "$L\com\google\guava\guava\17.0\guava-17.0.jar"
+  "$L\com\google\guava\guava\17.0\guava-17.0.jar",
+  # WindowTest asks GLFW about the window itself
+  "$L\org\lwjgl\lwjgl\3.4.3\lwjgl-3.4.3.jar", "$L\org\lwjgl\lwjgl-glfw\3.4.3\lwjgl-glfw-3.4.3.jar"
 ) -join ";"
 $out = Join-Path $root "build\testmod"
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue

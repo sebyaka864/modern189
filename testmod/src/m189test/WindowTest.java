@@ -1,0 +1,132 @@
+package m189test;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileWriter;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Properties;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWCursorPosCallback;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.DisplayMode;
+import org.lwjgl.opengl.PixelFormat;
+
+/**
+ * The window and the mouse without the game: called in the order Minecraft does, in an empty folder, with boot.jar,
+ * lwjgl2shim.jar and LWJGL 3 on the class path.
+ */
+public final class WindowTest {
+    private static int failed;
+
+    public static void main(String[] args) throws Exception {
+        new File("config").mkdirs();
+        File placement = new File("config", "modern189-window.properties");
+        placement.delete();
+        FileWriter config = new FileWriter("config/modern189.properties");
+        config.write("rawMouseInput=false\n");
+        config.close();
+
+        // --fullscreen: asked for before there is a window.
+        Display.setFullscreen(true);
+        DisplayMode desktop = Display.getDesktopDisplayMode();
+        int[] screen = {desktop.getWidth(), desktop.getHeight()};
+        same("mode when started in fullscreen", screen, Display.getDisplayMode().getWidth(), Display.getDisplayMode().getHeight());
+        Display.create(new PixelFormat().withDepthBits(24));
+        same("started in fullscreen", screen, size());
+        f11(false);
+        same("window after starting in fullscreen", new int[] {854, 480}, size());
+
+        long window = GLFW.glfwGetCurrentContext();
+        GLFW.glfwSetWindowSize(window, 700, 400);
+        GLFW.glfwSetWindowPos(window, 123, 145);
+        Display.processMessages();
+        f11(true);
+        same("fullscreen", screen, size());
+        Display.processMessages();
+        f11(false);
+        same("window after F11 twice", new int[] {123, 145, 700, 400}, bounds());
+
+        GLFW.glfwMaximizeWindow(window);
+        Display.processMessages();
+        int[] maximized = bounds();
+        f11(true);
+        same("fullscreen from a maximized window", screen, size());
+        Display.processMessages();
+        f11(false);
+        same("maximized window after F11 twice", maximized, bounds());
+        GLFW.glfwRestoreWindow(window);
+        same("restored after that", new int[] {123, 145, 700, 400}, bounds());
+
+        Mouse.setGrabbed(true);
+        same("raw input when switched off", new int[] {0}, GLFW.glfwGetInputMode(window, GLFW.GLFW_RAW_MOUSE_MOTION));
+        move(1000, 1000);
+        turned();
+        f11(true);
+        move(1000, 1000);
+        same("view turned by F11", new int[] {0, 0}, turned());
+        move(1003, 998);
+        same("view turned by the mouse", new int[] {3, 2}, turned());
+        same("the grabbed mouse is in the window", new int[] {1}, Mouse.isInsideWindow() ? 1 : 0);
+
+        Mouse.setGrabbed(false);
+        move(10, 20);
+        Mouse.poll();
+        same("pointer in fullscreen", new int[] {10, screen[1] - 21}, Mouse.getX(), Mouse.getY());
+        f11(false);
+        Mouse.poll();
+        same("pointer not moved since F11", new int[] {10, 400 - 21}, Mouse.getX(), Mouse.getY());
+
+        f11(true);
+        Display.destroy();
+        Properties saved = new Properties();
+        InputStream in = new FileInputStream(placement);
+        saved.load(in);
+        in.close();
+        same("window saved when closed in fullscreen", new int[] {123, 145, 700, 400}, number(saved, "x"), number(saved, "y"),
+                number(saved, "width"), number(saved, "height"));
+        System.out.println("[m189test] RESULT window " + (failed == 0 ? "PASS" : "FAIL " + failed));
+    }
+
+    /** Minecraft.toggleFullscreen. */
+    private static void f11(boolean on) throws Exception {
+        Display.setDisplayMode(on ? Display.getDesktopDisplayMode() : new DisplayMode(854, 480));
+        Display.setFullscreen(on);
+        Display.setVSyncEnabled(false);
+    }
+
+    private static int[] bounds() {
+        int[] x = new int[1], y = new int[1], w = new int[1], h = new int[1];
+        GLFW.glfwGetWindowPos(GLFW.glfwGetCurrentContext(), x, y);
+        GLFW.glfwGetWindowSize(GLFW.glfwGetCurrentContext(), w, h);
+        return new int[] {x[0], y[0], w[0], h[0]};
+    }
+
+    private static int[] size() {
+        return Arrays.copyOfRange(bounds(), 2, 4);
+    }
+
+    /** A motion as GLFW reports it. */
+    private static void move(double x, double y) {
+        GLFWCursorPosCallback callback = GLFW.glfwSetCursorPosCallback(GLFW.glfwGetCurrentContext(), null);
+        GLFW.glfwSetCursorPosCallback(GLFW.glfwGetCurrentContext(), callback);
+        callback.invoke(GLFW.glfwGetCurrentContext(), x, y);
+    }
+
+    private static int[] turned() {
+        Mouse.poll();
+        return new int[] {Mouse.getDX(), Mouse.getDY()};
+    }
+
+    private static int number(Properties p, String key) {
+        return Integer.parseInt(p.getProperty(key));
+    }
+
+    private static void same(String what, int[] wanted, int... got) {
+        boolean ok = Arrays.equals(wanted, got);
+        failed += ok ? 0 : 1;
+        System.out.println("[m189test] " + (ok ? "ok    " : "WRONG ") + what + ": " + Arrays.toString(got)
+                + (ok ? "" : ", not " + Arrays.toString(wanted)));
+    }
+}

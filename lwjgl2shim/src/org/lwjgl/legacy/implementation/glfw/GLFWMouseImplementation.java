@@ -14,7 +14,8 @@ import java.nio.IntBuffer;
  * @created 28/09/2022 - 8:58 PM
  */
 public class GLFWMouseImplementation implements MouseImplementation {
-    private static final boolean RAW_INPUT = org.lwjgl.legacy.Modern189Config.get("rawMouseInput", true);
+    private static final boolean RAW_INPUT = org.lwjgl.legacy.Modern189Config.get("rawMouseInput", true)
+            && !Mouse.getPrivilegedBoolean("org.lwjgl.input.Mouse.disableRawInput");
     private GLFWMouseButtonCallback buttonCallback;
     private GLFWCursorPosCallback posCallback;
     private GLFWScrollCallback scrollCallback;
@@ -28,6 +29,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
     private final ByteBuffer tmp_event = ByteBuffer.allocate(Mouse.EVENT_SIZE);
 
     private int last_x;
+    /** From the top of the window, as GLFW counts: from the bottom, a change of its height (F11) would be a motion. */
     private int last_y;
     private int accum_dx;
     private int accum_dy;
@@ -43,8 +45,6 @@ public class GLFWMouseImplementation implements MouseImplementation {
     public void createMouse() {
         this.windowHandle = Display.getHandle();
 
-        if (GLFW.glfwRawMouseMotionSupported() && !Mouse.getPrivilegedBoolean("org.lwjgl.input.Mouse.disableRawInput"))
-            GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
 
         this.buttonCallback = GLFWMouseButtonCallback.create((window, button, action, mods) -> {
             byte state = action == GLFW.GLFW_PRESS ? (byte)1 : (byte)0;
@@ -54,9 +54,9 @@ public class GLFWMouseImplementation implements MouseImplementation {
         });
         this.posCallback = GLFWCursorPosCallback.create((window, xpos, ypos) -> {
             int x = (int) xpos;
-            int y = Display.getHeight() - 1 - (int) ypos; // I don't know why but this un-inverts the y motion of mouse inputs
+            int y = (int) ypos;
             int dx = x - last_x;
-            int dy = y - last_y;
+            int dy = last_y - y;
             if (dx != 0 || dy != 0) {
                 accum_dx += dx;
                 accum_dy += dy;
@@ -66,7 +66,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
                 if (grabbed) {
                     putMotion(dx, dy, true, nanos);
                 } else {
-                    putMotion(x, y, false, nanos);
+                    putMotion(x, fromBottom(y), false, nanos);
                 }
             }
         });
@@ -93,7 +93,11 @@ public class GLFWMouseImplementation implements MouseImplementation {
         if (grabbed)
             putMouseEventWithCoords(button, state, 0, 0, dz, nanos);
         else
-            putMouseEventWithCoords(button, state, last_x, last_y, dz, nanos);
+            putMouseEventWithCoords(button, state, last_x, fromBottom(last_y), dz, nanos);
+    }
+
+    private static int fromBottom(int y) {
+        return Display.getHeight() - 1 - y;
     }
 
     /**
@@ -147,7 +151,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
             coord_buffer.put(1, accum_dy);
         } else {
             coord_buffer.put(0, last_x);
-            coord_buffer.put(1, last_y);
+            coord_buffer.put(1, fromBottom(last_y));
         }
         coord_buffer.put(2, accum_dz);
         accum_dx = accum_dy = accum_dz = 0;
@@ -162,7 +166,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
 
     @Override
     public void setCursorPosition(int x, int y) {
-        GLFW.glfwSetCursorPos(this.windowHandle, x, Display.getHeight() - 1 - y);
+        GLFW.glfwSetCursorPos(this.windowHandle, x, fromBottom(y));
         syncCursor();
     }
 
@@ -175,7 +179,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
         double[] x = new double[1], y = new double[1];
         GLFW.glfwGetCursorPos(this.windowHandle, x, y);
         last_x = (int) x[0];
-        last_y = Display.getHeight() - 1 - (int) y[0];
+        last_y = (int) y[0];
     }
 
     @Override
@@ -202,6 +206,7 @@ public class GLFWMouseImplementation implements MouseImplementation {
 
     @Override
     public boolean isInsideWindow() {
-        return this.isInsideWindow;
+        // A grabbed cursor cannot leave, and on a Mac the game grabs it again in every frame this says it did.
+        return this.grabbed || this.isInsideWindow;
     }
 }

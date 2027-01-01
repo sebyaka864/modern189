@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.17
+
+modern189's own code was searched for bugs, the window and the mouse first:
+
+- F11 twice brings the window back as it was. It came back as large as the monitor, and was remembered like that for the next start.
+- F11 while playing no longer turns the view up or down. The change of the window's height was taken for a mouse movement.
+- After F11 in a menu, the pointer is where you see it without moving the mouse first.
+- Started with `--fullscreen`, the game uses the monitor's resolution, not 640x480.
+- Forge lost launch options: `--fullscreen` as the last one did nothing, and before another one it took that one with it (`--fullscreen --server ...` did not join the server).
+- `rawMouseInput=false` switches raw mouse input off. It stayed on.
+- On a Mac, the game could grab the mouse again in every frame when it was started with the pointer outside the window.
+
 ## 1.0.16
 
 The rest of Forge's code was read. These are fixed in modern189's Forge:
