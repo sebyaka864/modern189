@@ -32,28 +32,27 @@ Forge itself is not rewritten. A Java agent patches Forge, LaunchWrapper and mod
 Fixes for Minecraft's own bugs and slow spots, until 1.0.12 a separate mod called NineFix. `FixesTransformer` in
 `fmlplugin/` makes them as the classes load.
 
-| Fix | Switch | What it does |
-|---|---|---|
-| Fast Workbench | `fastWorkbench` | Making the same thing again skips the search through every recipe (24 µs → 0.13 µs per lookup) |
-| Fast Furnace | `fastFurnace` | Smelting results are remembered per item and metadata (459 ns → 67 ns) |
-| Enchantment levels | `enchantmentLevels` | Levels above X show as roman numerals (Sharpness XV) instead of `enchantment.level.15` |
-| Keep sent messages | `keepSentMessages` | The chat input history (up arrow) survives leaving a world |
-| Fast world loading | `fastWorldLoading` | No forced full garbage collection when a world loads or unloads |
-| Entity NaN | `entityNaN` | NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity |
-| Chat history | `chatLines` | Chat lines kept for scrolling: 500 instead of 100 (100–32767) |
-| No potion shift | `noPotionShift` | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
-| No night vision flash | `noNightVisionFlash` | No flashing in the last 10 seconds of night vision |
-| Locale fix | `localeFix` | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
-| XP orb clumping | `xpOrbClumping` | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without modern189 |
-| Ping numbers | `pingNumbers` | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
-| Fast language switch | `fastLanguageSwitch` | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
-| Potion levels | `potionLevels` | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
-| Hide own potion particles | `hideOwnPotionParticles` | In first person, the swirls of your own effects no longer spawn around the camera; others still see them |
-| No panorama overlay | `noPanoramaOverlay` | The main menu panorama shows clear, without Minecraft's white wash and dark gradient over it |
+| Fix | What it does |
+|---|---|
+| Fast Workbench | Making the same thing again skips the search through every recipe (24 µs → 0.13 µs per lookup) |
+| Fast Furnace | Smelting results are remembered per item and metadata (459 ns → 67 ns) |
+| Enchantment levels | Levels above X show as roman numerals (Sharpness XV) instead of `enchantment.level.15` |
+| Keep sent messages | The chat input history (up arrow) survives leaving a world |
+| Fast world loading | No forced full garbage collection when a world loads or unloads |
+| Entity NaN | NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity |
+| No potion shift | The inventory stays centered when potion effects are active, as long as the effect list still fits on the left |
+| No night vision flash | No flashing in the last 10 seconds of night vision |
+| Locale fix | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
+| XP orb clumping | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without modern189 |
+| Ping numbers | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
+| Fast language switch | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
+| Potion levels | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
+| No panorama overlay | The main menu panorama shows clear, without Minecraft's white wash and dark gradient over it |
 
-Their switches are in `config/modern189.properties` too, or in game under **Options → modern189 Settings** (applied on the
-next start); what was chosen in an old `config/ninefix.properties` is carried over. An update removes the old NineFix jar;
-while one is still in the mods folder, it makes the fixes and modern189 leaves them to it.
+They are always on. Until 1.0.19 each had a switch; four that you can see on the screen still follow `false` in
+`config/modern189.properties`, where it was chosen: `noPotionShift`, `noNightVisionFlash`, `pingNumbers` and
+`noPanoramaOverlay`. What was chosen in an old `config/ninefix.properties` is carried over. An update removes the old
+NineFix jar; while one is still in the mods folder, it makes the fixes and modern189 leaves them to it.
 
 ## Runtime
 
@@ -88,8 +87,8 @@ never modified on disk.
 
 ## Client tweaks
 
-Small fixes in the spirit of Patcher, each with a switch in `config/modern189.properties` (written on first start), also
-in game under **Mods → modern189 → Config** (applied on the next start).
+Small fixes in the spirit of Patcher. What is a matter of taste has a line in `config/modern189.properties` (written on
+first start, read at every start).
 They change no Minecraft class signatures, so mods that use or mix into the same code keep working.
 
 | Tweak | Switch | What it does |
@@ -98,22 +97,21 @@ They change no Minecraft class signatures, so mods that use or mix into the same
 | No hit delay | `noHitDelay` | A swing that hits nothing no longer blocks attacks for 10 ticks. Singleplayer only, unless `noHitDelayMultiplayer=true` (some server anti-cheats flag it) |
 | Better keybinds | `betterKeybinds` | Keys held while a GUI closes take effect at once, like 1.12+ |
 | Themed title bar | `windowTheme` | On Windows, the title bar follows the light/dark app setting, like Cleanroom |
-| Async screenshots | `asyncScreenshots` | F2 encodes the PNG on a background thread, so the game does not freeze |
+| Async screenshots | always on | F2 encodes the PNG on a background thread, so the game does not freeze |
 | Menu framerate | `menuFramerate` | Menus outside a world run at up to 60 FPS (vanilla: 30) |
 
 `fmlplugin/` (built into `build/fmlplugin.jar`) registers modern189 with FML through `-Dfml.coreMods.load`, which `Boot`
 sets. Besides the [fixes](#fixes) above it only uses Forge events:
 - modern189 is listed in the Mods screen, with logo, version and links, and named in the window title;
-- Options drops Super Secret Settings and Broadcast Settings (Twitch, shut down in 2016); the other eight buttons fill a
-  4 by 2 grid. A mod that rearranges the screen keeps its layout.
+- Options drops Super Secret Settings, Broadcast Settings (Twitch, shut down in 2016) and the snooper; the other seven
+  buttons close up. A mod that rearranges the screen keeps its layout.
 - Realms for 1.8.9 is shut down: its main menu button and the Realms Notifications switch in Options are gone, and the
   notifications (which contact the Realms servers from the main menu) are turned off. The Mods button takes the free row.
 - 3D Anaglyph (red/cyan glasses) is turned off and its switch leaves the video settings, vanilla's and OptiFine's;
   the options after it move up, so no gap is left.
 - Opening a screen (Esc, the inventory, chat) puts the cursor in the middle of the window, as with LWJGL 2. GLFW put it
   back where it was before the game captured the mouse.
-- The usage snooper (statistics to Mojang every 15 minutes) is off and its button leaves Options; **modern189
-  Settings** takes its place.
+- The usage snooper (statistics to Mojang every 15 minutes) is off and its button leaves Options.
 - Twitch (shut down in 2016) is gone: its four stream keys leave Controls and are unbound, and the game starts with its
   empty stream, so the Twitch SDK and its native libraries are never loaded.
 - **Background framerate** (`backgroundFramerate`, default 60): frame cap while another window has the focus, 10 FPS
@@ -126,13 +124,11 @@ sets. Besides the [fixes](#fixes) above it only uses Forge events:
 - **Shift-drag in inventories** (`shiftDrag`): hold shift and the left button and move over slots; each one is
   shift-clicked, so a row moves in one sweep. Every move is the same click a player makes by hand, so it works on
   servers. Off when Mouse Tweaks is installed, which does the same.
-- **Reconnect button** (`reconnectButton`): the screen shown after losing a server connection gets **Reconnect**, which
-  joins the same server again.
 - **Mute in background** (`muteInBackground`, off by default): no sound while another window has the focus; the Master
   slider's volume comes back with the focus.
 - **F3** says `Minecraft 1.8.9 (1.8.9/modern189)` in its first line and shows the modern189 and LWJGL versions under
   the Java and GPU lines. Servers still receive the brand `fml,forge`, which they and their anticheats expect.
-- **Fast F3 screen** (`fastDebugScreen`): the F3 text is drawn into a texture at most 20 times a second instead of
+- **Fast F3 screen**: the F3 text is drawn into a texture at most 20 times a second instead of
   letter by letter every frame. In the test world F3 then costs no measurable FPS (2474 FPS with F3 closed, 2443 open,
   2244 with Forge's drawing). The lines are still collected every frame, after every mod has added its own.
 - **Dark loading screens** (`darkLoadingScreen`): Mojang's screen and Forge's loading screen are dark; the Mojang
@@ -183,7 +179,7 @@ servers do not need it installed:
 ## Releasing
 
 `./tools/release.ps1 -Version <version> -Message "<summary>"` publishes the version at the top of `CHANGELOG.md`:
-it builds everything, requires 49/49 PASS with the modern189 Forge in both launch modes and with the official Forge
+it builds everything, requires 45/45 PASS with the modern189 Forge in both launch modes and with the official Forge
 jar, checks the in-game updater on the new zip (`UpdaterTest`: an older instance updated in place, plus a download of
 the last published zip), writes `update.json`, commits, tags, pushes and creates
 the GitHub prerelease with the Prism zip (needs the GitHub CLI). `-DryRun` stops before git.

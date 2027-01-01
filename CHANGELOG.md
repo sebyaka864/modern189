@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.19
+
+- The modern189 Settings screen is gone, with its button in Options and in the mod list. The fixes are always on: there was no reason to switch off something like the Turkish fix. What is a matter of taste (window title colour, borderless fullscreen, raw mouse input and a few more) stays in `config/modern189.properties`, and what you had chosen there still counts.
+- Gone because Corvid Client has them: the Reconnect button, hiding your own potion particles, 500 lines of chat.
+- A mod can switch raw mouse input off. modern189 switched it back on every time a menu closed.
+- Options shows its seven buttons without a gap.
+
 ## 1.0.18
 
 Starting straight on a server, tried with a server that does not answer to a ping:

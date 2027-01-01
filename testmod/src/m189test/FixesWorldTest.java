@@ -24,8 +24,6 @@ public final class FixesWorldTest {
     private Object mc;
     private Class<?> mcClass;
     private Object settings;
-    private int firstPersonHidden;
-    private boolean viewChanged;
     private double[] orbSpot;
     private final AtomicReference<String> orbResult = new AtomicReference<String>();
 
@@ -50,15 +48,9 @@ public final class FixesWorldTest {
                 return;
             }
             ticks++;
-            if (ticks > 120 && ticks <= 180 && settings.getClass().getField("field_74320_O").getInt(settings) != 1) {
-                viewChanged = true;
-            }
             if (ticks == 20) {
                 start();
             } else if (ticks == 120) {
-                firstPersonHidden = FixesHooks.hiddenPotionParticles;
-                setThirdPerson(1);
-                FixesHooks.hiddenPotionParticles = 0;
                 countOrbs();
             } else if (ticks == 180) {
                 finish();
@@ -93,8 +85,6 @@ public final class FixesWorldTest {
     }
 
     private void start() throws ReflectiveOperationException {
-        setThirdPerson(0);
-        FixesHooks.hiddenPotionParticles = 0;
         final Object server = mcClass.getMethod("func_71401_C").invoke(mc);
         final Object world = server.getClass().getMethod("func_71218_a", int.class).invoke(server, 0);
         final Object player = ((List<?>) field(world, "field_73010_i")).get(0);
@@ -113,9 +103,6 @@ public final class FixesWorldTest {
                                 .newInstance(world, spot[0], spot[1], spot[2], ORB_XP);
                         spawn.invoke(world, orb);
                     }
-                    Class<?> effect = Class.forName("net.minecraft.potion.PotionEffect");
-                    Class.forName("net.minecraft.entity.EntityLivingBase").getMethod("func_70690_d", effect)
-                            .invoke(player, effect.getConstructor(int.class, int.class, int.class).newInstance(1, 1200, 0));
                 } catch (Throwable t) {
                     orbResult.set("FAIL spawn " + t);
                     t.printStackTrace();
@@ -153,13 +140,7 @@ public final class FixesWorldTest {
     }
 
     private void finish() throws ReflectiveOperationException {
-        int thirdPersonHidden = FixesHooks.hiddenPotionParticles;
-        setThirdPerson(0);
         System.out.println("[m189test] RESULT xp-clumping " + orbResult.get());
-        boolean particles = firstPersonHidden > 0 && (thirdPersonHidden == 0 || viewChanged);
-        System.out.println("[m189test] RESULT own-potion-particles " + (particles ? "PASS" : "FAIL") + " with Speed: hidden "
-                + firstPersonHidden + " in first person, " + thirdPersonHidden + " in third person"
-                + (viewChanged ? " (the view left third person during the test, a key press?)" : ""));
         boolean ping = tabDrawn && FixesHooks.pingsDrawn > 0;
         System.out.println("[m189test] RESULT ping-numbers " + (ping ? "PASS" : "FAIL") + " tab list drawn: " + tabDrawn
                 + ", ping numbers drawn: " + FixesHooks.pingsDrawn);
@@ -187,10 +168,6 @@ public final class FixesWorldTest {
             System.out.println("[m189test] RESULT potion-tooltip FAIL " + t);
             t.printStackTrace();
         }
-    }
-
-    private void setThirdPerson(int view) throws ReflectiveOperationException {
-        settings.getClass().getField("field_74320_O").setInt(settings, view);
     }
 
     private static void schedule(Object server, Runnable task) throws ReflectiveOperationException {

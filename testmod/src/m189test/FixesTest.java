@@ -19,7 +19,7 @@ public final class FixesTest {
 
     static void run() {
         checks();
-        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ChatTest());
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new FirstTickTest());
         FixesWorldTest.register();
     }
 
@@ -167,8 +167,8 @@ public final class FixesTest {
         return (System.nanoTime() - start) / 5000;
     }
 
-    /** GuiNewChat needs the in-game GUI, and the OpenGL calls a context: both there from the first client tick on. */
-    public static final class ChatTest {
+    /** The OpenGL calls need a context: there from the first client tick on. */
+    public static final class FirstTickTest {
         @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
         public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().unregister(this);
@@ -179,33 +179,7 @@ public final class FixesTest {
                 t.printStackTrace();
             }
             LegacyGlTest.run();
-            try {
-                chat();
-            } catch (Throwable t) {
-                System.out.println("[m189test] RESULT chat FAIL " + t);
-                t.printStackTrace();
-            }
         }
-    }
-
-    private static final int CHAT_LINES = 500;
-
-    private static void chat() throws ReflectiveOperationException {
-        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-        Object chat = Class.forName("net.minecraft.client.gui.GuiNewChat").getConstructor(minecraft)
-                .newInstance(minecraft.getMethod("func_71410_x").invoke(null));
-        Class<?> component = Class.forName("net.minecraft.util.IChatComponent");
-        java.lang.reflect.Constructor<?> text = Class.forName("net.minecraft.util.ChatComponentText").getConstructor(String.class);
-        java.lang.reflect.Method print = chat.getClass().getMethod("func_146227_a", component);
-        Field linesField = chat.getClass().getDeclaredField("field_146252_h");
-        linesField.setAccessible(true);
-        java.util.List<?> lines = (java.util.List<?>) linesField.get(chat);
-        for (int i = 0; i < CHAT_LINES + 50; i++) {
-            print.invoke(chat, text.newInstance("m189test filler " + i));
-        }
-        int kept = lines.size();
-        boolean linesOk = kept == CHAT_LINES;
-        System.out.println("[m189test] RESULT chat " + (linesOk ? "PASS" : "FAIL") + " history " + kept + "/" + CHAT_LINES);
     }
 
     /** Patched bytecode is only verified when the class loads; some of these would otherwise first load in a world. */

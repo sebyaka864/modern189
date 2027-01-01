@@ -27,7 +27,6 @@ public class TestMod {
     public void postInit(FMLPostInitializationEvent event) {
         NetworkTest.run();
         ScreenshotTest.register();
-        ConfigScreenTest.register();
         ScreenTweaksTest.register();
         FixesTest.run();
         WorldTest.register();

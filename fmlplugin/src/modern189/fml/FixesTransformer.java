@@ -27,25 +27,15 @@ import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
 
 /**
- * Fixes in Minecraft's own classes, each with a switch in config/modern189.properties. Runs after FML's deobfuscation
+ * Fixes in Minecraft's own classes. Runs after FML's deobfuscation
  * ({@link Modern189Plugin}'s sorting index), so the classes it sees use SRG names.
  */
 public class FixesTransformer implements IClassTransformer, Opcodes {
-    private static final boolean FAST_WORKBENCH = Modern189Config.get("fastWorkbench", true);
-    private static final boolean FAST_FURNACE = Modern189Config.get("fastFurnace", true);
-    private static final boolean ENCHANTMENT_LEVELS = Modern189Config.get("enchantmentLevels", true);
-    private static final boolean KEEP_SENT_MESSAGES = Modern189Config.get("keepSentMessages", true);
-    private static final boolean FAST_WORLD_LOADING = Modern189Config.get("fastWorldLoading", true);
-    private static final boolean ENTITY_NAN = Modern189Config.get("entityNaN", true);
+    // Seen on the screen, and could be switched off until 1.0.19: what was chosen in config/modern189.properties stays.
     private static final boolean NO_POTION_SHIFT = Modern189Config.get("noPotionShift", true);
     private static final boolean NO_NIGHT_VISION_FLASH = Modern189Config.get("noNightVisionFlash", true);
-    private static final boolean XP_ORB_CLUMPING = Modern189Config.get("xpOrbClumping", true);
     private static final boolean PING_NUMBERS = Modern189Config.get("pingNumbers", true);
-    private static final boolean FAST_LANGUAGE_SWITCH = Modern189Config.get("fastLanguageSwitch", true);
-    private static final boolean POTION_LEVELS = Modern189Config.get("potionLevels", true);
-    private static final boolean HIDE_OWN_POTION_PARTICLES = Modern189Config.get("hideOwnPotionParticles", true);
     private static final boolean NO_PANORAMA_OVERLAY = Modern189Config.get("noPanoramaOverlay", true);
-    private static final int CHAT_LINES = Math.max(100, Math.min(32767, Modern189Config.get("chatLines", 500)));
 
     private static final String HOOKS = "modern189/fml/FixesHooks";
     private static final String STACK = "net/minecraft/item/ItemStack";
@@ -59,7 +49,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
         }
-        if (FAST_WORKBENCH && "net.minecraft.item.crafting.CraftingManager".equals(transformedName)) {
+        if ("net.minecraft.item.crafting.CraftingManager".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (m.name.equals("func_82787_a") && m.desc.equals("(L" + INV + ";L" + WORLD + ";)L" + STACK + ";")) {
@@ -72,7 +62,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 4);
         }
-        if (FAST_FURNACE && "net.minecraft.item.crafting.FurnaceRecipes".equals(transformedName)) {
+        if ("net.minecraft.item.crafting.FurnaceRecipes".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     return m.name.equals("func_151395_a") && m.desc.equals("(L" + STACK + ";)L" + STACK + ";")
@@ -80,7 +70,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 2);
         }
-        if (ENCHANTMENT_LEVELS && "net.minecraft.enchantment.Enchantment".equals(transformedName)) {
+        if ("net.minecraft.enchantment.Enchantment".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_77316_c") || !m.desc.equals("(I)Ljava/lang/String;")) {
@@ -98,7 +88,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (POTION_LEVELS && "net.minecraft.item.ItemPotion".equals(transformedName)) {
+        if ("net.minecraft.item.ItemPotion".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_77624_a")) {
@@ -117,46 +107,18 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
             }, 1);
         }
         if ("net.minecraft.client.gui.GuiNewChat".equals(transformedName)) {
-            // Each on its own: Corvid sets the number of chat lines itself, and sent messages are still to be kept.
-            if (KEEP_SENT_MESSAGES) {
-                bytes = patch(bytes, transformedName, new Patcher() {
-                    public int apply(MethodNode m) {
-                        return m.name.equals("func_146231_a") && m.desc.equals("()V") ? keepSentMessages(m) : 0;
-                    }
-                }, 1);
-            }
-            return CHAT_LINES == 100 ? bytes : patch(bytes, transformedName, new Patcher() {
+            return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
-                    if (!m.name.equals("func_146237_a") || !m.desc.equals("(L" + CHAT + ";IIZ)V")) {
-                        return 0;
-                    }
-                    int sites = 0;
-                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                        if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 100) {
-                            m.instructions.set(insn, new IntInsnNode(SIPUSH, CHAT_LINES));
-                            sites++;
-                            break;
-                        }
-                    }
-                    for (AbstractInsnNode insn = m.instructions.getLast(); insn != null; insn = insn.getPrevious()) {
-                        if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 100) {
-                            m.instructions.set(insn, new IntInsnNode(SIPUSH, CHAT_LINES));
-                            sites++;
-                            break;
-                        }
-                    }
-                    return sites;
+                    return m.name.equals("func_146231_a") && m.desc.equals("()V") ? keepSentMessages(m) : 0;
                 }
-            }, 2);
+            }, 1);
         }
         if ("net.minecraft.client.renderer.InventoryEffectRenderer".equals(transformedName)) {
-            if (POTION_LEVELS) {
-                bytes = patch(bytes, transformedName, new Patcher() {
-                    public int apply(MethodNode m) {
-                        return m.name.equals("func_147044_g") && m.desc.equals("()V") ? potionLevelInInventory(m) : 0;
-                    }
-                }, 1);
-            }
+            bytes = patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    return m.name.equals("func_147044_g") && m.desc.equals("()V") ? potionLevelInInventory(m) : 0;
+                }
+            }, 1);
             return !NO_POTION_SHIFT ? bytes : patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_175378_g") || !m.desc.equals("()V")) {
@@ -184,7 +146,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (XP_ORB_CLUMPING && "net.minecraft.entity.item.EntityXPOrb".equals(transformedName)) {
+        if ("net.minecraft.entity.item.EntityXPOrb".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_70071_h_") || !m.desc.equals("()V")) {
@@ -231,7 +193,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 2);
         }
-        if (FAST_LANGUAGE_SWITCH && "net.minecraft.client.gui.GuiLanguage$List".equals(transformedName)) {
+        if ("net.minecraft.client.gui.GuiLanguage$List".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_148144_a") || !m.desc.equals("(IZII)V")) {
@@ -284,7 +246,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 2);
         }
-        if (FAST_WORLD_LOADING && "net.minecraft.client.Minecraft".equals(transformedName)) {
+        if ("net.minecraft.client.Minecraft".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_71353_a")
@@ -305,28 +267,7 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
             }, 1);
         }
         if ("net.minecraft.entity.EntityLivingBase".equals(transformedName)) {
-            if (HIDE_OWN_POTION_PARTICLES) {
-                bytes = patch(bytes, transformedName, new Patcher() {
-                    public int apply(MethodNode m) {
-                        if (!m.name.equals("func_70679_bo") || !m.desc.equals("()V")) {
-                            return 0;
-                        }
-                        int sites = 0;
-                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                            if (isCall(insn, INVOKEVIRTUAL, "net/minecraft/world/World", "func_175688_a")) {
-                                m.instructions.insertBefore(insn, new VarInsnNode(ALOAD, 0));
-                                MethodInsnNode hook = new MethodInsnNode(INVOKESTATIC, HOOKS, "potionParticle",
-                                        "(Lnet/minecraft/world/World;Lnet/minecraft/util/EnumParticleTypes;DDDDDD[ILjava/lang/Object;)V", false);
-                                m.instructions.set(insn, hook);
-                                insn = hook;
-                                sites++;
-                            }
-                        }
-                        return sites;
-                    }
-                }, 1);
-            }
-            return !ENTITY_NAN ? bytes : patch(bytes, transformedName, new Patcher() {
+            return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (m.name.equals("func_70606_j") && m.desc.equals("(F)V")) {
                         return rejectNaN(m, 1, new Object[] {ENTITY, FLOAT}, new InsnNode(RETURN), null);
@@ -356,7 +297,6 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
     }
 
     private static final String ENTITY = "net/minecraft/entity/EntityLivingBase";
-    private static final String CHAT = "net/minecraft/util/IChatComponent";
 
     /** After the effect name is stored, appends the level when the amplifier is past the IV that vanilla handles. */
     private static int potionLevelInInventory(MethodNode m) {

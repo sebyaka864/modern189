@@ -24,9 +24,8 @@ public class MenuTweaks {
     private static final int SUPER_SECRET_BUTTON = 8675309;
     private static final int BROADCAST_BUTTON = 107;
     private static final int SNOOPER_BUTTON = 104;
-    static final int SETTINGS_BUTTON = 0x6d189011;
-    /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs, modern189: row by row, left then right. */
-    private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105, SETTINGS_BUTTON};
+    /** Skin, Sounds, Video, Controls, Language, Chat, Resource Packs: row by row, left then right, the last one alone. */
+    private static final int[] OPTIONS_GRID = {110, 106, 101, 100, 102, 103, 105};
 
     private Field buttonId, buttonX, buttonY, buttonWidth, screenWidth;
 
@@ -117,57 +116,13 @@ public class MenuTweaks {
                 Object option = realmsNotificationsOption();
                 int id = (Integer) option.getClass().getMethod("func_74381_c").invoke(option);
                 removeButton(event.buttonList, id);
-                replaceSnooper(event.buttonList);
-                if (removeButton(event.buttonList, SUPER_SECRET_BUTTON) & removeButton(event.buttonList, BROADCAST_BUTTON)) {
+                if (removeButton(event.buttonList, SUPER_SECRET_BUTTON) & removeButton(event.buttonList, BROADCAST_BUTTON)
+                        & removeButton(event.buttonList, SNOOPER_BUTTON)) {
                     regridOptions(event.gui, event.buttonList);
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             Failures.report("screen tweaks for " + screen, e);
-        }
-    }
-
-    /** The modern189 button opens its settings. */
-    @SubscribeEvent
-    public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
-        try {
-            initFields();
-            int id = buttonId.getInt(event.button);
-            Object next = null;
-            if (id == SETTINGS_BUTTON && event.gui.getClass().getName().equals("net.minecraft.client.gui.GuiOptions")) {
-                next = configScreen("modern189", event.gui);
-            }
-            if (next != null) {
-                Class<?> mc = Class.forName("net.minecraft.client.Minecraft");
-                mc.getMethod("func_147108_a", Class.forName("net.minecraft.client.gui.GuiScreen"))
-                        .invoke(mc.getMethod("func_71410_x").invoke(null), next);
-                event.setCanceled(true);
-            }
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            Failures.report("settings button", e);
-        }
-    }
-
-    /** A mod's config screen, the same one its Config button in the Mods list opens. */
-    static Object configScreen(String modId, Object parent) throws ReflectiveOperationException {
-        ModContainer mod = Loader.instance().getIndexedModList().get(modId);
-        Object factory = mod == null ? null : FMLClientHandler.instance().getGuiFactoryFor(mod);
-        if (factory == null) {
-            return null;
-        }
-        Class<?> screen = (Class<?>) factory.getClass().getMethod("mainConfigGuiClass").invoke(factory);
-        return screen.getConstructor(Class.forName("net.minecraft.client.gui.GuiScreen")).newInstance(parent);
-    }
-
-    /** The snooper button's place goes to modern189's settings. */
-    private void replaceSnooper(List<?> buttons) throws ReflectiveOperationException {
-        initFields();
-        for (Object b : buttons) {
-            if (buttonId.getInt(b) == SNOOPER_BUTTON) {
-                buttonId.setInt(b, SETTINGS_BUTTON);
-                Class.forName("net.minecraft.client.gui.GuiButton").getField("field_146126_j").set(b, "modern189 Settings...");
-                return;
-            }
         }
     }
 
@@ -275,8 +230,8 @@ public class MenuTweaks {
     }
 
     /**
-     * With Super Secret Settings (shader toy) and Broadcast Settings (Twitch, shut down in 2016) gone, the
-     * eight screen buttons fill four rows of two again. Left as is if another mod changed the screen.
+     * With Super Secret Settings (shader toy), Broadcast Settings (Twitch, shut down in 2016) and the snooper gone, the
+     * other seven buttons close up, the last one in the middle. Left as is if another mod changed the screen.
      */
     private void regridOptions(Object gui, List<?> buttons) throws ReflectiveOperationException {
         Object[] grid = new Object[OPTIONS_GRID.length];
@@ -296,7 +251,7 @@ public class MenuTweaks {
         int top = buttonY.getInt(grid[0]);
         int center = screenWidth.getInt(gui) / 2;
         for (int i = 0; i < grid.length; i++) {
-            buttonX.setInt(grid[i], i % 2 == 0 ? center - 155 : center + 5);
+            buttonX.setInt(grid[i], i == grid.length - 1 ? center - 75 : i % 2 == 0 ? center - 155 : center + 5);
             buttonY.setInt(grid[i], top + (i / 2) * 24);
         }
     }

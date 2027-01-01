@@ -44,7 +44,11 @@ public class GLFWMouseImplementation implements MouseImplementation {
     @Override
     public void createMouse() {
         this.windowHandle = Display.getHandle();
-
+        if (RAW_INPUT && GLFW.glfwRawMouseMotionSupported()) {
+            // Mouse movement straight from the device while grabbed, without the system's pointer acceleration (like
+            // 1.15+). Once: a mod with a switch for it (Corvid) was overruled at every grab.
+            GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
+        }
 
         this.buttonCallback = GLFWMouseButtonCallback.create((window, button, action, mods) -> {
             byte state = action == GLFW.GLFW_PRESS ? (byte)1 : (byte)0;
@@ -185,10 +189,6 @@ public class GLFWMouseImplementation implements MouseImplementation {
     @Override
     public void grabMouse(boolean grab) {
         GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_CURSOR, grab ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
-        if (grab && RAW_INPUT && GLFW.glfwRawMouseMotionSupported()) {
-            // Mouse movement straight from the device, without the system's pointer acceleration (like 1.15+).
-            GLFW.glfwSetInputMode(this.windowHandle, GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
-        }
         this.grabbed = grab;
         this.reset();
         syncCursor();

@@ -44,9 +44,9 @@ public final class ScreenTweaksTest {
             t.printStackTrace();
         }
         try {
-            settingsButtons();
+            snooper();
         } catch (Throwable t) {
-            System.out.println("[m189test] RESULT settings-button FAIL " + t);
+            System.out.println("[m189test] RESULT snooper-removed FAIL " + t);
             t.printStackTrace();
         }
         try {
@@ -59,12 +59,6 @@ public final class ScreenTweaksTest {
             darkLoadingScreen();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT dark-loading-screen FAIL " + t);
-            t.printStackTrace();
-        }
-        try {
-            reconnect();
-        } catch (Throwable t) {
-            System.out.println("[m189test] RESULT reconnect-button FAIL " + t);
             t.printStackTrace();
         }
         try {
@@ -211,10 +205,9 @@ public final class ScreenTweaksTest {
     }
 
     /**
-     * Options has no Snooper button and the snooper is off; its place holds modern189 Settings, which opens
-     * modern189's config. Clicked the way the mouse does.
+     * Options has no Snooper button and the snooper is off; Resource Packs, left alone in the last row, is in the middle.
      */
-    private static void settingsButtons() throws Exception {
+    private static void snooper() throws Exception {
         Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
         Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
         Class<?> settingsClass = Class.forName("net.minecraft.client.settings.GameSettings");
@@ -229,12 +222,12 @@ public final class ScreenTweaksTest {
         Field snooper = settingsClass.getDeclaredField("field_74355_t");
         snooper.setAccessible(true);
         boolean snooperOn = snooper.getBoolean(settings);
-        String first = click(options, 0x6d189011);
+        int x = Class.forName("net.minecraft.client.gui.GuiButton").getField("field_146128_h").getInt(findButton(options, 105));
+        int middle = guiScreen.getField("field_146294_l").getInt(options) / 2 - 75;
         display.invoke(mc, (Object) null);
-        boolean ok = !snooperButton && !snooperOn && "modern189.fml.ConfigGui".equals(first);
-        System.out.println("[m189test] RESULT settings-button " + (ok ? "PASS" : "FAIL") + " snooper button "
-                + (snooperButton ? "still there" : "gone") + ", snooper " + (snooperOn ? "on" : "off") + "; modern189 Settings opened "
-                + first);
+        boolean ok = !snooperButton && !snooperOn && x == middle;
+        System.out.println("[m189test] RESULT snooper-removed " + (ok ? "PASS" : "FAIL") + " snooper button "
+                + (snooperButton ? "still there" : "gone") + ", snooper " + (snooperOn ? "on" : "off") + ", Resource Packs at " + x + " of " + middle);
     }
 
     private static Object findButton(Object screen, int id) throws Exception {
@@ -247,22 +240,6 @@ public final class ScreenTweaksTest {
             }
         }
         return null;
-    }
-
-    /** Clicks the button through the screen's mouse handler; returns the screen open afterwards, or the label clicked. */
-    private static String click(Object screen, int id) throws Exception {
-        Object b = findButton(screen, id);
-        if (b == null) {
-            return "no button " + Integer.toHexString(id);
-        }
-        Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
-        String label = (String) button.getField("field_146126_j").get(b);
-        Method mouse = Class.forName("net.minecraft.client.gui.GuiScreen").getDeclaredMethod("func_73864_a", int.class, int.class, int.class);
-        mouse.setAccessible(true);
-        mouse.invoke(screen, button.getField("field_146128_h").getInt(b) + 5, button.getField("field_146129_i").getInt(b) + 5, 0);
-        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-        Object now = minecraft.getField("field_71462_r").get(minecraft.getMethod("func_71410_x").invoke(null));
-        return id == 0x6d189011 ? (now == null ? "none" : now.getClass().getName()) : label;
     }
 
     /**
@@ -377,33 +354,6 @@ public final class ScreenTweaksTest {
         System.out.println("[m189test] RESULT window-placement " + (ok ? "PASS" : "FAIL") + " window at " + now[0] + "," + now[1]
                 + " " + now[2] + "x" + now[3] + ", read back " + (back == null ? "nothing" : back[0] + "," + back[1] + " "
                 + back[2] + "x" + back[3]));
-    }
-
-    /** The disconnected screen after a server connection: Reconnect under Back to server list, for that server. */
-    private static void reconnect() throws Exception {
-        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-        Class<?> guiScreen = Class.forName("net.minecraft.client.gui.GuiScreen");
-        Object mc = minecraft.getMethod("func_71410_x").invoke(null);
-        Field last = Class.forName("modern189.fml.ClientExtras").getDeclaredField("lastServer");
-        last.setAccessible(true);
-        last.set(null, Class.forName("net.minecraft.client.multiplayer.ServerData")
-                .getConstructor(String.class, String.class, boolean.class).newInstance("m189test", "127.0.0.1:1", false));
-        Object disconnected = Class.forName("net.minecraft.client.gui.GuiDisconnected")
-                .getConstructor(guiScreen, String.class, Class.forName("net.minecraft.util.IChatComponent"))
-                .newInstance(null, "disconnect.lost", Class.forName("net.minecraft.util.ChatComponentText")
-                        .getConstructor(String.class).newInstance("m189test"));
-        Method display = minecraft.getMethod("func_147108_a", guiScreen);
-        display.invoke(mc, disconnected);
-        Object back = findButton(disconnected, 0);
-        Object again = findButton(disconnected, 0x6d189013);
-        Class<?> button = Class.forName("net.minecraft.client.gui.GuiButton");
-        Field y = button.getField("field_146129_i");
-        String label = again == null ? null : (String) button.getField("field_146126_j").get(again);
-        boolean ok = back != null && again != null && "Reconnect".equals(label) && y.getInt(again) > y.getInt(back);
-        last.set(null, null);
-        display.invoke(mc, (Object) null);
-        System.out.println("[m189test] RESULT reconnect-button " + (ok ? "PASS" : "FAIL") + " "
-                + (again == null ? "no Reconnect button" : "\"" + label + "\" under Back to server list"));
     }
 
     /** No stream key in the key list or bound to a key, and the stream is the game's NullStream (no Twitch SDK). */

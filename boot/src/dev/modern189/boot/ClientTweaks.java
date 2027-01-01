@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Small client behaviour fixes, each switchable in config/modern189.properties (created with the
+ * Small client behaviour fixes; what is a matter of taste has a line in config/modern189.properties (created with the
  * defaults on first start). Called from Minecraft code patched by the agent; Minecraft is reached by
  * reflection with SRG names, since this class lives outside the game class loader.
  */
@@ -28,34 +28,19 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("noHitDelayMultiplayer", "false");
         DEFAULTS.setProperty("betterKeybinds", "true");
         DEFAULTS.setProperty("windowTheme", "true");
-        DEFAULTS.setProperty("asyncScreenshots", "true");
         DEFAULTS.setProperty("rawMouseInput", "true");
         DEFAULTS.setProperty("borderlessFullscreen", "true");
         DEFAULTS.setProperty("shiftDrag", "true");
         DEFAULTS.setProperty("menuFramerate", "60");
         DEFAULTS.setProperty("backgroundFramerate", "60");
         DEFAULTS.setProperty("muteInBackground", "false");
-        DEFAULTS.setProperty("reconnectButton", "true");
         DEFAULTS.setProperty("darkLoadingScreen", "true");
         DEFAULTS.setProperty("rememberWindow", "true");
-        DEFAULTS.setProperty("fastDebugScreen", "true");
-        // The fixes in fmlplugin's FixesTransformer.
-        for (String fix : ("fastWorkbench fastFurnace fastWorldLoading fastLanguageSwitch xpOrbClumping entityNaN localeFix "
-                + "keepSentMessages enchantmentLevels potionLevels noPotionShift noNightVisionFlash "
-                + "hideOwnPotionParticles pingNumbers noPanoramaOverlay").split(" ")) {
-            DEFAULTS.setProperty(fix, "true");
-        }
-        DEFAULTS.setProperty("chatLines", "500");
         CONFIG.putAll(DEFAULTS);
         try {
             Properties fromFile = load(FILE);
             // The fixes were a mod of their own, NineFix, until 1.0.13: what was chosen in it stays.
-            Properties nineFix = load(NINEFIX);
-            for (String key : DEFAULTS.stringPropertyNames()) {
-                if (nineFix.containsKey(key)) {
-                    CONFIG.setProperty(key, nineFix.getProperty(key));
-                }
-            }
+            CONFIG.putAll(load(NINEFIX));
             CONFIG.putAll(fromFile);
             if (!fromFile.keySet().containsAll(DEFAULTS.keySet())) {
                 Files.createDirectories(FILE.getParent());
@@ -65,33 +50,14 @@ public final class ClientTweaks {
                             + " noHitDelayMultiplayer - also on servers; some anti-cheats flag it, so off by default\n"
                             + " betterKeybinds - keys held while a GUI closes take effect at once, like 1.12+\n"
                             + " windowTheme    - window title bar follows the Windows light/dark setting\n"
-                            + " asyncScreenshots - F2 writes the PNG on a background thread instead of freezing the game\n"
                             + " rawMouseInput  - mouse movement in the game without the system's pointer acceleration, like 1.15+\n"
                             + " borderlessFullscreen - F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash\n"
                             + " shiftDrag      - in inventories, shift + held left button moves every slot the mouse passes over\n"
                             + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower\n"
                             + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off\n"
                             + " muteInBackground - no sound while another window has the focus\n"
-                            + " reconnectButton - Reconnect on the screen shown after losing a server connection\n"
                             + " darkLoadingScreen - the loading screens are dark instead of white\n"
-                            + " rememberWindow - the window opens where and as large as it was when the game closed\n"
-                            + " fastDebugScreen - the F3 text is drawn at most 20 times a second instead of every frame\n"
-                            + " fastWorkbench - making the same thing again skips the search through every recipe\n"
-                            + " fastFurnace - furnaces remember smelting results per item\n"
-                            + " fastWorldLoading - no forced garbage collection when a world loads or unloads\n"
-                            + " fastLanguageSwitch - picking a language reloads only the language files, not every resource\n"
-                            + " xpOrbClumping - XP orbs within 4 blocks merge into one with the same total XP, in singleplayer: fewer entities at mob farms\n"
-                            + " entityNaN - NaN health or damage, usually from a mod bug, is ignored instead of corrupting the entity\n"
-                            + " localeFix - Turkish and Azerbaijani systems lowercase like English, avoiding the dotless i crashes\n"
-                            + " keepSentMessages - the chat input history (up arrow) survives leaving a world\n"
-                            + " enchantmentLevels - levels above X show as roman numerals instead of enchantment.level.N\n"
-                            + " potionLevels - potion levels above IV show as V, VI... in tooltips and the inventory\n"
-                            + " noPotionShift - the inventory stays centered with potion effects active, if their list still fits on the left\n"
-                            + " noNightVisionFlash - no flashing when night vision is about to run out\n"
-                            + " hideOwnPotionParticles - in first person, your own potion swirls do not spawn around the camera\n"
-                            + " pingNumbers - the tab list shows ping in milliseconds instead of bars\n"
-                            + " noPanoramaOverlay - the main menu panorama shows clear, without the white wash and dark gradient over it\n"
-                            + " chatLines - chat history kept for scrolling, 100 in vanilla (100-32767)");
+                            + " rememberWindow - the window opens where and as large as it was when the game closed");
                 }
             }
         } catch (IOException e) {
@@ -230,15 +196,11 @@ public final class ClientTweaks {
         return s.indexOf('\\') < 0 ? s : s.replace("\\:", ":").replace("\\=", "=");
     }
 
-    private static final boolean ASYNC_SCREENSHOTS = config("asyncScreenshots", true);
     private static java.util.concurrent.ExecutorService screenshotWriter;
 
     /** Replaces ImageIO.write in ScreenShotHelper.saveScreenshot. The image is a copy, so it can be encoded later. */
     public static synchronized boolean writeScreenshot(java.awt.image.RenderedImage image, String format, java.io.File file)
             throws IOException {
-        if (!ASYNC_SCREENSHOTS) {
-            return javax.imageio.ImageIO.write(image, format, file);
-        }
         file.createNewFile();
         if (screenshotWriter == null) {
             screenshotWriter = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {

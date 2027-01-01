@@ -25,7 +25,7 @@ public final class WindowTest {
         File placement = new File("config", "modern189-window.properties");
         placement.delete();
         FileWriter config = new FileWriter("config/modern189.properties");
-        config.write("rawMouseInput=false\n");
+        config.write("rawMouseInput=true\n");
         config.close();
 
         // --fullscreen: asked for before there is a window.
@@ -60,7 +60,11 @@ public final class WindowTest {
         same("restored after that", new int[] {123, 145, 700, 400}, bounds());
 
         Mouse.setGrabbed(true);
-        same("raw input when switched off", new int[] {0}, GLFW.glfwGetInputMode(window, GLFW.GLFW_RAW_MOUSE_MOTION));
+        same("raw input", new int[] {1}, GLFW.glfwGetInputMode(window, GLFW.GLFW_RAW_MOUSE_MOTION));
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_FALSE);
+        Mouse.setGrabbed(false);
+        Mouse.setGrabbed(true);
+        same("raw input after a mod switched it off", new int[] {0}, GLFW.glfwGetInputMode(window, GLFW.GLFW_RAW_MOUSE_MOTION));
         move(1000, 1000);
         turned();
         f11(true);

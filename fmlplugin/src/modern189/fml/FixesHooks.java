@@ -11,8 +11,6 @@ import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.world.World;
 
-import org.lwjgl.legacy.Modern189Config;
-
 /** Called from Minecraft's classes as patched by {@link FixesTransformer}. */
 public final class FixesHooks {
     private FixesHooks() {}
@@ -176,22 +174,6 @@ public final class FixesHooks {
         return amplifier >= 4 ? name + " " + roman(amplifier + 1) : name;
     }
 
-    // Own potion particles: in first person the swirls of your own effects spawn around the camera.
-
-    public static void potionParticle(net.minecraft.world.World world, net.minecraft.util.EnumParticleTypes type,
-            double x, double y, double z, double dx, double dy, double dz, int[] args, Object entity) {
-        if (world.field_72995_K && isFirstPersonPlayer(entity)) {
-            hiddenPotionParticles++;
-            return;
-        }
-        world.func_175688_a(type, x, y, z, dx, dy, dz, args);
-    }
-
-    private static boolean isFirstPersonPlayer(Object entity) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.func_71410_x();
-        return mc != null && entity == mc.field_71439_g && mc.field_71474_y.field_74320_O == 0;
-    }
-
     // No potion shift: the effect list is drawn 124 px left of the inventory, so only center when that still fits.
 
     public static int inventoryLeft(int shiftedLeft, int screenWidth, int inventoryWidth) {
@@ -205,7 +187,7 @@ public final class FixesHooks {
     static void fixLocale() {
         java.util.Locale original = java.util.Locale.getDefault();
         String language = original.getLanguage();
-        if (!Modern189Config.get("localeFix", true) || !("tr".equals(language) || "az".equals(language))) {
+        if (!("tr".equals(language) || "az".equals(language))) {
             return;
         }
         java.util.Locale format = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT);
@@ -222,7 +204,7 @@ public final class FixesHooks {
     private static final double CLUMP_RADIUS = 4.0;
 
     /** Counted for the test mod. */
-    public static int hiddenPotionParticles, pingsDrawn;
+    public static int pingsDrawn;
 
     public static void clumpXp(net.minecraft.entity.item.EntityXPOrb orb) {
         if (orb.field_70128_L || orb.field_70170_p == null || orb.field_70170_p.field_72995_K || orb.field_70173_aa % 20 != 0) {

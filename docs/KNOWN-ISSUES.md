@@ -7,7 +7,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 
 | What | How |
 |---|---|
-| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 49 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
+| Windows 11, x64, Java 25 (Eclipse Adoptium) | Every release: 45 in-game checks, three launches (modern189 Forge, the same in Prism's flat classpath, the official Forge jar) |
 | Prism Launcher 12 | Import, first start, in-game update from 0.8.2 to 0.8.3 |
 | AMD Radeon (OpenGL 4.6) | Real GPU, every release |
 | OptiFine 1.8.9 HD U M6_pre2 | Menu, video settings, a world |
@@ -37,7 +37,7 @@ What has been checked, what has not, and what cannot work. If something here is 
 ## Behaviour that differs from vanilla 1.8.9
 
 All of these are client-side and do not change what a server sees, except where noted. Each one can be switched
-off in **Options → modern189 Settings** unless marked "always".
+off in `config/modern189.properties` unless marked "always".
 
 | Change | Notes |
 |---|---|
@@ -46,15 +46,14 @@ off in **Options → modern189 Settings** unless marked "always".
 | Raw mouse input | No Windows pointer acceleration in game |
 | Borderless fullscreen | At the desktop resolution; other resolutions stay exclusive |
 | Shift-drag in inventories | Normal shift-clicks, one per slot; off when Mouse Tweaks is installed |
-| Reconnect button after losing a server connection | Joins the same server again |
 | Mute in background | Off by default |
-| F3 text drawn at most 20 times a second | Values at most 50 ms old |
+| F3 text drawn at most 20 times a second (always) | Values at most 50 ms old |
 | Dark loading screens | |
 | Window opens where it was closed | |
 | A modern189 feature that fails | Switched off with one log line and stack trace; the game goes on |
 | Menu framerate 60, background framerate 60, minimized 10 | The video setting still wins when lower |
-| Screenshots saved in the background | |
-| Fixes that were the NineFix mod | See the README's [Fixes](../README.md#fixes): ping numbers in the tab list, no night vision flash, 500 lines of chat history... |
+| Screenshots saved in the background (always) | |
+| Fixes that were the NineFix mod (always) | See the README's [Fixes](../README.md#fixes): ping numbers in the tab list, no night vision flash... |
 | Snooper off (always) | No usage statistics to Mojang |
 | 3D Anaglyph removed (always) | |
 | Cursor centered when a screen opens (always) | As with LWJGL 2 |

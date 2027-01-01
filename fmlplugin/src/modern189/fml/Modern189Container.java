@@ -58,11 +58,6 @@ public class Modern189Container extends DummyModContainer {
     }
 
     @Override
-    public String getGuiClassName() {
-        return "modern189.fml.ConfigGuiFactory";
-    }
-
-    @Override
     public URL getUpdateUrl() {
         try {
             return new URL("https://raw.githubusercontent.com/sebyaka864/modern189/main/update.json");
@@ -102,7 +97,6 @@ public class Modern189Container extends DummyModContainer {
             MinecraftForge.EVENT_BUS.register(tweaks);
             MinecraftForge.EVENT_BUS.register(new ModListTweaks());
             MinecraftForge.EVENT_BUS.register(new UpdateButton());
-            MinecraftForge.EVENT_BUS.register(new ConfigGui.Saver());
             ClientExtras extras = new ClientExtras();
             MinecraftForge.EVENT_BUS.register(extras);
             FMLCommonHandler.instance().bus().register(extras);

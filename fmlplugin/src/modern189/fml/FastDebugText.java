@@ -9,7 +9,6 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-import org.lwjgl.legacy.Modern189Config;
 
 /**
  * The F3 text costs a lot of frames in 1.8.9: every frame it is drawn again, letter by letter. Here it is drawn into a
@@ -18,7 +17,7 @@ import org.lwjgl.legacy.Modern189Config;
  * Without framebuffers (an old GPU, or a setting that turns them off) the game draws the text as before.
  */
 public class FastDebugText {
-    static volatile boolean enabled = Modern189Config.get("fastDebugScreen", true);
+    static volatile boolean enabled = true;
     private static final long REFRESH_NANOS = 50000000L;
 
     /** Read by tests: how often the text was drawn into the texture, and how many frames showed it. */
