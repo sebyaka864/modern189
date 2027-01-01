@@ -3,6 +3,9 @@
 ## 1.0.27
 
 - Forge's log of the first seconds of a start (`logs/fml-junk-earlystartup.log`) starts over each time. Every start was added to it since the game was installed, so it only ever grew: 5 to 18 MB after three weeks here.
+- A chunk saved again while its older save was still being written to disk lost the newer save: what was built or taken in between came back wrong in the next session.
+- A chunk loaded again at that same moment came back as it was before the save, which could double or lose items at chunk borders.
+- `/save-all flush` ends on a Forge server. It never did: the server stood still until it was closed.
 
 ## 1.0.26
 
