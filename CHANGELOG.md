@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.41
+
+Pictures reach the graphics card without 16 MB of memory for each.
+
+### Performance
+- **pictures:** One is sent through an array of its own size, not one of 16 MB. Without OptiFine, a picture of 256x256 takes about 0.2 ms instead of 1.8 in a test without the game.
+- **OptiFine:** The 16 MB it kept for pictures the whole time are free.
+
+### Bug Fix
+- **leaving a world:** Packets that were still waiting are dropped. Each could fail and write an error in the log.
+
 ## 1.0.40
 
 What FoamFix does for memory is part of the game, written anew.

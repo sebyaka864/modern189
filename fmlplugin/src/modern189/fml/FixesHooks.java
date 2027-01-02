@@ -9,6 +9,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.network.INetHandler;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
@@ -305,6 +309,28 @@ public final class FixesHooks {
             } catch (ReflectiveOperationException e2) {
                 throw new RuntimeException(e2);
             }
+        }
+    }
+
+    /**
+     * A packet whose turn came on the game's thread. Those still waiting when a world was left changed a world that is gone:
+     * each one failed, with its error in the log. An open connection has no world yet when it starts.
+     */
+    public static void process(Packet<INetHandler> packet, INetHandler handler) {
+        if (!(handler instanceof INetHandlerPlayClient) || !Client.left(handler)) {
+            packet.func_148833_a(handler);
+        }
+    }
+
+    /** Apart from the rest, which a dedicated server loads too. */
+    private static final class Client {
+        static boolean left(INetHandler handler) {
+            if (net.minecraft.client.Minecraft.func_71410_x().field_71441_e != null
+                    || !(handler instanceof net.minecraft.client.network.NetHandlerPlayClient)) {
+                return false;
+            }
+            NetworkManager connection = ((net.minecraft.client.network.NetHandlerPlayClient) handler).func_147298_b();
+            return connection != null && !connection.func_179291_h() && !connection.func_150724_d();
         }
     }
 

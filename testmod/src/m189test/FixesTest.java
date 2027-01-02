@@ -51,6 +51,7 @@ public final class FixesTest {
             javaItself();
             numberFields();
             patchedClassesLoad();
+            packetsAfterLeaving();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -188,6 +189,7 @@ public final class FixesTest {
                     swingWithHaste();
                 }
                 language();
+                pictures();
             } catch (Throwable t) {
                 System.out.println("[m189test] RESULT language FAIL " + t);
                 t.printStackTrace();
@@ -492,6 +494,103 @@ public final class FixesTest {
             categories.removeAll(java.util.Arrays.asList("m189.one", "m189.two"));
         }
         System.out.println("[m189test] RESULT key-categories " + ("acbd".equals(order.toString()) ? "PASS" : "FAIL") + " " + order);
+    }
+
+    /** Packets still waiting when a world was left are dropped; those of an open connection, and of a server, are not. */
+    private static void packetsAfterLeaving() throws Exception {
+        Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft"), packets = Class.forName("net.minecraft.network.Packet");
+        Class<?> manager = Class.forName("net.minecraft.network.NetworkManager"), play = Class.forName("net.minecraft.client.network.NetHandlerPlayClient");
+        Class<?> server = Class.forName("net.minecraft.network.play.INetHandlerPlayServer"), any = Class.forName("net.minecraft.network.INetHandler");
+        Class<?> listener = Class.forName("net.minecraft.util.IThreadListener");
+        Field unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        java.lang.reflect.Method allocate = unsafe.getType().getMethod("allocateInstance", Class.class);
+        Field game = minecraft.getDeclaredField("field_71432_P"), channel = manager.getDeclaredField("field_150746_k");
+        game.setAccessible(true);
+        channel.setAccessible(true);
+        Object before = game.get(null);
+        final List<Runnable> waiting = new ArrayList<Runnable>();
+        final int[] processed = {0};
+        java.lang.reflect.InvocationHandler calls = new java.lang.reflect.InvocationHandler() {
+            public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
+                if (m.getName().equals("func_148833_a")) {
+                    processed[0]++;
+                } else if (m.getName().equals("func_152344_a")) {
+                    waiting.add((Runnable) args[0]);
+                }
+                return m.getReturnType() == boolean.class ? false : null;
+            }
+        };
+        ClassLoader loader = FixesTest.class.getClassLoader();
+        Object packet = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {packets}, calls);
+        Object thread = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {listener}, calls);
+        Object onServer = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {server}, calls);
+        StringBuilder got = new StringBuilder();
+        try {
+            if (before == null) {
+                game.set(null, allocate.invoke(unsafe.get(null), minecraft));
+            }
+            for (String state : new String[] {"open", "closed", "not connected yet", "server"}) {
+                Object connection = allocate.invoke(unsafe.get(null), manager);
+                if (state.equals("open") || state.equals("closed")) {
+                    io.netty.channel.embedded.EmbeddedChannel c = new io.netty.channel.embedded.EmbeddedChannel(new io.netty.channel.ChannelInboundHandlerAdapter());
+                    if (state.equals("closed")) {
+                        c.close();
+                    }
+                    channel.set(connection, c);
+                }
+                Object handler = onServer;
+                if (!state.equals("server")) {
+                    handler = allocate.invoke(unsafe.get(null), play);
+                    Field of = play.getDeclaredField("field_147302_e");
+                    of.setAccessible(true);
+                    of.set(handler, connection);
+                }
+                try {
+                    Class.forName("net.minecraft.network.PacketThreadUtil").getMethod("func_180031_a", packets, any, listener).invoke(null, packet, handler, thread);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    // it stops the network's thread there
+                }
+                processed[0] = 0;
+                waiting.remove(0).run();
+                got.append(processed[0]);
+            }
+        } finally {
+            game.set(null, before);
+        }
+        System.out.println("[m189test] RESULT packets-after-leaving " + ("1011".equals(got.toString()) ? "PASS" : "FAIL") + " " + got);
+    }
+
+    /** A picture goes to the graphics card whole, through an array of its own size. Needs OpenGL. */
+    public static void pictures() throws Exception {
+        java.lang.reflect.Method upload = Class.forName("net.minecraft.client.renderer.texture.TextureUtil").getMethod("func_110987_a", int.class, java.awt.image.BufferedImage.class);
+        com.sun.management.ThreadMXBean memory = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        int wrong = 0;
+        long most = 0;
+        for (int[] size : new int[][] {{1, 1}, {16, 16}, {300, 7}, {7, 300}, {2049, 2050}}) {
+            java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(size[0], size[1], java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            int[] drawn = ((java.awt.image.DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            for (int i = 0; i < drawn.length; i++) {
+                drawn[i] = i * 0x9E3779B1 | 0xFF000000;
+            }
+            int texture = org.lwjgl.opengl.GL11.glGenTextures();
+            upload.invoke(null, texture, image);
+            long start = memory.getThreadAllocatedBytes(Thread.currentThread().getId());
+            upload.invoke(null, texture, image);
+            long used = memory.getThreadAllocatedBytes(Thread.currentThread().getId()) - start;
+            if (drawn.length <= 2100) {
+                most = Math.max(most, used);
+            }
+            java.nio.IntBuffer read = org.lwjgl.BufferUtils.createIntBuffer(drawn.length);
+            org.lwjgl.opengl.GL11.glBindTexture(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, texture);
+            org.lwjgl.opengl.GL11.glGetTexImage(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL12.GL_BGRA, org.lwjgl.opengl.GL12.GL_UNSIGNED_INT_8_8_8_8_REV, read);
+            for (int i = 0; i < drawn.length; i++) {
+                wrong += read.get(i) == drawn[i] ? 0 : 1;
+            }
+            org.lwjgl.opengl.GL11.glDeleteTextures(texture);
+        }
+        System.out.println("[m189test] RESULT pictures " + (wrong == 0 && most < 100000 ? "PASS" : "FAIL") + " " + wrong + " pixels wrong, up to "
+                + most + " bytes for a small one");
     }
 
     /** A folder whose level.dat cannot be read is not given to a new world. */

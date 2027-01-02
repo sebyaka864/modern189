@@ -18,6 +18,7 @@ They are always on, unless there is a switch in [Settings](settings/).
 - **Red sand:** sand that falls while a world is being made keeps its colour.
 - **Light:** in a saved chunk, a change is checked from the lowest ground nearby, not from the bottom of the world.
 - **Hardcore:** the button on the death screen leaves the world. It went on behind the main menu.
+- **Leaving a world:** packets still waiting are dropped. Each could fail and write an error in the log.
 
 ## Inventory and items
 

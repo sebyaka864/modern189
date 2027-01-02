@@ -290,6 +290,28 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
+        if ("net.minecraft.network.PacketThreadUtil$1".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (isCall(insn, INVOKEINTERFACE, "net/minecraft/network/Packet", "func_148833_a")) {
+                            m.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "process",
+                                    "(Lnet/minecraft/network/Packet;Lnet/minecraft/network/INetHandler;)V", false));
+                            return 1;
+                        }
+                    }
+                    return 0;
+                }
+            }, 1);
+        }
+        if ("net.minecraft.client.renderer.texture.TextureUtil".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    return m.name.equals("func_110993_a") && m.desc.equals("(Ljava/awt/image/BufferedImage;IIZZ)V")
+                            ? pixelsOfItsSize(m) : m.name.equals("<clinit>") ? noKeptPixels(m) : 0;
+                }
+            }, 1);
+        }
         if ("net.minecraft.entity.EntityLivingBase".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
@@ -422,6 +444,60 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         node.accept(writer);
         return writer.toByteArray();
+    }
+
+    private static final int MOST_PIXELS = 4194304;
+    private static final String OPTIFINE_PIXELS = "dataArray";
+
+    /**
+     * The pixels of a picture on their way to the graphics card pass through an array of 4194304, 16 MB: the game makes a new
+     * one for each picture, OptiFine keeps one for good. Here it is as large as the picture, up to that many.
+     */
+    private static int pixelsOfItsSize(MethodNode m) {
+        int width = -1, height = -1;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (isCall(insn, INVOKEVIRTUAL, "java/awt/image/BufferedImage", "getWidth") && insn.getNext().getOpcode() == ISTORE) {
+                width = ((VarInsnNode) insn.getNext()).var;
+            } else if (isCall(insn, INVOKEVIRTUAL, "java/awt/image/BufferedImage", "getHeight") && insn.getNext().getOpcode() == ISTORE) {
+                height = ((VarInsnNode) insn.getNext()).var;
+            }
+            boolean made = insn.getOpcode() == NEWARRAY && ((IntInsnNode) insn).operand == T_INT;
+            boolean kept = insn.getOpcode() == GETSTATIC && ((FieldInsnNode) insn).name.equals(OPTIFINE_PIXELS);
+            if (!made && !kept) {
+                continue;
+            }
+            if (width < 0 || height < 0) {
+                return 0;
+            }
+            InsnList code = new InsnList();
+            code.add(new VarInsnNode(ILOAD, width));
+            code.add(new VarInsnNode(ILOAD, height));
+            code.add(new InsnNode(IMUL));
+            if (kept) {
+                code.add(new LdcInsnNode(MOST_PIXELS));
+            }
+            code.add(new MethodInsnNode(INVOKESTATIC, "java/lang/Math", "min", "(II)I", false));
+            m.instructions.insertBefore(insn, code);
+            if (kept) {
+                m.instructions.set(insn, new IntInsnNode(NEWARRAY, T_INT));
+            }
+            return 1;
+        }
+        return 0;
+    }
+
+    /** OptiFine's array, which nothing reads any more. Not counted: the game alone has none. */
+    private static int noKeptPixels(MethodNode m) {
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() == PUTSTATIC && ((FieldInsnNode) insn).name.equals(OPTIFINE_PIXELS)
+                    && insn.getPrevious().getOpcode() == NEWARRAY && insn.getPrevious().getPrevious().getOpcode() == LDC) {
+                m.instructions.remove(insn.getPrevious().getPrevious());
+                m.instructions.remove(insn.getPrevious());
+                m.instructions.remove(insn);
+                break;
+            }
+        }
+        return 0;
     }
 
     private static int recordMatches(MethodNode m) {
