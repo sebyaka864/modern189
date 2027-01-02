@@ -59,6 +59,9 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         if (bytes != null && transformedName.equals(TABLE.replace('/', '.'))) {
             return tinkersTable(bytes);
         }
+        if (bytes != null && transformedName.startsWith(CHISELED.replace('/', '.'))) {
+            return chiselsAndBits(bytes, transformedName);
+        }
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
         }
@@ -556,6 +559,70 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 return 0;
             }
         }, 1);
+    }
+
+    private static final String CHISELED = "mod/chiselsandbits/";
+    private static final String BITS = "modern189/fml/FixesBits";
+
+    /** Asked behind a lock about each of a block's 4096 bits, several times for every layer, and joined the faces slowly. */
+    private static byte[] chiselsAndBits(byte[] bytes, String className) {
+        final boolean info = className.endsWith(".chiseledblock.BlockBitInfo"), util = className.endsWith(".render.helpers.ModelUtil");
+        if (info || util || className.endsWith(".chiseledblock.data.VoxelBlob")) {
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); m.name.equals("<clinit>") && insn != null; insn = insn.getNext()) {
+                        if (insn.getOpcode() == NEW && ((TypeInsnNode) insn).desc.equals("java/util/HashMap")) {
+                            ((TypeInsnNode) insn).desc = BITS + "$Shared";
+                        } else if (isCall(insn, INVOKESPECIAL, "java/util/HashMap", "<init>") && ((MethodInsnNode) insn).desc.equals("()V")) {
+                            ((MethodInsnNode) insn).owner = BITS + "$Shared";
+                            sites++;
+                        } else if (isCall(insn, INVOKESPECIAL, "gnu/trove/map/hash/TIntObjectHashMap", "<init>")) {
+                            InsnList code = new InsnList();
+                            code.add(new MethodInsnNode(INVOKESTATIC, BITS, "states", "(Lgnu/trove/map/TIntObjectMap;)Lgnu/trove/map/TIntObjectMap;", false));
+                            m.instructions.insert(insn, code);
+                            AbstractInsnNode locked = insn.getNext().getNext();
+                            if (isCall(locked, INVOKESTATIC, "gnu/trove/TCollections", "synchronizedMap")) {
+                                m.instructions.remove(locked);
+                            }
+                            sites++;
+                        }
+                    }
+                    return sites;
+                }
+            }, 1);
+        }
+        final String region = CHISELED + "render/chiseledblock/FaceRegion";
+        if (className.endsWith(".render.chiseledblock.ChiseledBlockBaked")) {
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("mergeFaces") || !m.desc.equals("(Ljava/util/ArrayList;)V") || (m.access & ACC_STATIC) != 0) {
+                        return 0;
+                    }
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 1));
+                    code.add(new MethodInsnNode(INVOKESTATIC, BITS, "join", "(Ljava/util/ArrayList;)V", false));
+                    code.add(new InsnNode(RETURN));
+                    return replaceBody(m, code);
+                }
+            }, 1);
+        }
+        if (!className.equals(region.replace('/', '.'))) {
+            return bytes;
+        }
+        ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, 0);
+        node.interfaces.add(BITS + "$Region");
+        MethodNode joins = new MethodNode(ACC_PUBLIC, "joins", "(Ljava/lang/Object;)Z", null, null);
+        joins.instructions.add(new VarInsnNode(ALOAD, 0));
+        joins.instructions.add(new VarInsnNode(ALOAD, 1));
+        joins.instructions.add(new TypeInsnNode(CHECKCAST, region));
+        joins.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, region, "extend", "(L" + region + ";)Z", false));
+        joins.instructions.add(new InsnNode(IRETURN));
+        node.methods.add(joins);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     private static final String TOOL = "slimeknights/tconstruct/library/client/model/BakedToolModel";

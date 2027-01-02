@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.48
+
+Blocks carved with Chisels & Bits load faster, and mods can write their own private fields again.
+
+### Performance
+- **mods:** A block carved with Chisels & Bits is made ready to draw 1.3 to 2.4 times faster: stairs take 185 microseconds instead of 448, a ball 481 instead of 755, measured without the game in five pairs. Only a block of thin stripes takes about as long as before. The faces are the same.
+
+### Bug Fix
+- **mods:** A mod that writes its own private fields by reflection can do so again, as on Java 8. One setting of Chisels & Bits always stayed at its default, with an error in the log at every start.
+- **mods:** Several threads that prepare the world no longer write the same lists of Chisels & Bits at once, which could lose an answer or crash the game.
+
+### Other
+- **licence:** modern189 is open source, under the MIT License. So is Candela.
+
 ## 1.0.47
 
 Ping numbers leave modern189, and the page of the ported mods says only what each mod does.

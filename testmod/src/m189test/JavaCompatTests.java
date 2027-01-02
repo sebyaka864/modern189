@@ -17,6 +17,8 @@ final class JavaCompatTests {
         final String instance = new String("old");
     }
 
+    private int own = 1;
+
     interface Test {
         boolean run() throws Throwable;
     }
@@ -46,6 +48,15 @@ final class JavaCompatTests {
             f.setAccessible(true);
             f.set(h, "new");
             return "new".equals(h.instance);
+        });
+        test("ownPrivateField", () -> {
+            // A class may write its own fields without setAccessible, and no other class's.
+            JavaCompatTests t = new JavaCompatTests();
+            Field f = JavaCompatTests.class.getDeclaredField("own");
+            f.set(t, 2);
+            boolean first = t.own == 2;
+            f.setInt(t, 3);
+            return first && t.own == 3 && Caller.refused(f, t) && t.own == 3;
         });
         test("setAccessibleJdkInternals", () -> {
             // java.util.concurrent is not in launch.ps1's --add-opens list: only ReflectionUnlock opens it
@@ -84,6 +95,15 @@ final class JavaCompatTests {
     }
 
     static final class Caller {
+        static boolean refused(Field f, Object target) {
+            try {
+                f.set(target, 9);
+                return false;
+            } catch (IllegalAccessException e) {
+                return true;
+            }
+        }
+
         static Class<?> whoCalledMe() {
             return sun.reflect.Reflection.getCallerClass(2);
         }

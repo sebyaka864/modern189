@@ -15,7 +15,7 @@ $shims = @(
   @{ name = "guavashim"; cp = "$L\com\google\guava\guava\33.4.0-jre\guava-33.4.0-jre.jar" },
   @{ name = "fmlplugin"; cp = (@("$L\net\minecraftforge\forge\1.8.9-11.15.1.2318-1.8.9\forge-1.8.9-11.15.1.2318-1.8.9-universal.jar",
                                 (Join-Path $root "run\versions\1.8.9\1.8.9.jar"), "$L\com\google\guava\guava\17.0\guava-17.0.jar",
-                                "$L\net\minecraft\launchwrapper\1.12\launchwrapper-1.12.jar", "$L\org\ow2\asm\asm-all\5.0.3\asm-all-5.0.3.jar",
+                                "$L\net\minecraft\launchwrapper\1.12\launchwrapper-1.12.jar", "$L\net\sf\trove4j\trove4j\3.0.3\trove4j-3.0.3.jar", "$L\org\ow2\asm\asm-all\5.0.3\asm-all-5.0.3.jar",
                                 (Join-Path $root "build\lwjgl2shim.jar")) -join ";") }
 )
 # fmlplugin compiles against SRG-named stubs of the game classes it uses, ahead of the

@@ -59,6 +59,7 @@ public final class FixesTest {
             pixelsAgain();
             sidesReached();
             assetNames();
+            chiseledBits();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -117,6 +118,84 @@ public final class FixesTest {
         }
         System.out.println("[m189test] RESULT sides-reached " + (wrong == 0 && reached > 1000 ? "PASS " : "FAIL ") + sections + " sections, "
                 + reached + " sides, " + wrong + " wrong");
+    }
+
+    /** A flat piece of a chiseled block's surface, as Chisels & Bits has them. */
+    private static final class Piece implements modern189.fml.FixesBits.Region {
+        int x, y, x2, y2, kind;
+
+        public boolean joins(Object other) {
+            Piece o = (Piece) other;
+            boolean column = x == o.x && x2 == o.x2 && (y2 == o.y - 1 || y == o.y2 + 1);
+            boolean row = y == o.y && y2 == o.y2 && (x2 == o.x - 1 || x == o.x2 + 1);
+            if (kind != o.kind || !column && !row) {
+                return false;
+            }
+            x = Math.min(x, o.x);
+            y = Math.min(y, o.y);
+            x2 = Math.max(x2, o.x2);
+            y2 = Math.max(y2, o.y2);
+            return true;
+        }
+
+        public String toString() {
+            return kind + ":" + x + "," + y + "-" + x2 + "," + y2;
+        }
+    }
+
+    private static ArrayList<Object> pieces(long seed) {
+        Random random = new Random(seed);
+        ArrayList<Object> out = new ArrayList<Object>();
+        int kinds = 1 + random.nextInt(3), holes = random.nextInt(60);
+        for (int i = 0; i < 144; i++) {
+            if (random.nextInt(100) >= holes) {
+                Piece p = new Piece();
+                p.x = p.x2 = i % 12;
+                p.y = p.y2 = i / 12;
+                p.kind = random.nextInt(kinds);
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** Joined as Chisels & Bits did it, from the start after every two, and as it is done now; and its list of states next to a map. */
+    private static void chiseledBits() {
+        int wrong = 0, joined = 0;
+        for (int seed = 0; seed < 400; seed++) {
+            ArrayList<Object> slow = pieces(seed), fast = pieces(seed);
+            int all = slow.size();
+            boolean again = true;
+            while (again) {
+                again = false;
+                for (int i = 0; i < slow.size() - 1 && !again; i++) {
+                    for (int j = i + 1; j < slow.size() && !again; j++) {
+                        if (((Piece) slow.get(i)).joins(slow.get(j))) {
+                            slow.set(j, slow.get(slow.size() - 1));
+                            slow.remove(slow.size() - 1);
+                            again = true;
+                        }
+                    }
+                }
+            }
+            modern189.fml.FixesBits.join(fast);
+            joined += all - slow.size();
+            wrong += slow.toString().equals(fast.toString()) ? 0 : 1;
+        }
+        gnu.trove.map.TIntObjectMap<Boolean> states = modern189.fml.FixesBits.states(null);
+        java.util.Map<Integer, Boolean> map = new java.util.HashMap<Integer, Boolean>();
+        Random random = new Random(5);
+        for (int i = 0; i < 20000; i++) {
+            int state = random.nextInt(4) == 0 ? random.nextInt(200000) - 1000 : random.nextInt(65536);
+            Boolean value = random.nextInt(5) == 0 ? null : (Boolean) random.nextBoolean();
+            states.put(state, value);
+            map.put(state, value);
+            int asked = random.nextBoolean() ? state : random.nextInt(65536);
+            wrong += states.get(asked) == map.get(asked) && states.containsKey(asked) == map.containsKey(asked) ? 0 : 1;
+        }
+        states.clear();
+        wrong += states.containsKey(0) || states.size() != 0 ? 1 : 0;
+        System.out.println("[m189test] RESULT chiseled-bits " + (wrong == 0 && joined > 1000 ? "PASS " : "FAIL ") + joined + " joined, " + wrong + " wrong");
     }
 
     private static void assetNames() throws ReflectiveOperationException {

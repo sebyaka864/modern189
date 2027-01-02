@@ -114,8 +114,39 @@ public final class ModCompat {
         }
     }
 
+    private static final StackWalker CALLERS = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /** Java asks who writes a field, and here that is this class: may the mod that called it? Java 8's rules. */
+    private static boolean allowed(Field f, Object target) {
+        Class<?> owner = f.getDeclaringClass();
+        Class<?> caller = CALLERS.walk(s -> s.<Class<?>>map(StackWalker.StackFrame::getDeclaringClass).filter(c -> c != ModCompat.class).findFirst().orElse(null));
+        int how = f.getModifiers();
+        if (caller == null || Modifier.isFinal(how)) {
+            return false;
+        }
+        if (caller == owner) {
+            return true;
+        }
+        if (Modifier.isPrivate(how)) {
+            return false;
+        }
+        return caller.getClassLoader() == owner.getClassLoader() && caller.getPackageName().equals(owner.getPackageName())
+                || Modifier.isProtected(how) && Modifier.isPublic(owner.getModifiers()) && owner.isAssignableFrom(caller)
+                        && (Modifier.isStatic(how) || caller.isInstance(target));
+    }
+
     private static void fallback(Field f, Object target, Object value, Throwable failure) throws IllegalAccessException {
         if (!finalBitCleared(f)) {
+            if (failure instanceof IllegalAccessException && allowed(f, target)) {
+                try {
+                    Field own = f.getDeclaringClass().getDeclaredField(f.getName());
+                    own.setAccessible(true);
+                    own.set(target, value);
+                    return;
+                } catch (NoSuchFieldException e) {
+                    // Then as Java said.
+                }
+            }
             if (failure instanceof IllegalAccessException iae) throw iae;
             if (failure instanceof RuntimeException re) throw re;
             throw (Error) failure;

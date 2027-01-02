@@ -15,6 +15,7 @@ Mods are never changed on your disk. What Java 25 or LWJGL 3 would refuse is put
 | ModernSound, and The Cloud Client Experience modpack | Start with the game |
 | TexFix next to FoamFix | Items keep their sides. A mistake in TexFix is corrected as it loads. |
 | Storage Drawers, built from its source | Starts with the game. Two slow spots are corrected as it loads. |
+| Chisels & Bits, built from its source | Its carved blocks are corrected as they load. |
 | Tinkers' Construct, built from its source | Its tools and tables are corrected as they load. |
 | Mods with Mixin 0.7 | A test mod, in every release |
 
