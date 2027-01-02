@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "nether=false": { "model": "resourcefulcrops:ore" },
+    "nether=true": { "model": "resourcefulcrops:ore_nether" }
+  }
+}

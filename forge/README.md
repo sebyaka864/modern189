@@ -38,6 +38,7 @@ the patches in `patches/`. Same API and same Minecraft patches as the official j
 | `0031-config-screens` | Mods' settings screens lost what was typed on a resize; Undo left a right value red; the restart question came the wrong way round |
 | `0032-classes-for-newer-java` | The remapper read classes made for newer Javas and stopped the game |
 | `0033-known-bugs-of-the-game` | Minecraft's own: clicks made while loading pressed main menu buttons; a spectated mob's shader in third person; a new world made over one with a damaged `level.dat`; Steve for everyone in the spectator menu; Controls crashed with two categories of one name; mobs inside the fence they touched after a load; no arm swing from Haste V; slimes healed by a load; no hunger bar in boats and minecarts; the action bar's last flash |
+| `0034-one-config-api` | `@Config` and `ConfigManager` with the names of Forge 1.12, written anew: one class is the file, the limits and the screen. Changes in the screen reach the fields by themselves, wrong values fall back. Mods without a settings screen get one made from their `@Config` classes or their `Configuration` files. Checked by `tools/ConfigCheck.java` |
 
 `forge/resources/` replaces files in Forge's jar: `assets/fml/textures/gui/forge.gif` is the loading screen's corner logo,
 drawn by `tools/SplashLogo.java`. The path stays the same because every instance's `config/splash.properties` names it.

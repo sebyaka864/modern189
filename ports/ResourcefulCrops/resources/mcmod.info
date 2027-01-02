@@ -1,0 +1,14 @@
+[
+  {
+    "modid": "resourcefulcrops",
+    "name": "Resourceful Crops",
+    "description": "Crops for any resource, one small JSON file each.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/TehNut/ResourcefulCrops",
+    "authorList": [
+      "TehNut"
+    ],
+    "credits": "Rhodox, BBoldt and Ganzu for textures. 1.8.9 port by modern189."
+  }
+]

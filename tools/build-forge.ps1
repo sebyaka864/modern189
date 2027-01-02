@@ -88,4 +88,8 @@ if ($LASTEXITCODE -ne 0) { throw "PlainPatches does not compile" }
 if ($LASTEXITCODE -ne 0) { throw "The patches were not unpacked" }
 $check = java -cp "$out;$((Get-Content (Join-Path $root 'run\classpath.txt') -Raw).Trim())" (Join-Path $PSScriptRoot "ForgeCheck.java")
 if ("$check" -notlike "*RESULT forge PASS*") { throw "The patched Forge failed its check: $check" }
+# The guava the game came with: without the agent nothing replaces what newer ones left out.
+$guava = Get-ChildItem $gradleHome -Recurse -Filter guava-17.0.jar | Select-Object -First 1
+$check = java -cp "$($guava.FullName);$out;$((Get-Content (Join-Path $root 'run\classpath.txt') -Raw).Trim())" (Join-Path $PSScriptRoot "ConfigCheck.java")
+if ("$check" -notlike "*RESULT config PASS*") { throw "The config classes failed their check: $check" }
 "built $out"

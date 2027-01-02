@@ -1,0 +1,23 @@
+itemGroup.resourcefulcrops=Resourceful Crops
+
+item.resourcefulcrops.seed.name=%s Seeds
+item.resourcefulcrops.pouch.name=%s Pouch
+item.resourcefulcrops.shard.name=%s Shards
+item.resourcefulcrops.essence.name=Gaianite Essence
+item.resourcefulcrops.essence.mundane.name=Mundane Gaianite Essence
+item.resourcefulcrops.essence.magical.name=Magical Gaianite Essence
+item.resourcefulcrops.essence.infused.name=Infused Gaianite Essence
+item.resourcefulcrops.essence.arcane.name=Arcane Gaianite Essence
+item.resourcefulcrops.stone.mundane.name=Mundane Stone of Creation
+item.resourcefulcrops.stone.magical.name=Magical Stone of Creation
+item.resourcefulcrops.stone.infused.name=Infused Stone of Creation
+item.resourcefulcrops.stone.arcane.name=Arcane Stone of Creation
+item.resourcefulcrops.stone.true.name=True Stone of Creation
+
+tile.resourcefulcrops.ore.false.name=Gaianite Ore
+tile.resourcefulcrops.ore.true.name=Nether Gaianite Ore
+
+info.resourcefulcrops.invalid=No file for this seed
+info.resourcefulcrops.tier=Tier: %d
+info.resourcefulcrops.light=Grows in light %d to %d
+info.resourcefulcrops.below=Needs %s under the soil

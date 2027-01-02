@@ -1,0 +1,6 @@
+{
+  "parent": "resourcefulcrops:item/flat",
+  "textures": {
+    "layer0": "resourcefulcrops:items/dust_1"
+  }
+}

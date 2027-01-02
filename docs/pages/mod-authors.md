@@ -22,6 +22,32 @@ Build your mod as you always did: Java 8, Forge 1.8.9, LWJGL 2. It needs nothing
 
 LWJGL 2 calls keep their names and their results. `Mouse.getEventDWheel` is still 120 for one notch, and key codes are the old ones.
 
+## Settings with one class
+
+Forge 1.12's `@Config` is in modern189's Forge, with the same names:
+
+```java
+@Config(modid = "yourmod")
+public class Settings {
+    @Config.Comment("How far the light reaches.")
+    @Config.RangeInt(min = 1, max = 16)
+    public static int reach = 8;
+
+    @Config.RequiresMcRestart
+    public static boolean ores = true;
+}
+```
+
+That is all. `config/yourmod.cfg` is read into the fields before `preInit`, and the Config button in the mod list opens a screen with them. Numbers, booleans, text, enums, arrays, maps and objects with fields of their own work.
+
+- A change in the screen is in the field at once. `OnConfigChangedEvent` still tells you about it.
+- After changing a field yourself, call `ConfigManager.sync("yourmod", Config.Type.INSTANCE)` to save it.
+- A wrong value in the file never stops the game: a number becomes the nearest one allowed, anything else the default.
+
+On another Forge the annotations do nothing and the fields keep their defaults, as long as you don't call `ConfigManager`. To need modern189, write `dependencies = "required-after:modern189"`.
+
+A mod with the old `Configuration` and no screen gets a screen too. It reads its file at the start, so a change asks for a restart.
+
 ## Worth avoiding
 
 - `System.exit` traps that use a `SecurityManager`. Java has none any more.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.37
+
+Mods can describe their settings once, and every mod's settings can be changed in the game.
+
+### Feature
+- **mod authors:** Forge 1.12's `@Config` works on 1.8.9. A class with the settings is enough: the file, the limits and the screen come from it. The page For mod authors shows how.
+- **mod list:** The Config button works for mods that bring no screen of their own but have a settings file made with Forge. Those read their file when the game starts, so the screen asks for a restart.
+
+### Bug Fix
+- **mod settings:** In the `@Config` classes, a wrong value in a file no longer stops the game as it can on 1.12. A number out of range becomes the nearest one allowed, and anything else the default.
+
+### Other
+- **ports:** The source has a port of Resourceful Crops from 1.12, the first mod to use the new settings. It is a mod of its own and not part of modern189.
+
 ## 1.0.36
 
 A frame limit lets the processor rest, and frames come more evenly.
