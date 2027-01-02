@@ -35,11 +35,11 @@ public class WidenAccess {
                 continue;
             }
             String[] parts = line.split("\\s+");
-            if (!parts[0].equals("public") || parts.length != 3 || !parts[2].startsWith("field_")) {
+            if (!parts[0].matches("public(-f)?") || parts.length != 3 || !parts[2].startsWith("field_")) {
                 throw new IllegalArgumentException("not supported: " + line);
             }
             wanted.computeIfAbsent(parts[1].replace('.', '/') + ".class", k -> new HashSet<>())
-                    .add(names.getOrDefault(parts[2], parts[2]));
+                    .add(names.getOrDefault(parts[2], parts[2]) + parts[0].substring("public".length()));
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipFile in = new ZipFile(args[2]); ZipOutputStream out = new ZipOutputStream(bytes)) {
@@ -71,8 +71,9 @@ public class WidenAccess {
         new ClassReader(data).accept(new ClassVisitor(Opcodes.ASM5, writer) {
             @Override
             public FieldVisitor visitField(int access, String name, String desc, String signature, Object value) {
-                if (fields.remove(name)) {
-                    access = access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PUBLIC;
+                boolean notFinal = fields.remove(name + "-f");
+                if (notFinal || fields.remove(name)) {
+                    access = access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED | (notFinal ? Opcodes.ACC_FINAL : 0)) | Opcodes.ACC_PUBLIC;
                 }
                 return super.visitField(access, name, desc, signature, value);
             }

@@ -1,0 +1,9 @@
+options.search=Пошук
+options.showAll=Всі
+options.showConflicts=Конфлікти
+options.showNone=Не прив'язані
+options.sort=Сортувати
+options.sortNone=Ні
+options.sortAZ=A->Z
+options.sortZA=Z->A
+options.confirmReset=Підтвердити скидання!

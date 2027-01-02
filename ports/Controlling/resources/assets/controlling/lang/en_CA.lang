@@ -1,0 +1,9 @@
+options.search=Search
+options.showAll=Show All
+options.showConflicts=Show Conflicts
+options.showNone=Show Unbound
+options.sort=Sort
+options.sortNone=None
+options.sortAZ=A->Zed
+options.sortZA=Zed->A
+options.confirmReset=Confirm?

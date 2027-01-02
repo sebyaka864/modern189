@@ -1,0 +1,9 @@
+options.search=Suchen
+options.showAll=Alle anzeigen
+options.showConflicts=Konfl. anzeig.
+options.showNone=Unben. anzeig.
+options.sort=Sortieren nach
+options.sortNone=(nichts)
+options.sortAZ=A->Z
+options.sortZA=Z->A
+options.confirmReset=Möchtest du wirklich zurücksetzen?

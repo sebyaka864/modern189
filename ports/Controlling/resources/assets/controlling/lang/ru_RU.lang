@@ -1,0 +1,9 @@
+options.search=Поиск
+options.showAll=Показать все
+options.showConflicts=Показать конфликтующие
+options.showNone=Показать не привязанные
+options.sort=Сортировать
+options.sortNone=Ничего
+options.sortAZ=A->Я
+options.sortZA=Я->A
+options.confirmReset=Подтвердить?

@@ -1,0 +1,14 @@
+[
+  {
+    "modid": "controlling",
+    "name": "Controlling",
+    "description": "Search, sort and filter the keys in Controls, and see which ones share a key.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/jaredlll08/Controlling",
+    "authorList": [
+      "Jaredlll08"
+    ],
+    "credits": "Translations by Controlling's contributors. Continued for 1.8.9 by modern189."
+  }
+]

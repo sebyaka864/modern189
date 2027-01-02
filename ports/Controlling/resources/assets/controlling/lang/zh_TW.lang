@@ -1,0 +1,9 @@
+options.search=搜尋
+options.showAll=顯示全部
+options.showConflicts=顯示衝突
+options.showNone=顯示未綁定
+options.sort=排序
+options.sortNone=無
+options.sortAZ=A 至 Z
+options.sortZA=Z 至 A
+options.confirmReset=確認？

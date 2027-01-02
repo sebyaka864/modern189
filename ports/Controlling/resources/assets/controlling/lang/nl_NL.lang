@@ -1,0 +1,9 @@
+options.search=Search
+options.showAll=Toon alles
+options.showConflicts=Toon conflicten
+options.showNone=Toon niet-toegewezen
+options.sort=Sorteren
+options.sortNone=Geen
+options.sortAZ=A->Z
+options.sortZA=Z->A
+options.confirmReset=Weet je het zeker?

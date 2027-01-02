@@ -48,6 +48,20 @@ On a server without the mod there is no exhaustion, and saturation is what the s
 
 Tested in a world of one player, next to Corvid and Just Enough Items. Not tested yet: a dedicated server, and Forge without modern189.
 
+## Controlling 7.1.0
+
+[Download the mod](ports/Controlling-1.8.9-7.1.0.jar) (18 KB)
+
+Jaredlll08's search for the Controls screen, continued from the last version for 1.8.9 (7.0.0). Remove the old file first.
+
+- **Search:** by name, group or key. Type one letter to see what is on that key.
+- **Conflicts:** show only the keys used twice. Point at one to see what else uses it.
+- **Unbound and sorting:** show only what has no key, or sort from A to Z.
+- **Reset Keys:** asks before it resets them all.
+- **The game's own screen:** it gets one more row and is not replaced, so other mods' changes to it stay.
+
+Tested next to Corvid and Just Enough Items. Not tested yet: Forge without modern189, and large modpacks.
+
 ## Who made them
 
-Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems) and Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops), both under the MIT licence. AppleSkin is by [squeek502](https://github.com/squeek502/AppleSkin), who gave it to the public domain. Each file holds its licence. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.
+Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems), Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops) and Controlling by [Jaredlll08](https://github.com/jaredlll08/Controlling), all under the MIT licence. AppleSkin is by [squeek502](https://github.com/squeek502/AppleSkin), who gave it to the public domain. Each file holds its licence. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.
