@@ -4,7 +4,7 @@ about: It comes with the Corvid launcher, which installs it and keeps it up to d
 
 ## With Corvid
 
-1. Download the [Corvid launcher](../#download) for Windows, macOS or Linux.
+1. Download the [Corvid launcher](https://sebyaka864.github.io/corvid-client/#download) for Windows, macOS or Linux.
 2. Sign in with the Microsoft account that owns Minecraft: Java Edition.
 3. Press **Play**. The launcher gets Minecraft 1.8.9, Java and modern189.
 
