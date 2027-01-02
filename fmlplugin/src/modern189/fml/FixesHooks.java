@@ -322,6 +322,19 @@ public final class FixesHooks {
         }
     }
 
+    /**
+     * TexFix empties a picture's list of pixels and reads the picture again when something asks for them. That gives the
+     * picture another list, so the one that was asked stayed empty: it gets the pixels, and is the picture's own again.
+     */
+    public static void pixelsAgain(java.util.List<int[][]> asked, net.minecraft.client.renderer.texture.TextureAtlasSprite picture) {
+        java.util.List<int[][]> read = new java.util.ArrayList<int[][]>();
+        for (int i = 0; i < picture.func_110970_k(); i++) {
+            read.add(picture.func_147965_a(i));
+        }
+        asked.addAll(read);
+        picture.func_110968_a(asked);
+    }
+
     /** Apart from the rest, which a dedicated server loads too. */
     private static final class Client {
         static boolean left(INetHandler handler) {

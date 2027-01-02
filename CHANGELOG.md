@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.42
+
+Items are whole again in packs with TexFix and FoamFix.
+
+### Bug Fix
+- **texfix:** Next to FoamFix, flat items in the hand and on the ground have their sides again. TexFix looks for pictures in "texures", found none and wrote an error for each.
+
 ## 1.0.41
 
 Pictures reach the graphics card without 16 MB of memory for each.

@@ -52,6 +52,7 @@ public final class FixesTest {
             numberFields();
             patchedClassesLoad();
             packetsAfterLeaving();
+            pixelsAgain();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -559,6 +560,23 @@ public final class FixesTest {
             game.set(null, before);
         }
         System.out.println("[m189test] RESULT packets-after-leaving " + ("1011".equals(got.toString()) ? "PASS" : "FAIL") + " " + got);
+    }
+
+    /** As TexFix does it: the list that is asked is empty and the picture, read again, has another one. */
+    private static void pixelsAgain() throws Exception {
+        Class<?> type = Class.forName("net.minecraft.client.renderer.texture.TextureAtlasSprite");
+        java.lang.reflect.Constructor<?> make = type.getDeclaredConstructor(String.class);
+        make.setAccessible(true);
+        Object picture = make.newInstance("m189test:items/picture");
+        List<int[][]> asked = new ArrayList<int[][]>(), other = new ArrayList<int[][]>();
+        int[][] pixels = {{1}};
+        other.add(pixels);
+        type.getMethod("func_110968_a", List.class).invoke(picture, other);
+        FixesHooks.class.getMethod("pixelsAgain", List.class, type).invoke(null, asked, picture);
+        boolean has = asked.size() == 1 && asked.get(0) == pixels;
+        asked.clear();
+        boolean own = (Integer) type.getMethod("func_110970_k").invoke(picture) == 0;
+        System.out.println("[m189test] RESULT pixels-again " + (has && own ? "PASS" : "FAIL") + " " + has + " " + own);
     }
 
     /** A picture goes to the graphics card whole, through an array of its own size. Needs OpenGL. */

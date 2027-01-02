@@ -46,6 +46,9 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes) {
+        if (bytes != null && transformedName.startsWith("texFix.")) {
+            return texFix(bytes, transformedName);
+        }
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
         }
@@ -444,6 +447,41 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         node.accept(writer);
         return writer.toByteArray();
+    }
+
+    /** The mod TexFix looks for pictures in "texures", so none came back: next to FoamFix, items in the hand had no sides. */
+    private static byte[] texFix(byte[] bytes, String className) {
+        if (className.equals("texFix.TextureFix")) {
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    int sites = 0;
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (insn instanceof LdcInsnNode && "texures".equals(((LdcInsnNode) insn).cst)) {
+                            ((LdcInsnNode) insn).cst = "textures";
+                            sites++;
+                        }
+                    }
+                    return sites;
+                }
+            }, 1);
+        }
+        return !className.equals("texFix.FixList") ? bytes : patch(bytes, className, new Patcher() {
+            public int apply(MethodNode m) {
+                for (AbstractInsnNode insn = m.instructions.getFirst(); m.name.equals("reload") && insn != null; insn = insn.getNext()) {
+                    if (isCall(insn, INVOKESTATIC, "texFix/TextureFix", "reloadTextureData")) {
+                        String picture = "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;";
+                        InsnList code = new InsnList();
+                        code.add(new VarInsnNode(ALOAD, 0));
+                        code.add(new VarInsnNode(ALOAD, 0));
+                        code.add(new FieldInsnNode(GETFIELD, "texFix/FixList", "sprite", picture));
+                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "pixelsAgain", "(Ljava/util/List;" + picture + ")V", false));
+                        m.instructions.insert(insn, code);
+                        return 1;
+                    }
+                }
+                return 0;
+            }
+        }, 1);
     }
 
     private static final int MOST_PIXELS = 4194304;
