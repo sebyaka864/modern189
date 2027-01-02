@@ -5,8 +5,8 @@
 Less work for the tools and tables of Tinkers' Construct.
 
 ### Performance
-- **tinkers' construct:** A tool's model is put together once for each look, no longer every time it is drawn. Corvid can then reuse what it has drawn, too.
-- **tinkers' construct:** A table with nothing on it is baked once for each wood and direction, no longer for every frame as an item and every time its part of the world is made. That takes 0.5 microseconds instead of 23 to 31, measured without the game.
+- **mods:** The model of a tool from Tinkers' Construct is put together once for each look, no longer every time it is drawn. Corvid can then reuse what it has drawn, too.
+- **mods:** A table of Tinkers' Construct with nothing on it is baked once for each wood and direction, no longer for every frame as an item and every time its part of the world is made. That takes 0.5 microseconds instead of 23 to 31, measured without the game.
 
 ## 1.0.45
 
