@@ -60,6 +60,7 @@ public final class FixesTest {
             sidesReached();
             assetNames();
             chiseledBits();
+            passingMaps();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
@@ -196,6 +197,38 @@ public final class FixesTest {
         states.clear();
         wrong += states.containsKey(0) || states.size() != 0 ? 1 : 0;
         System.out.println("[m189test] RESULT chiseled-bits " + (wrong == 0 && joined > 1000 ? "PASS " : "FAIL ") + joined + " joined, " + wrong + " wrong");
+    }
+
+    /** The lists of Blood Magic: an item nobody has any more is forgotten, and each server has its own by dimension. */
+    private static void passingMaps() throws InterruptedException {
+        final java.util.HashMap<Object, Object> items = new modern189.fml.FixesMaps.Passing<Object, Object>();
+        Object worn = new Object();
+        items.put(worn, "worn");
+        for (int i = 0; i < 1000; i++) {
+            items.put(new Object(), new byte[1024]);
+        }
+        for (int i = 0; i < 50 && items.size() > 1; i++) {
+            System.gc();
+            Thread.sleep(10);
+        }
+        boolean forgotten = items.size() == 1 && items.containsKey(worn) && "worn".equals(items.get(worn));
+        final java.util.concurrent.ConcurrentHashMap<Integer, String> auras = new modern189.fml.FixesMaps.PerServer<String>();
+        final String[] found = new String[2];
+        for (int i = 0; i < 2; i++) {
+            final int server = i;
+            Thread thread = new Thread("Server thread") {
+                @Override
+                public void run() {
+                    found[server] = auras.get(0) + " " + auras.containsKey(0);
+                    auras.put(0, "world " + server);
+                    found[server] += " " + auras.get(0);
+                }
+            };
+            thread.start();
+            thread.join();
+        }
+        String seen = found[0] + ", " + found[1] + ", " + auras.get(0);
+        System.out.println("[m189test] RESULT passing-maps " + (forgotten && seen.equals("null false world 0, null false world 1, world 1") ? "PASS " : "FAIL ") + items.size() + ", " + seen);
     }
 
     private static void assetNames() throws ReflectiveOperationException {

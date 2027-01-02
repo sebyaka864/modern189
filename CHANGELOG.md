@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.49
+
+Blood Magic no longer fills the memory, and keeps each world's will apart.
+
+### Performance
+- **mods:** Living Armour of Blood Magic no longer fills the memory. Every tick of walking in it left a copy behind for good, about 3 MB a minute. Bound tools did the same.
+- **mods:** The server no longer reads Living Armour from its item twice in every tick for each player who wears it.
+
+### Bug Fix
+- **mods:** The demon will of Blood Magic stays in its own world. After leaving one world, the next one opened could start with the will of the first in the same chunks.
+- **mods:** The game and its own server no longer write the same list of Living Armour at once.
+
 ## 1.0.48
 
 Blocks carved with Chisels & Bits load faster, and mods can write their own private fields again.

@@ -62,6 +62,9 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         if (bytes != null && transformedName.startsWith(CHISELED.replace('/', '.'))) {
             return chiselsAndBits(bytes, transformedName);
         }
+        if (bytes != null && transformedName.startsWith("WayofTime.bloodmagic.")) {
+            return bloodMagic(bytes, transformedName.substring("WayofTime.bloodmagic.".length()), transformedName);
+        }
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
         }
@@ -559,6 +562,72 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 return 0;
             }
         }, 1);
+    }
+
+    private static final String MAPS = "modern189/fml/FixesMaps";
+
+    private static byte[] bloodMagic(byte[] bytes, String name, String className) {
+        boolean tracker = name.contains(".StatTracker") || name.equals("livingArmour.upgrade.LivingArmourUpgradeDigging");
+        if (tracker || name.equals("item.armour.ItemLivingArmour") || name.equals("item.ItemBoundTool")) {
+            // By item, armour or player, and never emptied: a walk in living armour added one for every tick.
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    return m.name.endsWith("init>") ? instead(m, "java/util/HashMap", MAPS + "$Passing") : 0;
+                }
+            }, tracker ? 0 : 1);
+        }
+        if (name.equals("demonAura.WorldDemonWillHandler")) {
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    return m.name.equals("<clinit>") ? instead(m, "java/util/concurrent/ConcurrentHashMap", MAPS + "$PerServer") : 0;
+                }
+            }, 2);
+        }
+        if (!name.equals("util.handler.EventHandler")) {
+            return bytes;
+        }
+        // In every tick of every player the armour was read from its item twice, only to see that there is one.
+        return patch(bytes, className, new Patcher() {
+            public int apply(MethodNode m) {
+                String item = "WayofTime/bloodmagic/item/armour/ItemLivingArmour", stack = "Lnet/minecraft/item/ItemStack;";
+                int sites = 0;
+                for (AbstractInsnNode insn = m.instructions.getFirst(); m.name.equals("onEntityUpdate") && insn != null; insn = insn.getNext()) {
+                    if (isCall(insn, INVOKESTATIC, item, "getLivingArmour")) {
+                        InsnList code = new InsnList();
+                        code.add(new InsnNode(DUP));
+                        code.add(new LdcInsnNode(""));
+                        code.add(new InsnNode(SWAP));
+                        // Puts it into the map, as the mod does right after this.
+                        code.add(new MethodInsnNode(INVOKESTATIC, item, "getUpgrade", "(Ljava/lang/String;" + stack + ")LWayofTime/bloodmagic/api/livingArmour/LivingArmourUpgrade;", false));
+                        code.add(new InsnNode(POP));
+                        code.add(new FieldInsnNode(GETSTATIC, item, "armourMap", "Ljava/util/Map;"));
+                        code.add(new InsnNode(SWAP));
+                        code.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/Map", "get", "(Ljava/lang/Object;)Ljava/lang/Object;", true));
+                        AbstractInsnNode last = new TypeInsnNode(CHECKCAST, "WayofTime/bloodmagic/livingArmour/LivingArmour");
+                        code.add(last);
+                        m.instructions.insert(insn, code);
+                        m.instructions.remove(insn);
+                        insn = last;
+                        sites++;
+                    }
+                }
+                return sites;
+            }
+        }, 2);
+    }
+
+    /** Another class made in place of one, where it is made empty. */
+    private static int instead(MethodNode m, String type, String with) {
+        int sites = 0;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() == NEW && ((TypeInsnNode) insn).desc.equals(type)) {
+                ((TypeInsnNode) insn).desc = with;
+            } else if (isCall(insn, INVOKESPECIAL, type, "<init>") && ((MethodInsnNode) insn).desc.equals("()V")) {
+                ((MethodInsnNode) insn).owner = with;
+                sites++;
+            }
+        }
+        return sites;
     }
 
     private static final String CHISELED = "mod/chiselsandbits/";
