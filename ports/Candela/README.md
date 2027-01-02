@@ -10,7 +10,7 @@ from the game's own rule, which is that a place has its own light, or its bright
 - `Edges`: light that came to a chunk that is not loaded is remembered, in the world's files too (`candela` in the chunk's
   data), and goes on when that chunk comes. Without the mod the game ignores that data.
 - `LightTransformer`: asks the engine first in `World.checkLightFor`, `Chunk.relightBlock`, `updateSkylightNeighborHeight`,
-  `setBlockState` and `fillChunk`. It sorts after Corvid, whose own way for the first stays unused while the mod is there.
+  `setBlockState` and `fillChunk`. Corvid carries it too, without the mod itself, and leaves the work to the mod when both are there.
   A mod's own kind of world is left to the game.
 
 Not done: light in chunks as they are first made is still the game's, and a section without blocks is not sent to the client.
