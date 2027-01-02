@@ -14,6 +14,10 @@ There is nothing else to set up, and you do not need to install Java or Forge yo
 
 Press <kbd>F3</kbd> in a world. The first line says `Minecraft 1.8.9 (1.8.9/modern189)`, and the versions of modern189 and LWJGL are on the right.
 
+## On a laptop
+
+With two graphics cards, Windows may run Java on the slower one. The name of the card is on the right in <kbd>F3</kbd>. If it is the wrong one, open Windows **Settings**, **System**, **Display**, **Graphics**, add the launcher's `javaw.exe` from `%APPDATA%\corvid\runtime`, and choose **High performance**.
+
 ## Your mods
 
 Forge mods for 1.8.9 go in as they are. Drop the jar on the launcher's window, or find it in **Browse**. [What works and what does not](mods/)

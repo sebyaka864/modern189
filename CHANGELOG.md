@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.35
+
+Mods that talk to the sound device start.
+
+### Bug Fix
+- **sound:** The game no longer stops at the start with ModernSound, which is in the modpack The Cloud Client Experience. LWJGL 2's calls for sound devices, recording and effects are there again.
+- **replay mod:** Watching a replay through a player's eyes no longer asks for a mouse call that was missing.
+- **replay mod:** Rendering a video works on graphics cards that only offer the old kind of pixel buffers.
+
 ## 1.0.34
 
 Twelve old bugs of the game are gone.

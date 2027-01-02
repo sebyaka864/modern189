@@ -27,7 +27,7 @@ foreach ($run in @(if (-not $NoLaunch) { @{ flat = $false; official = $false }, 
     $label = "flat=$($run.flat), official Forge=$($run.official)"
     ./tools/launch.ps1 -Flat:$run.flat -OfficialForge:$run.official -TimeoutSec 150 | Out-Null
     $pass = @(Get-Content run/last-launch.log | Select-String "RESULT .* PASS").Count
-    $want = if ($run.official) { 50 } else { 56 }
+    $want = if ($run.official) { 51 } else { 57 }
     if ($pass -ne $want) { throw "tests: $pass/$want PASS ($label)" }
     if (Get-Content run/last-launch.log, run/last-launch.log.err | Select-String "missing hook") { throw "missing hook ($label)" }
     $forge = if ($run.official) { "official build" } else { "modern189 build" }

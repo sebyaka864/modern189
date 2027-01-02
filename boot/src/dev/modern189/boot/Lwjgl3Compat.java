@@ -52,7 +52,8 @@ final class Lwjgl3Compat {
 
         List<Alias> aliases = new ArrayList<>();
         boolean gl = name.startsWith("org/lwjgl/opengl/");
-        boolean al = name.startsWith("org/lwjgl/openal/AL1") || name.startsWith("org/lwjgl/openal/ALC1");
+        boolean al = name.startsWith("org/lwjgl/openal/AL1") || name.startsWith("org/lwjgl/openal/ALC1")
+                || name.equals("org/lwjgl/openal/EXTEfx");
         if (gl || al) {
             for (MethodModel m : model.methods()) {
                 if (!m.flags().has(AccessFlag.STATIC) || !m.flags().has(AccessFlag.PUBLIC)) {

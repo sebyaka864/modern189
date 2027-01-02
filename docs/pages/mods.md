@@ -12,6 +12,7 @@ Mods are never changed on your disk. What Java 25 or LWJGL 3 would refuse is put
 | ReplayMod | Starts with the game |
 | OneConfig mods, such as Hytils Reborn and PolySprint | Start with the game |
 | RenderLib, and the Better PvP modpack | Start with the game |
+| ModernSound, and The Cloud Client Experience modpack | Start with the game |
 | Mods with Mixin 0.7 | A test mod, in every release |
 
 ## Will not work

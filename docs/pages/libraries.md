@@ -18,7 +18,7 @@ about: LWJGL 3.4.3, Java 25 and the other parts that are newer than in Forge 1.8
 
 LWJGL is the part that opens the window, reads the mouse and keyboard, plays sound and talks to the graphics card. Forge 1.8.9 comes with LWJGL 2, which got its last version in 2015.
 
-Mods were written for LWJGL 2, so modern189 gives them LWJGL 2's classes on top of LWJGL 3. That includes what LWJGL 3 dropped: `Quaternion`, `Sphere`, `Color`, the GLU tessellator and mipmaps, `Sys.getClipboard` and more.
+Mods were written for LWJGL 2, so modern189 gives them LWJGL 2's classes on top of LWJGL 3. That includes what LWJGL 3 dropped: `Quaternion`, `Sphere`, `Color`, the GLU tessellator and mipmaps, `Sys.getClipboard`, sound devices as `ALCdevice` objects and more.
 
 > The log says `3.4.3-snapshot`. It is the official 3.4.3: LWJGL names its own builds that way.
 

@@ -47,6 +47,7 @@ public final class FixesTest {
             locale();
             oldZip();
             oldText();
+            oldSound();
             javaItself();
             numberFields();
             patchedClassesLoad();
@@ -305,6 +306,24 @@ public final class FixesTest {
         } finally {
             file.delete();
         }
+    }
+
+    /** LWJGL 2's sound calls as the ModernSound mod makes them, on no device and on an open one. */
+    private static void oldSound() {
+        String got;
+        try {
+            boolean all = org.lwjgl.openal.ALC10.alcIsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT");
+            org.lwjgl.openal.ALCdevice device = org.lwjgl.openal.ALC10.alcOpenDevice(null);
+            java.nio.IntBuffer connected = org.lwjgl.BufferUtils.createIntBuffer(1);
+            org.lwjgl.openal.ALC10.alcGetInteger(device, 787, connected);
+            String name = org.lwjgl.openal.ALC10.alcGetString(device, 4115);
+            boolean closed = device != null && org.lwjgl.openal.ALC10.alcCloseDevice(device);
+            got = all && connected.get(0) == 1 && name != null && closed && org.lwjgl.openal.AL.getDevice() == null ? "PASS"
+                    : "FAIL " + all + " " + connected.get(0) + " " + name + " " + closed;
+        } catch (Throwable t) {
+            got = "FAIL " + t;
+        }
+        System.out.println("[m189test] RESULT old-sound " + got);
     }
 
     /** Java's classes that call something modern189 replaces in mods: a local web server, as a login in the browser uses, and its statistics. And its shared threads. */
