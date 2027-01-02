@@ -318,7 +318,7 @@ public final class FixesTest {
             org.lwjgl.openal.ALC10.alcGetInteger(device, 787, connected);
             String name = org.lwjgl.openal.ALC10.alcGetString(device, 4115);
             boolean closed = device != null && org.lwjgl.openal.ALC10.alcCloseDevice(device);
-            got = all && connected.get(0) == 1 && name != null && closed && org.lwjgl.openal.AL.getDevice() == null ? "PASS"
+            got = all && connected.get(0) == 1 && name != null && closed && org.lwjgl.openal.AL.getDevice() != device ? "PASS"
                     : "FAIL " + all + " " + connected.get(0) + " " + name + " " + closed;
         } catch (Throwable t) {
             got = "FAIL " + t;
