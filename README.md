@@ -152,7 +152,7 @@ The Forge version stays visible in the Mods screen.
 ## Running
 
 modern189 comes only with **Corvid**, the PvP client in `corvid/` (a repository of its own), whose launcher installs and
-updates it.
+updates it. To build modern189 yourself, start with `tools/setup.py`.
 
 ## Multiplayer
 
@@ -227,8 +227,9 @@ The test mod logs a `${jndi:...}` string, and it appears as plain text.
 
 ## License
 
-- All rights reserved: see [LICENSE](LICENSE).
-- `forge/` changes Minecraft Forge, which is under the LGPL-2.1; its patches are public with every Corvid release.
+- MIT: see [LICENSE](LICENSE). Corvid itself is a separate project and is not open source.
+- `forge/` changes Minecraft Forge, which is under the LGPL-2.1, and so are our patches.
+- Each mod in `ports/` has its own license, in its folder.
 - The files in `lwjgl2shim/` that come from legacy-lwjgl3 are licensed under the LGPL-2.1. See
   [lwjgl2shim/NOTICE.md](lwjgl2shim/NOTICE.md).
 - Minecraft is © Mojang. Forge is © its authors. Neither is distributed here.

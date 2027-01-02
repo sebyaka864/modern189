@@ -2,11 +2,11 @@ title: Licenses and credits
 group: Use it
 about: What modern189 is made of, and who made it.
 
-modern189 is made by the people behind Corvid. It is free to play with, and its own code is not open source.
+modern189 is made by the people behind Corvid. It is open source: [the code is on GitHub](https://github.com/sebyaka864/modern189), under the MIT license. Corvid itself is not open source.
 
 ## Under the LGPL
 
-These parts are public, [on GitHub](https://github.com/sebyaka864/corvid-client/tree/main/lgpl):
+These parts are under the LGPL instead:
 
 - **Minecraft Forge** 1.8.9, with our changes as patches. LGPL 2.1.
 - **The LWJGL 2 layer**, based on [legacy-lwjgl3](https://github.com/Zarzelcow/legacy-lwjgl3) by Zarzelcow. LGPL 2.1.

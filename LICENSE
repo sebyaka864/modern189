@@ -1,16 +1,34 @@
-Copyright (c) 2026-2027 seby. All rights reserved.
+MIT License
 
-modern189 is part of Corvid Client and comes only with it. You may use it to play with Corvid, for free. You may not copy,
-change, sell or share it, or parts of it, without written permission.
+Copyright (c) 2026-2027 seby
 
-These parts are under the GNU Lesser General Public License 2.1 (LGPL-2.1.txt), which you may use, change and share under
-its terms. Their source and how to build them: https://github.com/sebyaka864/corvid-client/tree/main/lgpl
-- forge-*.jar: Minecraft Forge 1.8.9 with our patches;
-- lwjgl2shim-*.jar: based on legacy-lwjgl3, with utility classes of LWJGL 2 (BSD license).
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Other libraries stay under their own licenses. It comes without any warranty. The author is not liable for damage from its
-use, as far as the law allows.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Versions up to 1.0.30 were published under the MIT License and stay under it.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-Corvid and modern189 are not an official Minecraft products. They are not approved by or associated with Mojang or Microsoft.
+---
+
+These parts have their own licenses:
+- Minecraft Forge with our patches (forge/, forge-*.jar) and the LWJGL 2 layer based on legacy-lwjgl3 (lwjgl2shim/,
+  lwjgl2shim-*.jar): GNU Lesser General Public License 2.1, in lwjgl2shim/LICENSE-legacy-lwjgl3 or LGPL-2.1.txt. The
+  utility classes of LWJGL 2 in that jar are under the BSD license.
+- The mods in ports/: the LICENSE file in each folder.
+- Other libraries stay under their own licenses.
+
+Corvid Client is a separate project and is not covered by this license.
+
+modern189 is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
