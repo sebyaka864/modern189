@@ -16,7 +16,7 @@ Press <kbd>F3</kbd> in a world. The first line says `Minecraft 1.8.9 (1.8.9/mode
 
 ## On a laptop
 
-With two graphics cards, Windows may run Java on the slower one. The name of the card is on the right in <kbd>F3</kbd>. If it is the wrong one, open Windows **Settings**, **System**, **Display**, **Graphics**, add the launcher's `javaw.exe` from `%APPDATA%\corvid\runtime`, and choose **High performance**.
+With two graphics cards, Windows may run Java on the slower one. The name of the card is on the right in <kbd>F3</kbd>. If it is the wrong one, open Windows **Settings**, **System**, **Display**, **Graphics**, add the `javaw.exe` the game runs on, and choose **High performance**. To find that file, right-click the game in Task Manager and choose **Open file location**.
 
 ## Your mods
 
