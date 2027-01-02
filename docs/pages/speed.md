@@ -34,7 +34,7 @@ Forge no longer unpacks its changes to Minecraft from a slow format, nor reads e
 |---|---|---|
 | The states of all blocks, and the rest of the game's lists | 29 MB | 9 MB |
 | The models of 225 flat items | 14.8 MB | 0.8 MB |
-| Files of classes already loaded, with 30 mods | 33 MB | 0 |
+| Files of classes already loaded, with 30 mods | 33 MB | Let go after the start |
 
 FoamFix is not needed: modern189 does the same for memory in its own way.
 
