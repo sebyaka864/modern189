@@ -43,7 +43,6 @@ Fixes for Minecraft's own bugs and slow spots, until 1.0.12 a separate mod calle
 | No night vision flash | No flashing in the last 10 seconds of night vision |
 | Locale fix | On Turkish and Azerbaijani systems, lowercasing works like English, so mods using `toLowerCase()` do not break on the dotless i |
 | XP orb clumping | XP orbs within 4 blocks merge into one every second, with the same total XP (like Clumps/Fixeroo). Server side only, so it does nothing on servers without modern189 |
-| Ping numbers | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 | Fast language switch | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
 | Potion levels | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
 | Straight camera | In third person one of the camera's rays ended to the side of where it should, so blocks beside the camera pulled it in |
@@ -52,8 +51,8 @@ Fixes for Minecraft's own bugs and slow spots, until 1.0.12 a separate mod calle
 
 Those that OptiFine leaves alone are in the Forge build instead: `forge/patches/0033`.
 
-They are always on. Until 1.0.19 each had a switch; four that you can see on the screen still follow `false` in
-`config/modern189.properties`, where it was chosen: `noPotionShift`, `noNightVisionFlash`, `pingNumbers` and
+They are always on. Until 1.0.19 each had a switch; three that you can see on the screen still follow `false` in
+`config/modern189.properties`, where it was chosen: `noPotionShift`, `noNightVisionFlash` and
 `noPanoramaOverlay`. What was chosen in an old `config/ninefix.properties` is carried over. An update removes the old
 NineFix jar; while one is still in the mods folder, it makes the fixes and modern189 leaves them to it.
 

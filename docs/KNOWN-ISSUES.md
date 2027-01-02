@@ -52,7 +52,7 @@ off in `config/modern189.properties` unless marked "always".
 | A modern189 feature that fails | Switched off with one log line and stack trace; the game goes on |
 | Menu framerate 60, background framerate 60, minimized 10 | The video setting still wins when lower |
 | Screenshots saved in the background (always) | |
-| Fixes that were the NineFix mod (always) | See the README's [Fixes](../README.md#fixes): ping numbers in the tab list, no night vision flash... |
+| Fixes that were the NineFix mod (always) | See the README's [Fixes](../README.md#fixes): no night vision flash... |
 | Snooper off (always) | No usage statistics to Mojang |
 | 3D Anaglyph removed (always) | |
 | Cursor centered when a screen opens (always) | As with LWJGL 2 |

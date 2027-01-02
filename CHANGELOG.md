@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.47
+
+Ping numbers leave modern189, and the page of the ported mods says only what each mod does.
+
+### Other
+- **player list:** Ping is shown as bars again, as in Minecraft. Corvid's Tab List still has it as a number. An old `pingNumbers` line in the settings does nothing.
+- **ports:** Candela 1.0.1 works the same as 1.0.0. Corvid now has it inside.
+
 ## 1.0.46
 
 Less work for the tools and tables of Tinkers' Construct.

@@ -240,7 +240,6 @@ public final class FixesHooks {
     private static final double CLUMP_RADIUS = 4.0;
 
     /** Counted for the test mod. */
-    public static int pingsDrawn;
 
     public static void clumpXp(net.minecraft.entity.item.EntityXPOrb orb) {
         if (orb.field_70128_L || orb.field_70170_p == null || orb.field_70170_p.field_72995_K || orb.field_70173_aa % 20 != 0) {
@@ -261,25 +260,6 @@ public final class FixesHooks {
             orb.field_70531_b = Math.min(orb.field_70531_b, other.field_70531_b);
             other.func_70106_y();
         }
-    }
-
-    // Ping numbers: the tab list shows the ping in milliseconds instead of the five bars; its column is made wider.
-
-    public static int pingColumn(int vanilla) {
-        return 26;
-    }
-
-    public static boolean drawPing(int width, int x, int y, net.minecraft.client.network.NetworkPlayerInfo player) {
-        int ping = player.func_178853_c();
-        if (ping < 0) {
-            return false;
-        }
-        int color = ping < 150 ? 0x55FF55 : ping < 300 ? 0xFFFF55 : ping < 600 ? 0xFFAA00 : 0xFF5555;
-        String text = String.valueOf(Math.min(ping, 9999));
-        net.minecraft.client.gui.FontRenderer font = net.minecraft.client.Minecraft.func_71410_x().field_71466_p;
-        font.func_175063_a(text, x + width - 1 - font.func_78256_a(text), y, color);
-        pingsDrawn++;
-        return true;
     }
 
     // Fast language switching: picking a language reloaded every resource (textures, models, sounds), which takes

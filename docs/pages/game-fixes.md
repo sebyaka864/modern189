@@ -44,7 +44,6 @@ They are always on, unless there is a switch in [Settings](settings/).
 ## Chat, names and menus
 
 - **Sent messages:** the arrow up key still has them after you change worlds.
-- **Ping:** the player list shows it in milliseconds instead of bars.
 - **Narrow text:** text with almost no room for it no longer crashes the game.
 - **Controls:** the screen opens when two mods name their group of keys the same.
 - **Early clicks:** clicks made while the game loads no longer press a button in the main menu.

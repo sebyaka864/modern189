@@ -4,13 +4,11 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-import modern189.fml.FixesHooks;
 
 /**
  * Runs once {@link WorldTest} has opened a world: the fixes that only act in one, checked against what really happens
@@ -20,7 +18,6 @@ public final class FixesWorldTest {
     private static final int ORBS = 10, ORB_XP = 5;
 
     private int ticks;
-    private boolean tabDrawn;
     private Object mc;
     private Class<?> mcClass;
     private Object settings;
@@ -59,28 +56,6 @@ public final class FixesWorldTest {
             System.out.println("[m189test] RESULT world FAIL " + t);
             t.printStackTrace();
             done();
-        }
-    }
-
-    @SubscribeEvent
-    public void overlay(RenderGameOverlayEvent.Post event) {
-        if (tabDrawn || ticks < 20 || event.type != RenderGameOverlayEvent.ElementType.ALL) {
-            return;
-        }
-        tabDrawn = true;
-        try {
-            Object ingame = mcClass.getField("field_71456_v").get(mc);
-            Object tab = ingame.getClass().getMethod("func_175181_h").invoke(ingame);
-            Object world = mcClass.getField("field_71441_e").get(mc);
-            Object scoreboard = world.getClass().getMethod("func_96441_U").invoke(world);
-            for (Method m : tab.getClass().getMethods()) {
-                if (m.getName().equals("func_175249_a") && m.getParameterTypes().length == 3) {
-                    m.invoke(tab, 400, scoreboard, null);
-                }
-            }
-        } catch (Throwable t) {
-            System.out.println("[m189test] RESULT ping-numbers FAIL " + t);
-            t.printStackTrace();
         }
     }
 
@@ -244,9 +219,6 @@ public final class FixesWorldTest {
 
     private void finish() throws ReflectiveOperationException {
         System.out.println("[m189test] RESULT xp-clumping " + orbResult.get());
-        boolean ping = tabDrawn && FixesHooks.pingsDrawn > 0;
-        System.out.println("[m189test] RESULT ping-numbers " + (ping ? "PASS" : "FAIL") + " tab list drawn: " + tabDrawn
-                + ", ping numbers drawn: " + FixesHooks.pingsDrawn);
         if (!Boolean.getBoolean("m189test.officialForge")) {
             beaconOnce();
         }

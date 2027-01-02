@@ -36,7 +36,6 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
     // Seen on the screen, and could be switched off until 1.0.19: what was chosen in config/modern189.properties stays.
     private static final boolean NO_POTION_SHIFT = Modern189Config.get("noPotionShift", true);
     private static final boolean NO_NIGHT_VISION_FLASH = Modern189Config.get("noNightVisionFlash", true);
-    private static final boolean PING_NUMBERS = Modern189Config.get("pingNumbers", true);
     private static final boolean NO_PANORAMA_OVERLAY = Modern189Config.get("noPanoramaOverlay", true);
 
     private static final String HOOKS = "modern189/fml/FixesHooks";
@@ -208,39 +207,6 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                     return 1;
                 }
             }, 1);
-        }
-        if (PING_NUMBERS && "net.minecraft.client.gui.GuiPlayerTabOverlay".equals(transformedName)) {
-            return patch(bytes, transformedName, new Patcher() {
-                public int apply(MethodNode m) {
-                    if (m.name.equals("func_175249_a")) {
-                        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                            if (insn.getOpcode() == BIPUSH && ((IntInsnNode) insn).operand == 13) {
-                                m.instructions.insert(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "pingColumn", "(I)I", false));
-                                return 1;
-                            }
-                        }
-                        return 0;
-                    }
-                    String player = "net/minecraft/client/network/NetworkPlayerInfo";
-                    if (m.name.equals("func_175245_a") && m.desc.equals("(IIIL" + player + ";)V")) {
-                        LabelNode vanilla = new LabelNode();
-                        InsnList code = new InsnList();
-                        code.add(new VarInsnNode(ILOAD, 1));
-                        code.add(new VarInsnNode(ILOAD, 2));
-                        code.add(new VarInsnNode(ILOAD, 3));
-                        code.add(new VarInsnNode(ALOAD, 4));
-                        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "drawPing", "(IIIL" + player + ";)Z", false));
-                        code.add(new JumpInsnNode(IFEQ, vanilla));
-                        code.add(new InsnNode(RETURN));
-                        code.add(vanilla);
-                        code.add(new FrameNode(F_NEW, 5, new Object[] {"net/minecraft/client/gui/GuiPlayerTabOverlay",
-                                INTEGER, INTEGER, INTEGER, player}, 0, new Object[0]));
-                        m.instructions.insert(code);
-                        return 1;
-                    }
-                    return 0;
-                }
-            }, 2);
         }
         if ("net.minecraft.client.gui.GuiLanguage$List".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {

@@ -28,7 +28,6 @@ These fixes are on, and have no line until you write one. Put `=false` after the
 
 | Line | What it does |
 |---|---|
-| `pingNumbers` | Ping as a number in the player list |
 | `noNightVisionFlash` | No flashing when night vision runs out |
 | `noPotionShift` | The inventory stays in the middle |
 | `noPanoramaOverlay` | A clear panorama in the main menu |
