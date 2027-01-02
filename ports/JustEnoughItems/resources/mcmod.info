@@ -1,0 +1,15 @@
+[
+{
+  "modid": "JEI",
+  "name": "Just Enough Items",
+  "description": "Simple recipe and item helper.",
+  "version": "${version}",
+  "mcversion": "1.8.9",
+  "url": "https://github.com/mezz/JustEnoughItems",
+  "updateUrl": "",
+  "authorList": ["mezz"],
+  "logoFile": "",
+  "screenshots": [],
+  "dependencies": []
+}
+]

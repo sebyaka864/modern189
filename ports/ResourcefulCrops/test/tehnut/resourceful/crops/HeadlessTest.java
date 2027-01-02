@@ -75,6 +75,7 @@ public final class HeadlessTest {
         player.capabilities.allowEdit = true;
         CropsChecks.all(world, player);
         System.out.println(CropsChecks.failed == 0 ? "RESULT crops PASS" : "RESULT crops FAIL");
+        System.exit(CropsChecks.failed == 0 ? 0 : 1);
     }
 
     private static int id = 3000;
