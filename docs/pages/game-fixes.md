@@ -15,8 +15,14 @@ They are always on, unless there is a switch in [Settings](settings/).
 - **Damaged worlds:** a new world is never made over one whose `level.dat` cannot be read.
 - **Customized worlds:** the number fields can be changed on systems that write numbers with a comma.
 
+- **Red sand:** sand that falls while a world is being made keeps its colour.
+- **Light:** in a saved chunk, a change is checked from the lowest ground nearby, not from the bottom of the world.
+- **Hardcore:** the button on the death screen leaves the world. It went on behind the main menu.
+
 ## Inventory and items
 
+- **Enchanting table:** Shift + click on a stack of named items moves one with its name. It lost the name and everything else it had.
+- **Book and quill:** one you named before writing in it can be written in.
 - **Potion effects:** the inventory stays in the middle while you have effects.
 - **Levels above X:** enchantments show as Sharpness XV, not `enchantment.level.15`. Potions above IV show their level too.
 - **Experience orbs:** orbs near each other merge, with the same total. In your own worlds only.
@@ -28,6 +34,10 @@ They are always on, unless there is a switch in [Settings](settings/).
 - **Third person:** the camera no longer stops for blocks beside it that are not in its way.
 - **Haste V and above:** your arm swings. It stood still.
 - **Night vision:** no flashing in the last 10 seconds.
+- **Soul sand:** the sky and the fog no longer go dark while you stand on it. Without OptiFine.
+- **Fog with night vision:** no wrong colour where the fog is black. Without OptiFine.
+- **Beacons:** each is drawn once, not twice. Without OptiFine.
+- **Riding mobs:** the head of a spider jockey's skeleton looks where it should. Without OptiFine.
 - **Spectator:** the teleport menu shows the players' own skins, not Steve for everyone. Going into a creeper, spider or enderman in third person no longer changes the colours of the screen.
 
 ## Chat, names and menus

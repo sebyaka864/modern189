@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.38
+
+More old bugs of 1.8.9 are gone, most of them fixed by Forge only in later versions.
+
+### Feature
+- **ports:** Just Enough Items 2.29.1 and Resourceful Crops 3.0.0 for 1.8.9 can be downloaded from modern189's site. They are mods of their own and not part of modern189.
+
+### Performance
+- **start:** Forge looks up the annotations of all mods in one go. With 100 mods that took about 15 ms instead of 160 in a test without the game.
+- **light:** In a saved chunk, a change is checked from the lowest ground nearby, not from the bottom of the world.
+- **memory:** Maps you looked at, the last two that fought and worlds with redstone torches no longer stay in memory after you leave.
+
+### Bug Fix
+- **enchanting table:** Shift + click on a stack of named items moves one with its name. It lost the name and everything else it had.
+- **book and quill:** One you named before writing in it can be written in.
+- **hardcore:** The button on the death screen leaves the world. It went on behind the main menu.
+- **worlds:** Red sand that falls while a world is being made no longer becomes sand.
+- **without OptiFine:** Each beacon is drawn once. It was drawn twice, and the beam looked brighter than it should.
+- **without OptiFine:** The head of a mob that rides another one looks where it should.
+- **without OptiFine:** The sky and the fog no longer go dark while you stand on soul sand.
+- **without OptiFine:** With night vision, the fog has no wrong colour where it is black.
+
 ## 1.0.37
 
 Mods can describe their settings once, and every mod's settings can be changed in the game.

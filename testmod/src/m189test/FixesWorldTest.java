@@ -113,6 +113,58 @@ public final class FixesWorldTest {
         if (!Boolean.getBoolean("m189test.officialForge")) {
             spectatorSkin();
             FMLCommonHandler.instance().bus().register(new BoatTest());
+            deletedTexture();
+            final int[] at = {(int) Math.floor(x) - 27, (int) Math.floor(y), (int) Math.floor(z) + 3};
+            schedule(server, new Runnable() {
+                public void run() {
+                    try {
+                        Object beacon = Class.forName("net.minecraft.init.Blocks").getField("field_150461_bJ").get(null);
+                        world.getClass().getMethod("func_175656_a", Class.forName("net.minecraft.util.BlockPos"), Class.forName("net.minecraft.block.state.IBlockState"))
+                                .invoke(world, Class.forName("net.minecraft.util.BlockPos").getConstructor(int.class, int.class, int.class).newInstance(at[0], at[1], at[2]),
+                                        beacon.getClass().getMethod("func_176223_P").invoke(beacon));
+                    } catch (Throwable t) {
+                        t.printStackTrace(); // the count below is 0 then
+                    }
+                }
+            });
+        }
+    }
+
+    /** A deleted texture is forgotten: its number soon belongs to another one. */
+    private void deletedTexture() {
+        try {
+            Object textures = mcClass.getMethod("func_110434_K").invoke(mc);
+            Class<?> dynamic = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture");
+            Object at = textures.getClass().getMethod("func_110578_a", String.class, dynamic)
+                    .invoke(textures, "m189test", dynamic.getConstructor(int.class, int.class).newInstance(4, 4));
+            java.util.Map<?, ?> all = (java.util.Map<?, ?>) field(textures, "field_110585_a");
+            boolean there = all.containsKey(at);
+            textures.getClass().getMethod("func_147645_c", at.getClass()).invoke(textures, at);
+            System.out.println("[m189test] RESULT deleted-texture " + (there && !all.containsKey(at) ? "PASS" : "FAIL") + " known before " + there + ", after " + all.containsKey(at));
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT deleted-texture FAIL " + t);
+            t.printStackTrace();
+        }
+    }
+
+    /** A beacon is in the list of those seen from everywhere, and no longer in its section's too: it was drawn twice. */
+    private void beaconOnce() {
+        try {
+            Object global = field(mc, "field_71438_f");
+            int everywhere = 0, sections = 0;
+            for (Object tile : (java.util.Collection<?>) field(global, "field_181024_n")) {
+                everywhere += tile.getClass().getSimpleName().equals("TileEntityBeacon") ? 1 : 0;
+            }
+            for (Object section : (Object[]) field(field(global, "field_175008_n"), "field_178164_f")) {
+                Object compiled = section.getClass().getMethod("func_178571_g").invoke(section);
+                for (Object tile : (List<?>) compiled.getClass().getMethod("func_178485_b").invoke(compiled)) {
+                    sections += tile.getClass().getSimpleName().equals("TileEntityBeacon") ? 1 : 0;
+                }
+            }
+            System.out.println("[m189test] RESULT beacon-once " + (everywhere == 1 && sections == 0 ? "PASS" : "FAIL") + " in the world's list " + everywhere + ", in sections " + sections);
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT beacon-once FAIL " + t);
+            t.printStackTrace();
         }
     }
 
@@ -195,6 +247,9 @@ public final class FixesWorldTest {
         boolean ping = tabDrawn && FixesHooks.pingsDrawn > 0;
         System.out.println("[m189test] RESULT ping-numbers " + (ping ? "PASS" : "FAIL") + " tab list drawn: " + tabDrawn
                 + ", ping numbers drawn: " + FixesHooks.pingsDrawn);
+        if (!Boolean.getBoolean("m189test.officialForge")) {
+            beaconOnce();
+        }
         done();
     }
 

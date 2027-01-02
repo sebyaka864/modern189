@@ -18,7 +18,7 @@ modern189's Forge is built from the official source, with our changes on top. Mo
 - **Spawn:** players appear all around the spawn point, not only north-west of it.
 - **Mobs:** they come in groups of the right size.
 - **Furnace minecarts:** push other carts as they should.
-- **Memory:** the last world is freed after you leave it.
+- **Memory:** the last world is freed after you leave it, and so are the maps you looked at in it.
 
 ## Mods
 

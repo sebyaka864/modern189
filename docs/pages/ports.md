@@ -1,0 +1,37 @@
+title: Ported mods
+group: Use it
+about: Open source mods continued for 1.8.9, each as a mod of its own.
+
+They are not part of modern189, and you do not need them. To install one, put its file in the `mods` folder of your game.
+
+## Just Enough Items 2.29.1
+
+[Download the mod](ports/JustEnoughItems-1.8.9-2.29.1.jar) (257 KB)
+
+The item list and recipe viewer, continued from mezz's last version for 1.8.9 (2.28.18). Remove the old file first. Your settings stay, and add-ons made for 2.28 should go on working.
+
+- **Starts faster:** the list was ready in 154 ms instead of 427, with 15,000 items and 6,000 recipes.
+- **Draws faster:** 225 microseconds a frame instead of 410, with 299 items on the screen and the same picture.
+- **Pages and search:** no empty last page, no item listed twice, and a new search starts at page one.
+- **Broken items:** an item of another mod that crashes while it is drawn is left out of the list. The game goes on.
+- **On a server:** the button that moves a recipe's items can no longer be used to make more of them.
+
+Tested in a world of one player. Not tested yet: other mods' add-ons, a dedicated server, and Forge without modern189.
+
+## Resourceful Crops 3.0.0
+
+[Download the mod](ports/ResourcefulCrops-1.8.9-3.0.0.jar) (132 KB)
+
+TehNut's crops that grow iron, diamonds and other resources, brought back from the version for 1.12. It needs modern189 1.0.37 or newer.
+
+- **Seeds:** 53 come with it. Each is a file in `config/resourcefulcrops/seeds`, and you can add your own.
+- **Harvest:** a right click takes what has grown and plants it again. You can turn this off.
+- **Settings:** in the mod list, under Config.
+
+Worlds with the old 1.8.9 version are not converted, because its blocks have other names. Keep a copy of a world before you change its mods.
+
+Tested in a world of one player. Not tested yet: a dedicated server, and together with large modpacks.
+
+## Who made them
+
+Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems) and Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops). Both are under the MIT licence, and each file holds it. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.
