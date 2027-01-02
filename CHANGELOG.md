@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.32
+
+- The game no longer stops at the start with mods that can ask for an OpenGL debug context, such as RenderLib: LWJGL 2's ContextAttribs and its debug message callbacks are there again.
+- Mixins that use LWJGL's Display work. Forge tried to read the parts of LWJGL 3 made for newer Javas and stopped there.
+
 ## 1.0.31
 
 - modern189 comes only with Corvid now, whose launcher installs and updates it. Its own update check and the Update button in the main menu are gone.
