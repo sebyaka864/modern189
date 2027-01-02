@@ -1,8 +1,21 @@
 title: Ported mods
 group: Use it
-about: Open source mods continued for 1.8.9, each as a mod of its own.
+about: Mods for 1.8.9 beside modern189, each as a mod of its own.
 
 They are not part of modern189, and you do not need them. To install one, put its file in the `mods` folder of your game.
+
+## Candela 1.0.0
+
+[Download the mod](ports/Candela-1.8.9-1.0.0.jar) (17 KB)
+
+A new engine for the light of blocks and the sky, made for 1.8.9. It is not a port: the idea comes from Phosphor, Hesperus and Alfheim, the code is our own.
+
+- **Faster changes:** a lamp placed and broken in a cave takes 0.16 ms instead of 5.4, and a roof of 9 by 9 blocks 5.7 instead of 55. Corvid is already faster than Minecraft here: next to it, it is 0.16 instead of 0.87, and 7.2 instead of 12.5.
+- **No dark squares:** light goes on into a chunk that was not loaded, as soon as it is. Minecraft forgets it.
+- **Big changes:** after an explosion or a large build, the light around it is right on your screen too.
+- **Your worlds:** nothing to convert, and the mod can be taken out again. What is already dark stays so until something changes beside it.
+
+It needs no other mod, and works in your game or on the server alone. The times are from a test without the game. New land is made as fast as before. Tested in a world of one player next to Corvid, and with OptiFine's classes without the game. Not tested yet: a dedicated server, and worlds that mods make their own way.
 
 ## Just Enough Items 2.29.1
 
@@ -62,6 +75,35 @@ Jaredlll08's search for the Controls screen, continued from the last version for
 
 Tested next to Corvid and Just Enough Items. Not tested yet: Forge without modern189, and large modpacks.
 
+## FindMe 1.2.0
+
+[Download the mod](ports/FindMe-1.8.9-1.2.0.jar) (21 KB)
+
+Buuz135's search for the chests around you, brought back from the version for 1.12. It needs modern189 1.0.43 or newer, and the server needs the mod too.
+
+- **Point and press Y:** the chests near you that hold the item are outlined, also behind walls.
+- **In the chest:** its slots with that item are marked when you open it.
+- **Item in hand:** with no screen open, Y looks for what you hold.
+- **Just Enough Items:** works over its list too, and is not needed.
+
+Anyone with the mod can learn which chests near them hold an item, also those of other players. A server sets how far with `Radius`, and 0 turns it off.
+
+Tested in a world of one player, next to Corvid and Just Enough Items. Not tested yet: a dedicated server.
+
+## Mouse Tweaks 3.3.0
+
+[Download the mod](ports/MouseTweaks-1.8.9-3.3.0.jar) (16 KB)
+
+YaLTeR's way to move items by dragging and scrolling, from CleanroomMC's version for 1.12. Remove the old file first. Its settings are kept.
+
+- **Right drag:** one item goes in every slot you pass, and again on a second pass.
+- **Left drag:** with an item, the same ones join it. With shift, all you pass moves to the other inventory.
+- **Wheel:** over an item, down moves it to the other inventory one by one, up brings it back.
+- **Settings:** each can be turned off in the mod list, under Config. The wheel can also ask for shift.
+- **Next to other mods:** a scroll that Just Enough Items or a long tooltip used moves nothing.
+
+It needs no other mod. Tested in a world of one player, next to Corvid and Just Enough Items. Not tested yet: Forge without modern189.
+
 ## Who made them
 
-Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems), Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops) and Controlling by [Jaredlll08](https://github.com/jaredlll08/Controlling), all under the MIT licence. AppleSkin is by [squeek502](https://github.com/squeek502/AppleSkin), who gave it to the public domain. Each file holds its licence. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.
+Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems), Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops), Controlling by [Jaredlll08](https://github.com/jaredlll08/Controlling) and FindMe by [Buuz135](https://github.com/Buuz135/FindMe), all under the MIT licence. Mouse Tweaks is by [YaLTeR](https://github.com/YaLTeR/MouseTweaks) and [CleanroomMC](https://github.com/CleanroomMC/MouseTweaks), under the BSD licence. AppleSkin is by [squeek502](https://github.com/squeek502/AppleSkin), who gave it to the public domain. Each file holds its licence. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.

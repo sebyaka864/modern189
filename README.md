@@ -124,9 +124,6 @@ sets. Besides the [fixes](#fixes) above it only uses Forge events:
 - **Borderless fullscreen** (`borderlessFullscreen`): F11 at the desktop resolution makes a borderless window over the
   monitor the game is on, so alt-tab is instant and there is no black flash. A different fullscreen resolution picked in
   the video settings still uses exclusive fullscreen.
-- **Shift-drag in inventories** (`shiftDrag`): hold shift and the left button and move over slots; each one is
-  shift-clicked, so a row moves in one sweep. Every move is the same click a player makes by hand, so it works on
-  servers. Off when Mouse Tweaks is installed, which does the same.
 - **Mute in background** (`muteInBackground`, off by default): no sound while another window has the focus; the Master
   slider's volume comes back with the focus.
 - **F3** says `Minecraft 1.8.9 (1.8.9/modern189)` in its first line and shows the modern189 and LWJGL versions under

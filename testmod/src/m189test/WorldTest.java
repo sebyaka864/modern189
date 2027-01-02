@@ -9,8 +9,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 /** Opens a fresh flat singleplayer world, waits for {@link FixesWorldTest} to finish, then quits the game. */
 public final class WorldTest {
     private int ticks, worldTicks;
-    private boolean started, shiftDragDone, extrasDone;
-    private final ShiftDragTest shiftDrag = new ShiftDragTest();
+    private boolean started, extrasDone;
     private final WorldExtrasTest extras = new WorldExtrasTest();
 
     static void register() {
@@ -47,16 +46,6 @@ public final class WorldTest {
             }
             worldTicks++;
             boolean othersDone = worldTicks >= 600 || System.getProperty("m189test.fixes.done") != null;
-            if (othersDone && !shiftDragDone) {
-                try {
-                    shiftDragDone = shiftDrag.tick(mc);
-                } catch (Throwable t) {
-                    shiftDragDone = true;
-                    System.out.println("[m189test] RESULT shift-drag FAIL " + t);
-                    t.printStackTrace();
-                }
-                return;
-            }
             if (othersDone && !extrasDone) {
                 try {
                     extrasDone = extras.tick(mc);

@@ -30,7 +30,6 @@ public final class ClientTweaks {
         DEFAULTS.setProperty("windowTheme", "true");
         DEFAULTS.setProperty("rawMouseInput", "true");
         DEFAULTS.setProperty("borderlessFullscreen", "true");
-        DEFAULTS.setProperty("shiftDrag", "true");
         DEFAULTS.setProperty("menuFramerate", "60");
         DEFAULTS.setProperty("backgroundFramerate", "60");
         DEFAULTS.setProperty("muteInBackground", "false");
@@ -52,7 +51,6 @@ public final class ClientTweaks {
                             + " windowTheme    - window title bar follows the Windows light/dark setting\n"
                             + " rawMouseInput  - mouse movement in the game without the system's pointer acceleration, like 1.15+\n"
                             + " borderlessFullscreen - F11 at the desktop resolution makes a borderless window: quick alt-tab, no black flash\n"
-                            + " shiftDrag      - in inventories, shift + held left button moves every slot the mouse passes over\n"
                             + " menuFramerate  - frame cap in menus outside a world (vanilla: 30); the video setting still applies if lower\n"
                             + " backgroundFramerate - frame cap while another window has the focus (10 when minimized); 0 = off\n"
                             + " muteInBackground - no sound while another window has the focus\n"

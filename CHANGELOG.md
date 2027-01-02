@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.45
+
+Shift-drag leaves modern189, and four more mods can be downloaded beside it.
+
+### Other
+- **inventories:** Shift and drag is no longer part of modern189. Mouse Tweaks does it, as a mod of its own. An old `shiftDrag` line in the settings does nothing.
+- **ports:** Candela 1.0.0, a new light engine, FindMe 1.2.0, Mouse Tweaks 3.3.0 and Controlling 7.1.0 are on modern189's site. None of them is part of modern189.
+
 ## 1.0.44
 
 Many small things cost less, and Storage Drawers draws only what can be seen.

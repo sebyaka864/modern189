@@ -63,7 +63,8 @@ function Build-Jar([string]$from, [string]$resources, [string]$with, [string]$ja
     [IO.File]::WriteAllText((Join-Path $out "version.properties"), "$((ConvertFrom-Json ([IO.File]::ReadAllText($info)))[0].modid).version=$version`n")
   }
   $manifest = Join-Path $build "manifest.txt"
-  [IO.File]::WriteAllText($manifest, $(if ($resources -and $at) { "FMLAT: $($at.Name)`n" } else { "" }))
+  [IO.File]::WriteAllText($manifest, $(if ($resources -and $at) { "FMLAT: $($at.Name)`n" }
+    if ($resources -and (Test-Path (Join-Path $port "MANIFEST"))) { [IO.File]::ReadAllText((Join-Path $port "MANIFEST")) -replace "`r" }) -join "")
   jar --create --file $jar --manifest $manifest -C $out .
   if ($LASTEXITCODE -ne 0) { throw "jar failed" }
   "built $jar"

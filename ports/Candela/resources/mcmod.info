@@ -1,0 +1,14 @@
+[
+  {
+    "modid": "candela",
+    "name": "Candela",
+    "description": "A new engine for the light of blocks and the sky.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://sebyaka864.github.io/modern189-site/ports/",
+    "authorList": [
+      "seby"
+    ],
+    "credits": "The idea of a new light engine comes from Phosphor, Hesperus and Alfheim. None of their code is in it."
+  }
+]

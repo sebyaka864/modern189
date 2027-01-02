@@ -45,7 +45,6 @@ off in `config/modern189.properties` unless marked "always".
 | Keys held while a screen closes take effect at once | Like 1.12+ |
 | Raw mouse input | No Windows pointer acceleration in game |
 | Borderless fullscreen | At the desktop resolution; other resolutions stay exclusive |
-| Shift-drag in inventories | Normal shift-clicks, one per slot; off when Mouse Tweaks is installed |
 | Mute in background | Off by default |
 | F3 text drawn at most 20 times a second (always) | Values at most 50 ms old |
 | Dark loading screens | |

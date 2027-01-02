@@ -11,7 +11,6 @@ Most of modern189 has no switch: there is no reason to turn a bug back on. What 
 | `rawMouseInput` | `true` | Mouse movement without the system's acceleration |
 | `borderlessFullscreen` | `true` | F11 makes a window without borders |
 | `betterKeybinds` | `true` | Keys held while a screen closes work at once |
-| `shiftDrag` | `true` | Shift and drag moves every item the mouse goes over. Off when Mouse Tweaks is installed. |
 | `windowTheme` | `true` | The title bar follows Windows' light or dark mode |
 | `darkLoadingScreen` | `true` | Dark loading screens |
 | `rememberWindow` | `true` | The window opens where you closed it |
