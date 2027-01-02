@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.36
+
+A frame limit lets the processor rest, and frames come more evenly.
+
+### Performance
+- **frame limit:** From 400 FPS on, the limit kept a whole processor core busy only with waiting. In a test with little to draw it now takes about a quarter of a core at 400 and 500, and half at 1000. This needs Windows 10 version 1803 or newer; elsewhere nothing changes.
+- **frame limit:** Frames are more even. At a limit of 240 the slowest frame in a hundred took 4.2 ms instead of 5.0, where 4.17 is exact.
+
 ## 1.0.35
 
 Mods that talk to the sound device start.
