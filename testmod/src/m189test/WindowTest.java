@@ -4,12 +4,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileWriter;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Properties;
+import org.lwjgl.LWJGLUtil;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
+import org.lwjgl.glfw.GLFWNativeWin32;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.legacy.implementation.glfw.GLFWKeyboardImplementation;
@@ -43,6 +46,17 @@ public final class WindowTest {
         same("window after starting in fullscreen", new int[] {854, 480}, size());
 
         long window = GLFW.glfwGetCurrentContext();
+        if (LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_WINDOWS) {
+            // As mods for LWJGL 2 look it up (Windows Keyboard Fixes); without it no world opened.
+            Field impl = Display.class.getDeclaredField("display_impl");
+            impl.setAccessible(true);
+            Field hwnd = Class.forName("org.lwjgl.opengl.WindowsDisplay").getDeclaredField("hwnd");
+            hwnd.setAccessible(true);
+            if ((Long) hwnd.get(impl.get(null)) != GLFWNativeWin32.glfwGetWin32Window(window)) {
+                failed++;
+                System.out.println("FAIL the window's Windows handle");
+            }
+        }
         GLFW.glfwSetWindowSize(window, 700, 400);
         GLFW.glfwSetWindowPos(window, 123, 145);
         Display.processMessages();

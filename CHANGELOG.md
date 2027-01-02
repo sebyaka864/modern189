@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.39
+
+Worlds open again with mods that look for LWJGL 2's window, and a closed game always ends.
+
+### Bug Fix
+- **mods:** One that looks for the game's window where LWJGL 2 kept it, as Windows Keyboard Fixes does, finds it. It failed at the end of loading, and no world could be opened after that.
+- **closing the game:** It always ends. After a world that did not start, it could go on without a window and keep its memory.
+- **log:** Forge's messages and errors are written when a mod brings an old Mixin. All of them after the first second were missing.
+
 ## 1.0.38
 
 More old bugs of 1.8.9 are gone, most of them fixed by Forge only in later versions.
