@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "MouseTweaks",
+    "name": "Mouse Tweaks",
+    "description": "Drag and scroll over the slots of an inventory to move items.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/CleanroomMC/MouseTweaks",
+    "authorList": [
+      "YaLTeR",
+      "CleanroomMC",
+      "serenibyss"
+    ],
+    "credits": "Continued for 1.8.9 by modern189."
+  }
+]

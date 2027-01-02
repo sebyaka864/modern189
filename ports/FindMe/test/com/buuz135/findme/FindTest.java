@@ -154,7 +154,7 @@ public class FindTest {
                     player.displayGUIChest(((BlockChest) Blocks.chest).getLockableContainer(world, new BlockPos(2, 4, 6)));
                     return true;
                 }
-                player.playerNetServerHandler.setPlayerLocation(0.5, 4, -1.5, 0, 12);
+                player.playerNetServerHandler.setPlayerLocation(0.5, 4, 0.5, 0, 12);
                 for (int x = -3; x <= 4; x++) {
                     world.setBlockState(new BlockPos(x, 4, 4), Blocks.stonebrick.getDefaultState());
                 }

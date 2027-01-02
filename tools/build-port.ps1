@@ -26,7 +26,7 @@ $all = Get-ChildItem (Join-Path $Work "gradle\caches\modules-2") -Recurse -Filte
 $at = Get-ChildItem (Join-Path $port "resources") -Recurse -Filter *_at.cfg -ErrorAction SilentlyContinue
 if ($at) {
   $wide = Join-Path $build "game-$Name.jar"
-  java -cp $asm (Join-Path $PSScriptRoot "WidenAccess.java") $at.FullName (Join-Path $names "fields.csv") $game $wide
+  java -cp $asm (Join-Path $PSScriptRoot "WidenAccess.java") $at.FullName $names $game $wide
   if ($LASTEXITCODE -ne 0) { throw "access transformer failed" }
   $game = $wide
 }
