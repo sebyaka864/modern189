@@ -58,8 +58,18 @@ public final class ModCompat {
             .filter(m -> m.getClassLoader() == ClassLoader.getPlatformClassLoader())
             .flatMap(m -> m.getPackages().stream()).collect(java.util.stream.Collectors.toSet());
 
-    /** One of those classes, or null when the name is not in a package of theirs. */
-    public static Class<?> javaClass(String name) throws ClassNotFoundException {
+    /**
+     * One of those classes, or null when the name is not in a package of theirs. LWJGL too: OneConfig has the game's loader
+     * read it, which fails on LWJGL 3's parts for newer Javas. What only a mod has of it, such as NanoVG, still comes from there.
+     */
+    public static Class<?> javaClass(ClassLoader game, String name) throws ClassNotFoundException {
+        if (name.startsWith("org.lwjgl.")) {
+            try {
+                return game.getClass().getClassLoader().loadClass(name);
+            } catch (ClassNotFoundException e) {
+                return null;
+            }
+        }
         int dot = name.lastIndexOf('.');
         return dot > 0 && JAVA_PACKAGES.contains(name.substring(0, dot)) ? ClassLoader.getPlatformClassLoader().loadClass(name) : null;
     }

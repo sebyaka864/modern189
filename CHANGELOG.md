@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.33
+
+- The game no longer stops at the start with mods that use OneConfig, such as Hytils Reborn and PolySprint. OneConfig has the game's loader read LWJGL, which fails on the parts LWJGL 3 has for newer Javas: LWJGL now always comes from the one place.
+
 ## 1.0.32
 
 - The game no longer stops at the start with mods that can ask for an OpenGL debug context, such as RenderLib: LWJGL 2's ContextAttribs and its debug message callbacks are there again.

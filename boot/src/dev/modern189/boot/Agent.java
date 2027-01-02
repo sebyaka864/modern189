@@ -561,15 +561,15 @@ public final class Agent implements ClassFileTransformer {
         return cf.transformClass(cf.parse(bytes), ct);
     }
 
-    /** findClass asks for Java's own classes first, see {@link ModCompat#javaClass}. */
+    /** findClass asks for Java's own classes and LWJGL first, see {@link ModCompat#javaClass}. */
     private static byte[] findJava(byte[] bytes) {
         ClassFile cf = classFile();
         CodeTransform ask = new CodeTransform() {
             @Override
             public void atStart(java.lang.classfile.CodeBuilder cb) {
                 java.lang.classfile.Label own = cb.newLabel();
-                cb.aload(1).invokestatic(ClassDesc.ofInternalName("dev/modern189/boot/ModCompat"), "javaClass",
-                        MethodTypeDesc.ofDescriptor("(Ljava/lang/String;)Ljava/lang/Class;"));
+                cb.aload(0).aload(1).invokestatic(ClassDesc.ofInternalName("dev/modern189/boot/ModCompat"), "javaClass",
+                        MethodTypeDesc.ofDescriptor("(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;"));
                 cb.dup().ifnull(own).areturn().labelBinding(own).pop();
             }
 
