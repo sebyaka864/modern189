@@ -1,6 +1,10 @@
 package modern189.fml;
 
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.inventory.InventoryCrafting;
@@ -14,6 +18,7 @@ import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 
 /** Called from Minecraft's classes as patched by {@link FixesTransformer}. */
@@ -335,6 +340,33 @@ public final class FixesHooks {
         picture.func_110968_a(asked);
     }
 
+    /**
+     * Storage Drawers: whether the camera is behind the drawers, where nothing on their front can be seen.
+     * x and z count from the player, as the camera does; a screen that draws drawers gives others, and gets all of it.
+     */
+    public static boolean drawersTurnedAway(net.minecraft.tileentity.TileEntity drawers, int side, double x, double z) {
+        net.minecraft.util.BlockPos pos = drawers.func_174877_v();
+        if (!enabled || Math.abs(x + net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147554_b - pos.func_177958_n()) > 0.001
+                || Math.abs(z + net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147552_d - pos.func_177952_p()) > 0.001) {
+            return false;
+        }
+        net.minecraft.util.Vec3 camera = net.minecraft.client.renderer.ActiveRenderInfo.func_178804_a();
+        switch (side) {
+            case 2: return camera.field_72449_c > z + 1;
+            case 3: return camera.field_72449_c < z;
+            case 4: return camera.field_72450_a > x + 1;
+            case 5: return camera.field_72450_a < x;
+            default: return false;
+        }
+    }
+
+    /** Storage Drawers: the block itself looks the same with more or fewer items in it, only without any it can change. */
+    public static void drawersCounted(World world, net.minecraft.util.BlockPos pos, int count) {
+        if (count == 0 || !enabled) {
+            world.func_175689_h(pos);
+        }
+    }
+
     /** Apart from the rest, which a dedicated server loads too. */
     private static final class Client {
         static boolean left(INetHandler handler) {
@@ -355,5 +387,63 @@ public final class FixesHooks {
         java.lang.reflect.Field strings = current.getClass().getDeclaredField("field_135032_a");
         strings.setAccessible(true);
         return (java.util.Map<String, String>) strings.get(current);
+    }
+
+    /**
+     * VisGraph's flood fill: the sides of the section that air starting at this cell reaches; what it passes is marked as
+     * seen. A row of 16 cells at a time, as the bits of a number, where the game goes cell by cell.
+     */
+    public static Set<EnumFacing> sidesReached(BitSet seen, int start) {
+        long[] cells = Arrays.copyOf(seen.toLongArray(), 64);
+        int[] open = new int[256], coming = new int[256], waiting = new int[256];
+        for (int row = 0; row < 256; row++) {
+            open[row] = (int) (~cells[row >> 2] >>> ((row & 3) << 4)) & 0xFFFF;
+        }
+        int first = 0, last = 1, sides = 0;
+        waiting[0] = start >> 4;
+        coming[start >> 4] = 1 << (start & 15);
+        open[start >> 4] |= 1 << (start & 15);
+        while (first != last) {
+            int row = waiting[first++ & 255];
+            int air = open[row], reached = coming[row] & air, before;
+            coming[row] = 0;
+            do {
+                before = reached;
+                reached |= (reached << 1 | reached >> 1) & air;
+            } while (reached != before);
+            open[row] = air & ~reached;
+            int z = row & 15, y = row >> 4;
+            sides |= (y == 0 ? 1 : 0) | (y == 15 ? 2 : 0) | (z == 0 ? 4 : 0) | (z == 15 ? 8 : 0) | (reached & 1) << 4 | (reached >> 15) << 5;
+            for (int side = 0; side < 4; side++) {
+                if ((side < 2 ? y : z) == (side & 1) * 15) {
+                    continue;
+                }
+                int next = row + (side < 2 ? 16 : 1) * ((side & 1) * 2 - 1);
+                int into = reached & open[next];
+                if (into != 0) {
+                    if (coming[next] == 0) {
+                        waiting[last++ & 255] = next;
+                    }
+                    coming[next] |= into;
+                }
+            }
+        }
+        Arrays.fill(cells, 0);
+        for (int row = 0; row < 256; row++) {
+            cells[row >> 2] |= (long) (~open[row] & 0xFFFF) << ((row & 3) << 4);
+        }
+        seen.or(BitSet.valueOf(cells));
+        Set<EnumFacing> reachedSides = EnumSet.noneOf(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.values()) {
+            if ((sides >> side.ordinal() & 1) != 0) {
+                reachedSides.add(side);
+            }
+        }
+        return reachedSides;
+    }
+
+    /** A pack's path for a file: String.format took most of the time of asking whether the pack has it. */
+    public static String assetName(String domain, String path) {
+        return "assets/" + domain + "/" + path;
     }
 }

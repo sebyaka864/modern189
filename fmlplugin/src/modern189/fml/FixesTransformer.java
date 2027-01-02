@@ -49,8 +49,46 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         if (bytes != null && transformedName.startsWith("texFix.")) {
             return texFix(bytes, transformedName);
         }
+        if (bytes != null && transformedName.startsWith(DRAWERS.replace('/', '.'))) {
+            return storageDrawers(bytes, transformedName);
+        }
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
+        }
+        // These two are replaced by OptiFine, so a change in Forge itself would be lost next to it.
+        if ("net.minecraft.client.renderer.chunk.VisGraph".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_178604_a") || !m.desc.equals("(I)Ljava/util/Set;")) {
+                        return 0;
+                    }
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new FieldInsnNode(GETFIELD, "net/minecraft/client/renderer/chunk/VisGraph", "field_178612_d", "Ljava/util/BitSet;"));
+                    code.add(new VarInsnNode(ILOAD, 1));
+                    code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "sidesReached", "(Ljava/util/BitSet;I)Ljava/util/Set;", false));
+                    code.add(new InsnNode(ARETURN));
+                    return replaceBody(m, code);
+                }
+            }, 1);
+        }
+        if ("net.minecraft.client.resources.AbstractResourcePack".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    String place = "net/minecraft/util/ResourceLocation";
+                    if (!m.name.equals("func_110592_c") || !m.desc.equals("(L" + place + ";)Ljava/lang/String;")) {
+                        return 0;
+                    }
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new MethodInsnNode(INVOKEVIRTUAL, place, "func_110624_b", "()Ljava/lang/String;", false));
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new MethodInsnNode(INVOKEVIRTUAL, place, "func_110623_a", "()Ljava/lang/String;", false));
+                    code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "assetName", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false));
+                    code.add(new InsnNode(ARETURN));
+                    return replaceBody(m, code);
+                }
+            }, 1);
         }
         if ("net.minecraft.item.crafting.CraftingManager".equals(transformedName)) {
             return patch(bytes, transformedName, new Patcher() {
@@ -449,6 +487,16 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         return writer.toByteArray();
     }
 
+    private static int replaceBody(MethodNode m, InsnList code) {
+        m.instructions.clear();
+        m.tryCatchBlocks.clear();
+        if (m.localVariables != null) {
+            m.localVariables.clear();
+        }
+        m.instructions.add(code);
+        return 1;
+    }
+
     /** The mod TexFix looks for pictures in "texures", so none came back: next to FoamFix, items in the hand had no sides. */
     private static byte[] texFix(byte[] bytes, String className) {
         if (className.equals("texFix.TextureFix")) {
@@ -476,6 +524,58 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                         code.add(new FieldInsnNode(GETFIELD, "texFix/FixList", "sprite", picture));
                         code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "pixelsAgain", "(Ljava/util/List;" + picture + ")V", false));
                         m.instructions.insert(insn, code);
+                        return 1;
+                    }
+                }
+                return 0;
+            }
+        }, 1);
+    }
+
+    private static final String DRAWERS = "com/jaquadro/minecraft/storagedrawers/";
+
+    /** Drew what is on the front of drawers turned away too, and made their part of the world again for every item counted. */
+    private static byte[] storageDrawers(byte[] bytes, final String className) {
+        final String tile = DRAWERS + "block/tile/TileEntityDrawers";
+        if (className.endsWith(".client.renderer.TileEntityDrawersRenderer")) {
+            return patch(bytes, className, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.desc.equals("(L" + tile + ";DDDFI)V")) { // Its name depends on how the jar was built.
+                        return 0;
+                    }
+                    LabelNode draw = new LabelNode();
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 1));
+                    code.add(new JumpInsnNode(IFNULL, draw));
+                    code.add(new VarInsnNode(ALOAD, 1));
+                    code.add(new VarInsnNode(ALOAD, 1));
+                    code.add(new MethodInsnNode(INVOKEVIRTUAL, tile, "getDirection", "()I", false));
+                    code.add(new VarInsnNode(DLOAD, 2));
+                    code.add(new VarInsnNode(DLOAD, 6));
+                    code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "drawersTurnedAway", "(Lnet/minecraft/tileentity/TileEntity;IDD)Z", false));
+                    code.add(new JumpInsnNode(IFEQ, draw));
+                    code.add(new InsnNode(RETURN));
+                    code.add(draw);
+                    code.add(new FrameNode(F_NEW, 7, new Object[] {className.replace('.', '/'), tile, DOUBLE, DOUBLE, DOUBLE, FLOAT, INTEGER}, 0, new Object[0]));
+                    m.instructions.insert(code);
+                    return 1;
+                }
+            }, 1);
+        }
+        final boolean compacting = className.endsWith(".block.tile.TileEntityDrawersComp");
+        if (!compacting && !className.equals(tile.replace('/', '.'))) {
+            return bytes;
+        }
+        return patch(bytes, className, new Patcher() {
+            public int apply(MethodNode m) {
+                if (!m.name.equals(compacting ? "clientUpdateCount" : "clientUpdateCountAsync") || !m.desc.equals("(II)V")) {
+                    return 0;
+                }
+                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (isCall(insn, INVOKEVIRTUAL, WORLD, "func_175689_h")) {
+                        m.instructions.insertBefore(insn, new VarInsnNode(ILOAD, 2));
+                        m.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, HOOKS, "drawersCounted",
+                                "(L" + WORLD + ";Lnet/minecraft/util/BlockPos;I)V", false));
                         return 1;
                     }
                 }

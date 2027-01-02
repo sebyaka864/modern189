@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.44
+
+Many small things cost less, and Storage Drawers draws only what can be seen.
+
+### Performance
+- **chunks:** Finding what can be seen through a section takes about 0.002 ms instead of 0.04 in a test without the game. It happens each time one is built.
+- **chunks:** Light beside slabs and stairs, biome colours and water make fewer objects for each block.
+- **biome colours:** Mods are asked for the colour of grass, leaves and water only when one of them listens.
+- **resource packs:** A file that no pack has costs no stack trace, and the names of files in packs are made faster.
+- **block models:** Their lists are as long as what is in them.
+- **storage drawers:** Items on drawers that face away are not drawn. Adding or taking some no longer rebuilds the blocks around, except when it was the last one.
+
+### Other
+- **ideas:** Several of these come from VintageFix for 1.12. The code is written anew for 1.8.9.
+
 ## 1.0.43
 
 AppleSkin comes to 1.8.9, and mods can draw next to a tooltip.

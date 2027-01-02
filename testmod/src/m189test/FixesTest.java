@@ -1,8 +1,12 @@
 package m189test;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
 
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -53,12 +57,74 @@ public final class FixesTest {
             patchedClassesLoad();
             packetsAfterLeaving();
             pixelsAgain();
+            sidesReached();
+            assetNames();
         } catch (Throwable t) {
             System.out.println("[m189test] RESULT selftest FAIL " + t);
             t.printStackTrace();
         } finally {
             FixesHooks.enabled = true;
         }
+    }
+
+    /** The sides each piece of air in a section reaches, against a plain search that keeps a list of cells. */
+    private static void sidesReached() throws ReflectiveOperationException {
+        Class<?> type = Class.forName("net.minecraft.client.renderer.chunk.VisGraph");
+        Field cells = type.getDeclaredField("field_178612_d");
+        cells.setAccessible(true);
+        Method sides = type.getDeclaredMethod("func_178604_a", int.class);
+        sides.setAccessible(true);
+        Random random = new Random(3);
+        int[] steps = {-256, 256, -16, 16, -1, 1};
+        int sections = 0, wrong = 0, reached = 0;
+        for (; sections < 300; sections++) {
+            Object graph = type.getConstructor().newInstance();
+            BitSet seen = (BitSet) cells.get(graph);
+            int solid = random.nextInt(100);
+            for (int i = 0; i < 4096; i++) {
+                if (random.nextInt(100) < solid) {
+                    seen.set(i);
+                }
+            }
+            // The first from any cell, as the camera can be in a solid one.
+            for (int start = random.nextInt(4096); start < 4096; start = seen.nextClearBit(0)) {
+                BitSet expected = (BitSet) seen.clone();
+                boolean[] found = new boolean[6];
+                ArrayList<Integer> list = new ArrayList<Integer>();
+                list.add(start);
+                expected.set(start);
+                for (int n = 0; n < list.size(); n++) {
+                    int cell = list.get(n);
+                    for (int side = 0; side < 6; side++) {
+                        int along = cell >> (side < 2 ? 8 : side < 4 ? 4 : 0) & 15;
+                        if (along == side % 2 * 15) {
+                            found[side] = true;
+                        } else if (!expected.get(cell + steps[side])) {
+                            expected.set(cell + steps[side]);
+                            list.add(cell + steps[side]);
+                        }
+                    }
+                }
+                Set<?> got = (Set<?>) sides.invoke(graph, start);
+                boolean same = seen.equals(expected);
+                for (Object side : type.getClassLoader().loadClass("net.minecraft.util.EnumFacing").getEnumConstants()) {
+                    boolean has = got.contains(side);
+                    same &= has == found[((Enum<?>) side).ordinal()];
+                    reached += has ? 1 : 0;
+                }
+                wrong += same ? 0 : 1;
+            }
+        }
+        System.out.println("[m189test] RESULT sides-reached " + (wrong == 0 && reached > 1000 ? "PASS " : "FAIL ") + sections + " sections, "
+                + reached + " sides, " + wrong + " wrong");
+    }
+
+    private static void assetNames() throws ReflectiveOperationException {
+        Class<?> place = Class.forName("net.minecraft.util.ResourceLocation");
+        Method name = Class.forName("net.minecraft.client.resources.AbstractResourcePack").getDeclaredMethod("func_110592_c", place);
+        name.setAccessible(true);
+        Object got = name.invoke(null, place.getConstructor(String.class).newInstance("Corvid:textures/a b%s.png"));
+        System.out.println("[m189test] RESULT asset-name " + ("assets/corvid/textures/a b%s.png".equals(got) ? "PASS " : "FAIL ") + got);
     }
 
     private static void furnace() {

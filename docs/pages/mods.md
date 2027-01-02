@@ -14,6 +14,7 @@ Mods are never changed on your disk. What Java 25 or LWJGL 3 would refuse is put
 | RenderLib, and the Better PvP modpack | Start with the game |
 | ModernSound, and The Cloud Client Experience modpack | Start with the game |
 | TexFix next to FoamFix | Items keep their sides. A mistake in TexFix is corrected as it loads. |
+| Storage Drawers, built from its source | Starts with the game. Two slow spots are corrected as it loads. |
 | Mods with Mixin 0.7 | A test mod, in every release |
 
 ## Will not work

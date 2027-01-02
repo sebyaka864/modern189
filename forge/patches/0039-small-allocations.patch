@@ -1,0 +1,505 @@
+diff --git a/patches/minecraft/net/minecraft/block/BlockLiquid.java.patch b/patches/minecraft/net/minecraft/block/BlockLiquid.java.patch
+new file mode 100644
+index 000000000..83e04bc4e
+--- /dev/null
++++ b/patches/minecraft/net/minecraft/block/BlockLiquid.java.patch
+@@ -0,0 +1,17 @@
++--- ../src-base/minecraft/net/minecraft/block/BlockLiquid.java
+++++ ../src-work/minecraft/net/minecraft/block/BlockLiquid.java
++@@ -101,11 +101,13 @@
++     @SideOnly(Side.CLIENT)
++     public boolean func_176364_g(IBlockAccess p_176364_1_, BlockPos p_176364_2_)
++     {
+++        BlockPos.MutableBlockPos beside = new BlockPos.MutableBlockPos();
+++
++         for (int i = -1; i <= 1; ++i)
++         {
++             for (int j = -1; j <= 1; ++j)
++             {
++-                IBlockState iblockstate = p_176364_1_.func_180495_p(p_176364_2_.func_177982_a(i, 0, j));
+++                IBlockState iblockstate = p_176364_1_.func_180495_p(beside.func_181079_c(p_176364_2_.func_177958_n() + i, p_176364_2_.func_177956_o(), p_176364_2_.func_177952_p() + j));
++                 Block block = iblockstate.func_177230_c();
++                 Material material = block.func_149688_o();
++ 
+diff --git a/patches/minecraft/net/minecraft/block/properties/PropertyInteger.java.patch b/patches/minecraft/net/minecraft/block/properties/PropertyInteger.java.patch
+new file mode 100644
+index 000000000..6927f7bbb
+--- /dev/null
++++ b/patches/minecraft/net/minecraft/block/properties/PropertyInteger.java.patch
+@@ -0,0 +1,29 @@
++--- ../src-base/minecraft/net/minecraft/block/properties/PropertyInteger.java
+++++ ../src-work/minecraft/net/minecraft/block/properties/PropertyInteger.java
++@@ -8,6 +8,7 @@
++ public class PropertyInteger extends PropertyHelper<Integer>
++ {
++     private final ImmutableSet<Integer> field_177720_a;
+++    private final int hash;
++ 
++     protected PropertyInteger(String p_i45648_1_, int p_i45648_2_, int p_i45648_3_)
++     {
++@@ -31,6 +32,7 @@
++             }
++ 
++             this.field_177720_a = ImmutableSet.copyOf(set);
+++            this.hash = 31 * super.hashCode() + this.field_177720_a.hashCode();
++         }
++     }
++ 
++@@ -65,9 +67,7 @@
++ 
++     public int hashCode()
++     {
++-        int i = super.hashCode();
++-        i = 31 * i + this.field_177720_a.hashCode();
++-        return i;
+++        return this.hash;
++     }
++ 
++     public static PropertyInteger func_177719_a(String p_177719_0_, int p_177719_1_, int p_177719_2_)
+diff --git a/patches/minecraft/net/minecraft/client/resources/FallbackResourceManager.java.patch b/patches/minecraft/net/minecraft/client/resources/FallbackResourceManager.java.patch
+index fa5296e39..73d08f34f 100644
+--- a/patches/minecraft/net/minecraft/client/resources/FallbackResourceManager.java.patch
++++ b/patches/minecraft/net/minecraft/client/resources/FallbackResourceManager.java.patch
+@@ -1,10 +1,23 @@
+ --- ../src-base/minecraft/net/minecraft/client/resources/FallbackResourceManager.java
+ +++ ../src-work/minecraft/net/minecraft/client/resources/FallbackResourceManager.java
+-@@ -67,6 +67,7 @@
+-         throw new FileNotFoundException(p_110536_1_.toString());
++@@ -64,9 +64,10 @@
++             }
++         }
++ 
++-        throw new FileNotFoundException(p_110536_1_.toString());
+++        throw new net.minecraftforge.client.model.MissingResource(p_110536_1_.toString());
+      }
+  
+ +    @SuppressWarnings("resource")
+      protected InputStream func_177245_a(ResourceLocation p_177245_1_, IResourcePack p_177245_2_) throws IOException
+      {
+          InputStream inputstream = p_177245_2_.func_110590_a(p_177245_1_);
++@@ -89,7 +90,7 @@
++ 
++         if (list.isEmpty())
++         {
++-            throw new FileNotFoundException(p_135056_1_.toString());
+++            throw new net.minecraftforge.client.model.MissingResource(p_135056_1_.toString());
++         }
++         else
++         {
+diff --git a/patches/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java.patch b/patches/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java.patch
+index 5dd733b35..a7c59534a 100644
+--- a/patches/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java.patch
++++ b/patches/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java.patch
+@@ -1,5 +1,23 @@
+ --- ../src-base/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java
+ +++ ../src-work/minecraft/net/minecraft/client/resources/SimpleReloadableResourceManager.java
++@@ -65,7 +65,7 @@
++         }
++         else
++         {
++-            throw new FileNotFoundException(p_110536_1_.toString());
+++            throw new net.minecraftforge.client.model.MissingResource(p_110536_1_.toString());
++         }
++     }
++ 
++@@ -79,7 +79,7 @@
++         }
++         else
++         {
++-            throw new FileNotFoundException(p_135056_1_.toString());
+++            throw new net.minecraftforge.client.model.MissingResource(p_135056_1_.toString());
++         }
++     }
++ 
+ @@ -92,6 +92,7 @@
+      public void func_110541_a(List<IResourcePack> p_110541_1_)
+      {
+diff --git a/patches/minecraft/net/minecraft/client/resources/model/SimpleBakedModel.java.patch b/patches/minecraft/net/minecraft/client/resources/model/SimpleBakedModel.java.patch
+new file mode 100644
+index 000000000..6e0ff971f
+--- /dev/null
++++ b/patches/minecraft/net/minecraft/client/resources/model/SimpleBakedModel.java.patch
+@@ -0,0 +1,16 @@
++--- ../src-base/minecraft/net/minecraft/client/resources/model/SimpleBakedModel.java
+++++ ../src-work/minecraft/net/minecraft/client/resources/model/SimpleBakedModel.java
++@@ -151,6 +151,13 @@
++                 }
++                 else
++                 {
+++                    ((java.util.ArrayList)this.field_177656_a).trimToSize();
+++
+++                    for (List<BakedQuad> list : this.field_177654_b)
+++                    {
+++                        ((java.util.ArrayList)list).trimToSize();
+++                    }
+++
++                     return new SimpleBakedModel(this.field_177656_a, this.field_177654_b, this.field_177655_c, this.field_177653_e, this.field_177652_d, this.field_177651_f);
++                 }
++             }
+diff --git a/patches/minecraft/net/minecraft/world/ChunkCache.java.patch b/patches/minecraft/net/minecraft/world/ChunkCache.java.patch
+index e0d7249f5..3af079ee3 100644
+--- a/patches/minecraft/net/minecraft/world/ChunkCache.java.patch
++++ b/patches/minecraft/net/minecraft/world/ChunkCache.java.patch
+@@ -9,7 +9,20 @@
+          return this.field_72817_c[i][j].func_177424_a(p_175625_1_, Chunk.EnumCreateEntityType.IMMEDIATE);
+      }
+  
+-@@ -139,6 +141,8 @@
++@@ -117,10 +119,11 @@
++             if (this.func_180495_p(p_175629_2_).func_177230_c().func_149710_n())
++             {
++                 int l = 0;
+++                BlockPos.MutableBlockPos beside = new BlockPos.MutableBlockPos();
++ 
++                 for (EnumFacing enumfacing : EnumFacing.values())
++                 {
++-                    int k = this.func_175628_b(p_175629_1_, p_175629_2_.func_177972_a(enumfacing));
+++                    int k = this.func_175628_b(p_175629_1_, beside.func_181079_c(p_175629_2_.func_177958_n() + enumfacing.func_82601_c(), p_175629_2_.func_177956_o() + enumfacing.func_96559_d(), p_175629_2_.func_177952_p() + enumfacing.func_82599_e()));
++ 
++                     if (k > l)
++                     {
++@@ -139,6 +142,8 @@
+              {
+                  int i = (p_175629_2_.func_177958_n() >> 4) - this.field_72818_a;
+                  int j = (p_175629_2_.func_177952_p() >> 4) - this.field_72816_b;
+@@ -18,7 +31,7 @@
+                  return this.field_72817_c[i][j].func_177413_a(p_175629_1_, p_175629_2_);
+              }
+          }
+-@@ -150,7 +154,7 @@
++@@ -150,7 +155,7 @@
+  
+      public boolean func_175623_d(BlockPos p_175623_1_)
+      {
+@@ -27,7 +40,7 @@
+      }
+  
+      @SideOnly(Side.CLIENT)
+-@@ -160,6 +164,7 @@
++@@ -160,6 +165,7 @@
+          {
+              int i = (p_175628_2_.func_177958_n() >> 4) - this.field_72818_a;
+              int j = (p_175628_2_.func_177952_p() >> 4) - this.field_72816_b;
+@@ -35,7 +48,7 @@
+              return this.field_72817_c[i][j].func_177413_a(p_175628_1_, p_175628_2_);
+          }
+          else
+-@@ -179,4 +184,16 @@
++@@ -179,4 +185,16 @@
+      {
+          return this.field_72815_e.func_175624_G();
+      }
+diff --git a/patches/minecraft/net/minecraft/world/biome/BiomeColorHelper.java.patch b/patches/minecraft/net/minecraft/world/biome/BiomeColorHelper.java.patch
+index 4c72cae17..2ff89d817 100644
+--- a/patches/minecraft/net/minecraft/world/biome/BiomeColorHelper.java.patch
++++ b/patches/minecraft/net/minecraft/world/biome/BiomeColorHelper.java.patch
+@@ -9,3 +9,16 @@
+          }
+      };
+  
++@@ -36,8 +36,11 @@
++         int j = 0;
++         int k = 0;
++ 
++-        for (BlockPos.MutableBlockPos blockpos$mutableblockpos : BlockPos.func_177975_b(p_180285_1_.func_177982_a(-1, 0, -1), p_180285_1_.func_177982_a(1, 0, 1)))
+++        BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
+++
+++        for (int i1 = 0; i1 < 9; ++i1)
++         {
+++            blockpos$mutableblockpos.func_181079_c(p_180285_1_.func_177958_n() + i1 % 3 - 1, p_180285_1_.func_177956_o(), p_180285_1_.func_177952_p() + i1 / 3 - 1);
++             int l = p_180285_2_.func_180283_a(p_180285_0_.func_180494_b(blockpos$mutableblockpos), blockpos$mutableblockpos);
++             i += (l & 16711680) >> 16;
++             j += (l & 65280) >> 8;
+diff --git a/patches/minecraft/net/minecraft/world/biome/BiomeGenBase.java.patch b/patches/minecraft/net/minecraft/world/biome/BiomeGenBase.java.patch
+index 032589894..b8a2229b3 100644
+--- a/patches/minecraft/net/minecraft/world/biome/BiomeGenBase.java.patch
++++ b/patches/minecraft/net/minecraft/world/biome/BiomeGenBase.java.patch
+@@ -51,7 +51,7 @@
+      }
+  
+      public boolean func_150559_j()
+-@@ -497,6 +503,84 @@
++@@ -497,6 +503,87 @@
+          }
+      }
+  
+@@ -65,6 +65,7 @@
+ +
+ +    public int getWaterColorMultiplier()
+ +    {
+++        if (!net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor.isHeard()) return field_76759_H;
+ +        net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor event = new net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor(this, field_76759_H);
+ +        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+ +        return event.newColor;
+@@ -72,6 +73,7 @@
+ +
+ +    public int getModdedBiomeGrassColor(int original)
+ +    {
+++        if (!net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.isHeard()) return original;
+ +        net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor event = new net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor(this, original);
+ +        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+ +        return event.newColor;
+@@ -79,6 +81,7 @@
+ +
+ +    public int getModdedBiomeFoliageColor(int original)
+ +    {
+++        if (!net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor.isHeard()) return original;
+ +        net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor event = new net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor(this, original);
+ +        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+ +        return event.newColor;
+diff --git a/patches/minecraft/net/minecraft/world/chunk/Chunk.java.patch b/patches/minecraft/net/minecraft/world/chunk/Chunk.java.patch
+index 43a0f9c59..6f494c1e5 100644
+--- a/patches/minecraft/net/minecraft/world/chunk/Chunk.java.patch
++++ b/patches/minecraft/net/minecraft/world/chunk/Chunk.java.patch
+@@ -105,7 +105,7 @@
+          p_76612_1_.field_70175_ag = true;
+          p_76612_1_.field_70176_ah = this.field_76635_g;
+          p_76612_1_.field_70162_ai = k;
+-@@ -830,13 +827,20 @@
++@@ -830,30 +827,33 @@
+      private TileEntity func_177422_i(BlockPos p_177422_1_)
+      {
+          Block block = this.func_177428_a(p_177422_1_);
+@@ -127,7 +127,10 @@
+          if (tileentity == null)
+          {
+              if (p_177424_2_ == Chunk.EnumCreateEntityType.IMMEDIATE)
+-@@ -846,14 +850,9 @@
++             {
+++                p_177424_1_ = p_177424_1_.getImmutable();
++                 tileentity = this.func_177422_i(p_177424_1_);
++                 this.field_76637_e.func_175690_a(p_177424_1_, tileentity);
+              }
+              else if (p_177424_2_ == Chunk.EnumCreateEntityType.QUEUED)
+              {
+@@ -143,7 +146,7 @@
+  
+          return tileentity;
+      }
+-@@ -873,7 +872,7 @@
++@@ -873,7 +873,7 @@
+          p_177426_2_.func_145834_a(this.field_76637_e);
+          p_177426_2_.func_174878_a(p_177426_1_);
+  
+@@ -152,7 +155,7 @@
+          {
+              if (this.field_150816_i.containsKey(p_177426_1_))
+              {
+-@@ -882,6 +881,7 @@
++@@ -882,6 +882,7 @@
+  
+              p_177426_2_.func_145829_t();
+              this.field_150816_i.put(p_177426_1_, p_177426_2_);
+@@ -160,7 +163,7 @@
+          }
+      }
+  
+-@@ -910,8 +910,9 @@
++@@ -910,8 +911,9 @@
+                  entity.func_110123_P();
+              }
+  
+@@ -171,7 +174,7 @@
+      }
+  
+      public void func_76623_d()
+-@@ -927,6 +928,7 @@
++@@ -927,6 +929,7 @@
+          {
+              this.field_76637_e.func_175681_c(this.field_76645_j[i]);
+          }
+@@ -179,7 +182,7 @@
+      }
+  
+      public void func_76630_e()
+-@@ -936,8 +938,8 @@
++@@ -936,8 +939,8 @@
+  
+      public void func_177414_a(Entity p_177414_1_, AxisAlignedBB p_177414_2_, List<Entity> p_177414_3_, Predicate <? super Entity > p_177414_4_)
+      {
+@@ -190,7 +193,7 @@
+          i = MathHelper.func_76125_a(i, 0, this.field_76645_j.length - 1);
+          j = MathHelper.func_76125_a(j, 0, this.field_76645_j.length - 1);
+  
+-@@ -976,8 +978,8 @@
++@@ -976,8 +979,8 @@
+  
+      public <T extends Entity> void func_177430_a(Class <? extends T > p_177430_1_, AxisAlignedBB p_177430_2_, List<T> p_177430_3_, Predicate <? super T > p_177430_4_)
+      {
+@@ -201,7 +204,7 @@
+          i = MathHelper.func_76125_a(i, 0, this.field_76645_j.length - 1);
+          j = MathHelper.func_76125_a(j, 0, this.field_76645_j.length - 1);
+  
+-@@ -1137,8 +1139,10 @@
++@@ -1137,8 +1140,10 @@
+          while (!this.field_177447_w.isEmpty())
+          {
+              BlockPos blockpos = (BlockPos)this.field_177447_w.poll();
+@@ -213,7 +216,7 @@
+              {
+                  TileEntity tileentity = this.func_177422_i(blockpos);
+                  this.field_76637_e.func_175690_a(blockpos, tileentity);
+-@@ -1200,6 +1204,13 @@
++@@ -1200,6 +1205,13 @@
+      @SideOnly(Side.CLIENT)
+      public void func_177439_a(byte[] p_177439_1_, int p_177439_2_, boolean p_177439_3_)
+      {
+@@ -227,7 +230,7 @@
+          int i = 0;
+          boolean flag = !this.field_76637_e.field_73011_w.func_177495_o();
+  
+-@@ -1267,10 +1278,16 @@
++@@ -1267,10 +1279,16 @@
+          this.field_76646_k = true;
+          this.func_76590_a();
+  
+@@ -244,7 +247,7 @@
+      }
+  
+      public BiomeGenBase func_177411_a(BlockPos p_177411_1_, WorldChunkManager p_177411_2_)
+-@@ -1514,6 +1531,9 @@
++@@ -1514,6 +1532,9 @@
+              {
+                  this.field_76634_f[i] = p_177420_1_[i];
+              }
+@@ -254,7 +257,7 @@
+          }
+      }
+  
+-@@ -1583,4 +1603,20 @@
++@@ -1583,4 +1604,20 @@
+          QUEUED,
+          CHECK;
+      }
+diff --git a/src/main/java/net/minecraftforge/client/model/MissingResource.java b/src/main/java/net/minecraftforge/client/model/MissingResource.java
+new file mode 100644
+index 000000000..db49eb302
+--- /dev/null
++++ b/src/main/java/net/minecraftforge/client/model/MissingResource.java
+@@ -0,0 +1,18 @@
++package net.minecraftforge.client.model;
++
++import java.io.FileNotFoundException;
++
++/** Files no resource pack has are asked for thousands of times while models load: the stack trace cost more than the search. */
++public class MissingResource extends FileNotFoundException
++{
++    public MissingResource(String location)
++    {
++        super(location);
++    }
++
++    @Override
++    public Throwable fillInStackTrace()
++    {
++        return this;
++    }
++}
+diff --git a/src/main/java/net/minecraftforge/client/model/pipeline/BlockInfo.java b/src/main/java/net/minecraftforge/client/model/pipeline/BlockInfo.java
+index 2ea9676e5..8797e580a 100644
+--- a/src/main/java/net/minecraftforge/client/model/pipeline/BlockInfo.java
++++ b/src/main/java/net/minecraftforge/client/model/pipeline/BlockInfo.java
+@@ -87,13 +87,14 @@ public class BlockInfo
+     public void updateLightMatrix()
+     {
+         boolean full = false;
++        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+         for(int x = 0; x <= 2; x++)
+         {
+             for(int y = 0; y <= 2; y++)
+             {
+                 for(int z = 0; z <= 2; z++)
+                 {
+-                    BlockPos pos = blockPos.add(x - 1, y - 1, z - 1);
++                    pos.set(blockPos.getX() + x - 1, blockPos.getY() + y - 1, blockPos.getZ() + z - 1);
+                     Block block = world.getBlockState(pos).getBlock();
+                     translucent[x][y][z] = block.isTranslucent();
+                     //translucent[x][y][z] = world.getBlockState(pos).getBlock().getLightOpacity(world, pos) == 0;
+diff --git a/src/main/java/net/minecraftforge/event/terraingen/BiomeEvent.java b/src/main/java/net/minecraftforge/event/terraingen/BiomeEvent.java
+index 5ee2cc597..06eeab2d9 100644
+--- a/src/main/java/net/minecraftforge/event/terraingen/BiomeEvent.java
++++ b/src/main/java/net/minecraftforge/event/terraingen/BiomeEvent.java
+@@ -1,6 +1,8 @@
+ package net.minecraftforge.event.terraingen;
+ 
++import net.minecraftforge.common.MinecraftForge;
+ import net.minecraftforge.fml.common.eventhandler.Event;
++import net.minecraftforge.fml.common.eventhandler.ListenerList;
+ import net.minecraftforge.fml.common.eventhandler.Event.HasResult;
+ import net.minecraft.block.state.IBlockState;
+ import net.minecraft.world.biome.BiomeDecorator;
+@@ -93,6 +95,14 @@ public class BiomeEvent extends Event
+      */
+     public static class GetGrassColor extends BiomeColor
+     {
++        private static final ListenerList LISTENERS = new GetGrassColor(null, 0).getListenerList();
++
++        /** Asked nine times for each block of this colour that is drawn. */
++        public static boolean isHeard()
++        {
++            return MinecraftForge.EVENT_BUS.isHeard(LISTENERS);
++        }
++
+         public GetGrassColor(BiomeGenBase biome, int original)
+         {
+             super(biome, original);
+@@ -104,6 +114,14 @@ public class BiomeEvent extends Event
+      */
+     public static class GetFoliageColor extends BiomeColor
+     {
++        private static final ListenerList LISTENERS = new GetFoliageColor(null, 0).getListenerList();
++
++        /** Asked nine times for each block of this colour that is drawn. */
++        public static boolean isHeard()
++        {
++            return MinecraftForge.EVENT_BUS.isHeard(LISTENERS);
++        }
++
+         public GetFoliageColor(BiomeGenBase biome, int original)
+         {
+             super(biome, original);
+@@ -115,6 +133,14 @@ public class BiomeEvent extends Event
+      */
+     public static class GetWaterColor extends BiomeColor
+     {
++        private static final ListenerList LISTENERS = new GetWaterColor(null, 0).getListenerList();
++
++        /** Asked nine times for each block of this colour that is drawn. */
++        public static boolean isHeard()
++        {
++            return MinecraftForge.EVENT_BUS.isHeard(LISTENERS);
++        }
++
+         public GetWaterColor(BiomeGenBase biome, int original)
+         {
+             super(biome, original);
+diff --git a/src/main/java/net/minecraftforge/fml/common/eventhandler/EventBus.java b/src/main/java/net/minecraftforge/fml/common/eventhandler/EventBus.java
+index 87d0c9948..ca86a203f 100644
+--- a/src/main/java/net/minecraftforge/fml/common/eventhandler/EventBus.java
++++ b/src/main/java/net/minecraftforge/fml/common/eventhandler/EventBus.java
+@@ -129,6 +129,12 @@ public class EventBus implements IEventExceptionHandler
+         }
+     }
+ 
++    /** False when posting such an event here would reach nobody: one posted for every block drawn need not be made then. */
++    public boolean isHeard(ListenerList event)
++    {
++        return event.getListeners(busID).length > 0;
++    }
++
+     public boolean post(Event event)
+     {
+         IEventListener[] listeners = event.getListenerList().getListeners(busID);
+diff --git a/src/main/java/net/minecraftforge/fml/common/registry/RegistryDelegate.java b/src/main/java/net/minecraftforge/fml/common/registry/RegistryDelegate.java
+index 2e255f25e..c559fbc73 100644
+--- a/src/main/java/net/minecraftforge/fml/common/registry/RegistryDelegate.java
++++ b/src/main/java/net/minecraftforge/fml/common/registry/RegistryDelegate.java
+@@ -101,7 +101,7 @@ public interface RegistryDelegate<T> {
+         @Override
+         public int hashCode()
+         {
+-            return Objects.hashCode(name);
++            return 31 + (name == null ? 0 : name.hashCode());
+         }
+     }
+ }

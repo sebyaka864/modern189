@@ -1,9 +1,14 @@
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -30,34 +35,49 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.FallbackResourceManager;
+import net.minecraft.client.resources.data.IMetadataSerializer;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerEnchantment;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.ChunkCache;
+import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.BiomeColorHelper;
+import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.model.IFlexibleBakedModel;
 import net.minecraftforge.client.model.IPerspectiveAwareModel;
 import net.minecraftforge.client.model.ItemLayerModel;
 import net.minecraftforge.client.model.TRSRTransformation;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.property.ExtendedBlockState;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.common.property.Properties;
+import net.minecraftforge.event.terraingen.BiomeEvent;
 import net.minecraftforge.fml.common.DummyModContainer;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.fml.common.discovery.ContainerType;
 import net.minecraftforge.fml.common.discovery.ModCandidate;
+import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraftforge.fml.common.eventhandler.EventBus;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.IEventListener;
+import net.minecraftforge.fml.common.eventhandler.ListenerList;
 
-/** Run by build-forge.ps1 in the game's own classes, without a window: what 0035, 0036 and 0037 change. */
+/** Run by build-forge.ps1 in the game's own classes, without a window: what 0035, 0036, 0037 and 0039 change. */
 public class GameCheck {
     private static int failed;
 
@@ -120,6 +140,7 @@ public class GameCheck {
         annotations();
         blockStates();
         flatItems();
+        smallAllocations(world);
         closing();
         System.out.println("RESULT game " + (failed == 0 ? "PASS" : "FAIL"));
         System.exit(failed);
@@ -280,6 +301,63 @@ public class GameCheck {
             setIconHeight(16);
             setFramesTextureData(new ArrayList<int[][]>(Collections.singletonList(pixels)));
             initSprite(64, 64, 16 * seed, 0, false);
+        }
+    }
+
+    private static void smallAllocations(World world) throws Exception {
+        final int[][] at = new int[9][];
+        IBlockAccess biomes = (IBlockAccess) Proxy.newProxyInstance(GameCheck.class.getClassLoader(), new Class<?>[] {IBlockAccess.class}, new InvocationHandler() {
+            private int asked;
+
+            @Override
+            public Object invoke(Object proxy, Method method, Object[] with) {
+                BlockPos pos = (BlockPos) with[0];
+                at[asked++] = new int[] {pos.getX(), pos.getY(), pos.getZ()};
+                return asked % 2 == 0 ? BiomeGenBase.desert : BiomeGenBase.swampland;
+            }
+        });
+        int desert = BiomeGenBase.desert.getWaterColorMultiplier(), swamp = BiomeGenBase.swampland.getWaterColorMultiplier();
+        int mixed = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            mixed |= ((desert >> shift & 255) * 4 + (swamp >> shift & 255) * 5) / 9 << shift;
+        }
+        check("water of the nine columns around", mixed, BiomeColorHelper.getWaterColorAtPos(biomes, new BlockPos(5, 64, -3)));
+        check("the nine columns", "[[4, 64, -4], [5, 64, -4], [6, 64, -4], [4, 64, -3], [5, 64, -3], [6, 64, -3], [4, 64, -2], [5, 64, -2], [6, 64, -2]]", Arrays.deepToString(at));
+
+        check("grass nobody asks about", 7, BiomeGenBase.plains.getModdedBiomeGrassColor(7));
+        Field bus = EventBus.class.getDeclaredField("busID");
+        bus.setAccessible(true);
+        IEventListener blue = new IEventListener() {
+            @Override
+            public void invoke(Event event) {
+                ((BiomeEvent.BiomeColor) event).newColor = 255;
+            }
+        };
+        ListenerList heard = new BiomeEvent.GetGrassColor(null, 0).getListenerList();
+        heard.register(bus.getInt(MinecraftForge.EVENT_BUS), EventPriority.NORMAL, blue);
+        check("grass a mod colours", 255, BiomeGenBase.plains.getModdedBiomeGrassColor(7));
+        heard.unregister(bus.getInt(MinecraftForge.EVENT_BUS), blue);
+        check("grass after that mod", 7, BiomeGenBase.plains.getModdedBiomeGrassColor(7));
+
+        BlockPos slab = new BlockPos(40, 64, 40);
+        world.setBlockState(slab, Blocks.stone_slab.getDefaultState());
+        world.getChunkFromBlockCoords(slab).setLightFor(EnumSkyBlock.BLOCK, slab.west(), 11);
+        check("light beside a slab", 11 << 4, new ChunkCache(world, slab.add(-2, -2, -2), slab.add(2, 2, 2), 0).getCombinedLight(slab, 0) & 0xFFFF);
+
+        BlockPos.MutableBlockPos moving = new BlockPos.MutableBlockPos(41, 64, 40);
+        world.setBlockState(new BlockPos(moving), Blocks.chest.getDefaultState());
+        world.getChunkFromBlockCoords(moving).getTileEntityMap().clear();
+        TileEntity chest = new ChunkCache(world, slab, slab, 0).getTileEntity(moving);
+        moving.set(1, 2, 3);
+        check("a chest found with a position that moves on", "BlockPos{x=41, y=64, z=40} true", chest.getPos() + " " + (world.getTileEntity(new BlockPos(41, 64, 40)) == chest));
+
+        PropertyInteger level = PropertyInteger.create("level", 0, 15);
+        check("hash of a number property", 31 * (31 * Integer.class.hashCode() + "level".hashCode()) + new HashSet<Integer>(level.getAllowedValues()).hashCode(), level.hashCode());
+        try {
+            new FallbackResourceManager(new IMetadataSerializer()).getResource(new ResourceLocation("mod:b"));
+            check("a file no pack has", "an exception", "a file");
+        } catch (FileNotFoundException e) {
+            check("a file no pack has", "mod:b 0", e.getMessage() + " " + e.getStackTrace().length);
         }
     }
 
