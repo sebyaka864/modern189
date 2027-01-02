@@ -210,8 +210,13 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }, 1);
         }
-        if (NO_NIGHT_VISION_FLASH && "net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
-            return patch(bytes, transformedName, new Patcher() {
+        if ("net.minecraft.client.renderer.EntityRenderer".equals(transformedName)) {
+            bytes = patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    return m.name.equals("func_78467_g") && m.desc.equals("(F)V") ? straightCameraRays(m) : 0;
+                }
+            }, 1);
+            return !NO_NIGHT_VISION_FLASH ? bytes : patch(bytes, transformedName, new Patcher() {
                 public int apply(MethodNode m) {
                     if (!m.name.equals("func_180438_a") || !m.desc.equals("(L" + ENTITY + ";F)F")) {
                         return 0;
@@ -222,6 +227,25 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                     code.add(new FrameNode(F_NEW, 3, new Object[] {"net/minecraft/client/renderer/EntityRenderer", ENTITY, FLOAT}, 0, new Object[0]));
                     m.instructions.insert(code);
                     return 1;
+                }
+            }, 1);
+        }
+        if ("net.minecraft.client.gui.FontRenderer".equals(transformedName)) {
+            return patch(bytes, transformedName, new Patcher() {
+                public int apply(MethodNode m) {
+                    if (!m.name.equals("func_78280_d") || !m.desc.equals("(Ljava/lang/String;I)Ljava/lang/String;")) {
+                        return 0;
+                    }
+                    for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                        if (insn instanceof MethodInsnNode && ((MethodInsnNode) insn).name.equals("func_78259_e")) {
+                            InsnList code = new InsnList();
+                            code.add(new VarInsnNode(ALOAD, 1));
+                            code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "lineLength", "(ILjava/lang/String;)I", false));
+                            m.instructions.insert(insn, code);
+                            return 1;
+                        }
+                    }
+                    return 0;
                 }
             }, 1);
         }
@@ -321,6 +345,26 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 }
             }
             return 0;
+        }
+        return 0;
+    }
+
+    /** The eight rays that keep the third person camera out of walls ended 0.1 to the side of where they should: x got z's offset too. */
+    private static int straightCameraRays(MethodNode m) {
+        int[] ray = {DSUB, FLOAD, F2D, DADD, FLOAD, F2D, DADD};
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            AbstractInsnNode at = insn;
+            int i = 0;
+            while (i < ray.length && at != null && at.getOpcode() == ray[i]) {
+                at = at.getNext();
+                i++;
+            }
+            if (i == ray.length) {
+                for (int k = 0; k < 3; k++) {
+                    m.instructions.remove(at.getPrevious());
+                }
+                return 1;
+            }
         }
         return 0;
     }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.34
+
+Twelve old bugs of the game are gone.
+
+### Bug Fix
+- **worlds:** Mobs no longer walk through the fence or wall they stood at when the world was saved.
+- **worlds:** Slimes and magma cubes keep their health when a world loads. They were healed.
+- **worlds:** A new world is never made over one whose level.dat cannot be read.
+- **hud:** The hunger bar stays while you sit in a boat or minecart.
+- **hud:** Text above the hotbar no longer flashes at the end of its fade.
+- **camera:** In third person the camera no longer stops for blocks beside it that are not in its way.
+- **hand:** Your arm swings with Haste V and above. It stood still.
+- **spectator:** The teleport menu shows the players' own skins. All of them were Steve.
+- **spectator:** Going into a creeper, spider or enderman in third person no longer changes the colours of the screen.
+- **main menu:** Clicks made while the game loads no longer press a button there.
+- **controls:** The screen opens when two mods name their group of keys the same.
+- **text:** Text with almost no room for it no longer crashes the game.
+
 ## 1.0.33
 
 - The game no longer stops at the start with mods that use OneConfig, such as Hytils Reborn and PolySprint. OneConfig has the game's loader read LWJGL, which fails on the parts LWJGL 3 has for newer Javas: LWJGL now always comes from the one place.

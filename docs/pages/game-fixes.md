@@ -10,6 +10,9 @@ They are always on, unless there is a switch in [Settings](settings/).
 - **Chunks loaded during a save:** a chunk loaded at that moment came back as before the save, which could double or lose items.
 - **/save-all flush:** ends on a Forge server. It used to stand still for good.
 - **Broken health:** health or damage that is not a number, usually from a mod, is ignored and no longer ruins the player or mob.
+- **Mobs at a fence:** they no longer walk through the fence or wall they stood at when the world was saved.
+- **Slimes:** slimes and magma cubes keep their health when a world loads.
+- **Damaged worlds:** a new world is never made over one whose `level.dat` cannot be read.
 - **Customized worlds:** the number fields can be changed on systems that write numbers with a comma.
 
 ## Inventory and items
@@ -18,11 +21,22 @@ They are always on, unless there is a switch in [Settings](settings/).
 - **Levels above X:** enchantments show as Sharpness XV, not `enchantment.level.15`. Potions above IV show their level too.
 - **Experience orbs:** orbs near each other merge, with the same total. In your own worlds only.
 
+## On the screen
+
+- **Hunger bar:** it stays while you sit in a boat or minecart.
+- **Action bar:** the text above the hotbar no longer flashes at the end of its fade.
+- **Third person:** the camera no longer stops for blocks beside it that are not in its way.
+- **Haste V and above:** your arm swings. It stood still.
+- **Night vision:** no flashing in the last 10 seconds.
+- **Spectator:** the teleport menu shows the players' own skins, not Steve for everyone. Going into a creeper, spider or enderman in third person no longer changes the colours of the screen.
+
 ## Chat, names and menus
 
 - **Sent messages:** the arrow up key still has them after you change worlds.
 - **Ping:** the player list shows it in milliseconds instead of bars.
-- **Night vision:** no flashing in the last 10 seconds.
+- **Narrow text:** text with almost no room for it no longer crashes the game.
+- **Controls:** the screen opens when two mods name their group of keys the same.
+- **Early clicks:** clicks made while the game loads no longer press a button in the main menu.
 - **Main menu:** the panorama is clear, without the white and dark layers over it.
 - **Dead buttons:** Realms, Twitch, the snooper and 3D Anaglyph are gone.
 

@@ -46,7 +46,11 @@ Fixes for Minecraft's own bugs and slow spots, until 1.0.12 a separate mod calle
 | Ping numbers | The tab list shows ping in milliseconds, colored green/yellow/orange/red, instead of bars |
 | Fast language switch | Picking a language reloads only the language files (about 10 ms) instead of every texture, model and sound |
 | Potion levels | Effects stronger than IV show V, VI... in potion tooltips and the inventory instead of a raw key or nothing |
+| Straight camera | In third person one of the camera's rays ended to the side of where it should, so blocks beside the camera pulled it in |
+| Narrow text | Text wrapped to less than a letter's width goes on a letter at a time instead of ending in a StackOverflowError |
 | No panorama overlay | The main menu panorama shows clear, without Minecraft's white wash and dark gradient over it |
+
+Those that OptiFine leaves alone are in the Forge build instead: `forge/patches/0033`.
 
 They are always on. Until 1.0.19 each had a switch; four that you can see on the screen still follow `false` in
 `config/modern189.properties`, where it was chosen: `noPotionShift`, `noNightVisionFlash`, `pingNumbers` and

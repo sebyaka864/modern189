@@ -110,6 +110,57 @@ public final class FixesWorldTest {
             }
         });
         potionTooltip();
+        if (!Boolean.getBoolean("m189test.officialForge")) {
+            spectatorSkin();
+            FMLCommonHandler.instance().bus().register(new BoatTest());
+        }
+    }
+
+    /** The spectator menu shows the skin from the player list. */
+    private void spectatorSkin() {
+        try {
+            Object player = mcClass.getField("field_71439_g").get(mc);
+            Object profile = player.getClass().getMethod("func_146103_bH").invoke(player);
+            Object net = mcClass.getMethod("func_147114_u").invoke(mc);
+            Object info = net.getClass().getMethod("func_175102_a", java.util.UUID.class).invoke(net, profile.getClass().getMethod("getId").invoke(profile));
+            Object skin = info.getClass().getMethod("func_178837_g").invoke(info);
+            Object textures = mcClass.getMethod("func_110434_K").invoke(mc);
+            Object texture = textures.getClass().getMethod("func_110581_b", skin.getClass()).invoke(textures, skin);
+            Object entry = Class.forName("net.minecraft.client.gui.spectator.PlayerMenuObject").getConstructor(profile.getClass()).newInstance(profile);
+            entry.getClass().getMethod("func_178663_a", float.class, int.class).invoke(entry, 1f, 255);
+            int bound = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+            int wanted = (Integer) texture.getClass().getMethod("func_110552_b").invoke(texture);
+            System.out.println("[m189test] RESULT spectator-skin " + (bound == wanted ? "PASS " : "FAIL ") + skin + " is texture " + wanted + ", drawn with " + bound);
+        } catch (Throwable t) {
+            System.out.println("[m189test] RESULT spectator-skin FAIL " + t);
+            t.printStackTrace();
+        }
+    }
+
+    /** For one frame the player sits in a boat: the hunger bar stays. */
+    public final class BoatTest {
+        private Object boat;
+
+        @SubscribeEvent
+        public void frame(TickEvent.RenderTickEvent event) {
+            try {
+                Object player = mcClass.getField("field_71439_g").get(mc);
+                java.lang.reflect.Field riding = Class.forName("net.minecraft.entity.Entity").getField("field_70154_o");
+                if (event.phase == TickEvent.Phase.START) {
+                    boat = Class.forName("net.minecraft.entity.item.EntityBoat").getConstructor(Class.forName("net.minecraft.world.World"))
+                            .newInstance(mcClass.getField("field_71441_e").get(mc));
+                    riding.set(player, boat);
+                } else if (boat != null) {
+                    boolean food = Class.forName("net.minecraftforge.client.GuiIngameForge").getField("renderFood").getBoolean(null);
+                    System.out.println("[m189test] RESULT hunger-in-a-boat " + (food && riding.get(player) == boat ? "PASS" : "FAIL") + " shown " + food);
+                    riding.set(player, null);
+                    FMLCommonHandler.instance().bus().unregister(this);
+                }
+            } catch (Throwable t) {
+                System.out.println("[m189test] RESULT hunger-in-a-boat FAIL " + t);
+                FMLCommonHandler.instance().bus().unregister(this);
+            }
+        }
     }
 
     private void countOrbs() throws ReflectiveOperationException {

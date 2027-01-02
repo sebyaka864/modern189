@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
 /** Called from Minecraft's classes as patched by {@link FixesTransformer}. */
@@ -17,6 +18,15 @@ public final class FixesHooks {
 
     /** Switched off by the test mod to get vanilla answers to compare with. */
     public static volatile boolean enabled = true;
+
+    /** Where a line of text ends. Without room for even one letter it ended before it, and the rest was split the same way for good. */
+    public static int lineLength(int end, String text) {
+        if (end >= text.length() || text.charAt(end) == ' ' || text.charAt(end) == '\n'
+                || !EnumChatFormatting.func_110646_a(text.substring(0, end)).isEmpty()) {
+            return end;
+        }
+        return end + 1;
+    }
 
     // Fast Workbench: the grid that matched last keeps its recipe, so making the same thing again (shift-click, refilling
     // the grid) costs one match instead of thousands. Another grid is scanned from the start, as two recipes can match it.

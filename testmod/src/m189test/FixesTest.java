@@ -38,6 +38,12 @@ public final class FixesTest {
             conflictingRecipes();
             enchantmentLevels();
             entityNaN();
+            if (!Boolean.getBoolean("m189test.officialForge")) {
+                entitiesFromDisk();
+                keyCategories();
+                damagedWorldKept();
+            }
+            narrowText();
             locale();
             oldZip();
             oldText();
@@ -177,6 +183,9 @@ public final class FixesTest {
         public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
             net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().unregister(this);
             try {
+                if (!Boolean.getBoolean("m189test.officialForge")) {
+                    swingWithHaste();
+                }
                 language();
             } catch (Throwable t) {
                 System.out.println("[m189test] RESULT language FAIL " + t);
@@ -191,7 +200,9 @@ public final class FixesTest {
         String[] names = {"net.minecraft.entity.item.EntityXPOrb", "net.minecraft.client.gui.GuiPlayerTabOverlay",
                 "net.minecraft.client.renderer.EntityRenderer", "net.minecraft.client.renderer.InventoryEffectRenderer",
                 "net.minecraft.client.gui.GuiNewChat", "net.minecraft.entity.EntityLivingBase", "net.minecraft.client.gui.GuiMainMenu",
-                "net.minecraft.client.gui.GuiLanguage$List", "net.minecraft.item.ItemPotion"};
+                "net.minecraft.client.gui.GuiLanguage$List", "net.minecraft.item.ItemPotion", "net.minecraft.client.gui.FontRenderer",
+                "net.minecraft.client.gui.spectator.PlayerMenuObject",
+                "net.minecraft.client.gui.spectator.categories.TeleportToTeam$TeamSelectionObject"};
         StringBuilder failed = new StringBuilder();
         for (String name : names) {
             try {
@@ -362,6 +373,130 @@ public final class FixesTest {
         float after = (Float) living.getMethod("func_110143_aJ").invoke(pig);
         boolean ok = !hurt && after == before && !Float.isNaN(after);
         System.out.println("[m189test] RESULT entity-nan " + (ok ? "PASS" : "FAIL") + " health " + before + " -> " + after);
+    }
+
+    private static Object entity(String name) throws ReflectiveOperationException {
+        return Class.forName(name).getConstructor(Class.forName("net.minecraft.world.World")).newInstance(new Object[] {null});
+    }
+
+    /** A slime keeps its health, and no side that touched a block comes back inside it. */
+    private static void entitiesFromDisk() throws ReflectiveOperationException {
+        Class<?> entity = Class.forName("net.minecraft.entity.Entity"), living = Class.forName("net.minecraft.entity.EntityLivingBase");
+        Class<?> tagClass = Class.forName("net.minecraft.nbt.NBTTagCompound");
+        java.lang.reflect.Method read = entity.getMethod("func_70020_e", tagClass), write = entity.getMethod("func_70109_d", tagClass);
+
+        Object slime = entity("net.minecraft.entity.monster.EntitySlime");
+        Object tag = tagClass.newInstance();
+        write.invoke(slime, tag);
+        tagClass.getMethod("func_74768_a", String.class, int.class).invoke(tag, "Size", 3);
+        tagClass.getMethod("func_74776_a", String.class, float.class).invoke(tag, "HealF", 1f);
+        read.invoke(slime, tag);
+        float health = (Float) living.getMethod("func_110143_aJ").invoke(slime);
+
+        Object creeper = entity("net.minecraft.entity.monster.EntityCreeper");
+        java.lang.reflect.Method setPosition = entity.getMethod("func_70107_b", double.class, double.class, double.class);
+        Field minX = Class.forName("net.minecraft.util.AxisAlignedBB").getField("field_72340_a");
+        java.util.Random random = new java.util.Random(189);
+        int inside = 0, left = 0;
+        for (int wall = -5000; wall < 5000; wall++) {
+            // Walks around, then up to the wall: the game moves both sides of the box and takes the middle as the position.
+            double half = 0.6f / 2, low = wall + 3 - half, high = wall + 3 + half;
+            for (int i = 0; i < 100; i++) {
+                double step = (random.nextDouble() - 0.5) * 0.05;
+                low += step;
+                high += step;
+            }
+            double last = wall - low;
+            low += last;
+            high += last;
+            if (low < wall) {
+                continue;
+            }
+            setPosition.invoke(creeper, (low + high) / 2, 64.0, 0.0);
+            inside += minX.getDouble(entity.getMethod("func_174813_aQ").invoke(creeper)) < wall ? 1 : 0;
+            tag = tagClass.newInstance();
+            write.invoke(creeper, tag);
+            read.invoke(creeper, tag);
+            left += minX.getDouble(entity.getMethod("func_174813_aQ").invoke(creeper)) < wall ? 1 : 0;
+        }
+        System.out.println("[m189test] RESULT entities-from-disk " + (health == 1 && inside > 0 && left == 0 ? "PASS" : "FAIL")
+                + " slime health 1 -> " + health + ", creepers inside the wall they touch: " + inside + " -> " + left + " of 10000");
+    }
+
+    private static void swingWithHaste() throws ReflectiveOperationException {
+        Object pig = entity("net.minecraft.entity.passive.EntityPig");
+        Class<?> living = Class.forName("net.minecraft.entity.EntityLivingBase");
+        @SuppressWarnings("unchecked")
+        java.util.Map<Object, Object> effects = (java.util.Map<Object, Object>) field(living, "field_70713_bf").get(pig);
+        effects.put(3, Class.forName("net.minecraft.potion.PotionEffect").getConstructor(int.class, int.class, int.class).newInstance(3, 600, 5));
+        java.lang.reflect.Method update = living.getDeclaredMethod("func_82168_bl");
+        update.setAccessible(true);
+        Field progress = living.getField("field_70733_aJ");
+        update.invoke(pig);
+        float still = progress.getFloat(pig), highest = 0;
+        living.getMethod("func_71038_i").invoke(pig);
+        for (int i = 0; i < 4; i++) {
+            update.invoke(pig);
+            highest = Math.max(highest, progress.getFloat(pig));
+        }
+        System.out.println("[m189test] RESULT swing-with-haste " + (still == 0 && highest > 0 ? "PASS" : "FAIL")
+                + " Haste VI: still " + still + ", swinging up to " + highest);
+    }
+
+    /** Two categories with one name: the keys of each stay together. */
+    private static void keyCategories() throws ReflectiveOperationException {
+        Field current = field(Class.forName("net.minecraft.client.resources.I18n"), "field_135054_a");
+        Class<?> localeClass = Class.forName("net.minecraft.client.resources.Locale"), key = Class.forName("net.minecraft.client.settings.KeyBinding");
+        Object before = current.get(null), locale = localeClass.newInstance();
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, String> texts = (java.util.Map<String, String>) field(localeClass, "field_135032_a").get(locale);
+        texts.put("m189.one", "Same");
+        texts.put("m189.two", "Same");
+        List<?> all = (List<?>) field(key, "field_74516_a").get(null);
+        java.util.Set<?> categories = (java.util.Set<?>) field(key, "field_151473_c").get(null);
+        List<Comparable<Object>> keys = new ArrayList<Comparable<Object>>();
+        StringBuilder order = new StringBuilder();
+        try {
+            current.set(null, locale);
+            for (String[] k : new String[][] {{"a", "m189.one"}, {"b", "m189.two"}, {"c", "m189.one"}, {"d", "m189.two"}}) {
+                @SuppressWarnings("unchecked")
+                Comparable<Object> made = (Comparable<Object>) key.getConstructor(String.class, int.class, String.class).newInstance(k[0], 0, k[1]);
+                keys.add(made);
+            }
+            java.util.Collections.sort(keys);
+            for (Object k : keys) {
+                order.append(key.getMethod("func_151464_g").invoke(k));
+            }
+        } finally {
+            current.set(null, before);
+            all.removeAll(keys);
+            categories.removeAll(java.util.Arrays.asList("m189.one", "m189.two"));
+        }
+        System.out.println("[m189test] RESULT key-categories " + ("acbd".equals(order.toString()) ? "PASS" : "FAIL") + " " + order);
+    }
+
+    /** A folder whose level.dat cannot be read is not given to a new world. */
+    private static void damagedWorldKept() throws ReflectiveOperationException {
+        Class<?> saves = Class.forName("net.minecraft.world.storage.ISaveFormat");
+        Object damaged = java.lang.reflect.Proxy.newProxyInstance(FixesTest.class.getClassLoader(), new Class<?>[] {saves},
+                new java.lang.reflect.InvocationHandler() {
+                    public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
+                        return m.getName().equals("func_90033_f") ? (Object) "World".equals(args[0]) : null;
+                    }
+                });
+        Object name = Class.forName("net.minecraft.client.gui.GuiCreateWorld").getMethod("func_146317_a", saves, String.class).invoke(null, damaged, "World");
+        System.out.println("[m189test] RESULT damaged-world-kept " + ("World-".equals(name) ? "PASS" : "FAIL") + " new folder " + name);
+    }
+
+    private static void narrowText() {
+        StringBuilder lines = new StringBuilder();
+        for (String text = "\u00a7aHi you"; !text.isEmpty(); ) {
+            int end = FixesHooks.lineLength(text.startsWith("\u00a7a") ? 2 : 0, text);
+            lines.append(text, 0, end).append('|');
+            text = end < text.length() ? text.substring(end + (text.charAt(end) == ' ' ? 1 : 0)) : "";
+        }
+        boolean ok = lines.toString().equals("\u00a7aH|i|y|o|u|") && FixesHooks.lineLength(3, "Hey you") == 3 && FixesHooks.lineLength(0, "\nHey") == 0;
+        System.out.println("[m189test] RESULT narrow-text " + (ok ? "PASS" : "FAIL") + " " + lines.toString().replace("\u00a7", "&"));
     }
 
     private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
