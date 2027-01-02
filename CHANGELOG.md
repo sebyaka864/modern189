@@ -17,10 +17,10 @@ More old bugs of 1.8.9 are gone, most of them fixed by Forge only in later versi
 - **book and quill:** One you named before writing in it can be written in.
 - **hardcore:** The button on the death screen leaves the world. It went on behind the main menu.
 - **worlds:** Red sand that falls while a world is being made no longer becomes sand.
-- **without OptiFine:** Each beacon is drawn once. It was drawn twice, and the beam looked brighter than it should.
-- **without OptiFine:** The head of a mob that rides another one looks where it should.
-- **without OptiFine:** The sky and the fog no longer go dark while you stand on soul sand.
-- **without OptiFine:** With night vision, the fog has no wrong colour where it is black.
+- **beacons:** Without OptiFine, each is drawn once. It was drawn twice, and the beam looked brighter than it should.
+- **riding mobs:** Without OptiFine, the head of a mob that rides another one looks where it should.
+- **fog:** Without OptiFine, the sky and the fog no longer go dark while you stand on soul sand.
+- **night vision:** Without OptiFine, the fog has no wrong colour where it is black.
 
 ## 1.0.37
 
