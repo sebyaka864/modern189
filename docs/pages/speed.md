@@ -28,6 +28,16 @@ Forge no longer unpacks its changes to Minecraft from a slow format, nor reads e
 - The sky's color is worked out once for each place. Forge meant to do that, but a mistake made it start over twice a frame.
 - An item model's place in the hand is worked out once, not for every item in every frame.
 
+## Memory
+
+| What | Before | Now |
+|---|---|---|
+| The states of all blocks, and the rest of the game's lists | 29 MB | 9 MB |
+| The models of 225 flat items | 14.8 MB | 0.8 MB |
+| Files of classes already loaded, with 30 mods | 33 MB | 0 |
+
+FoamFix is not needed: modern189 does the same for memory in its own way.
+
 ## When you are not playing
 
 The game runs at up to 60 FPS while another window is in front, and at 10 while minimized. [Change it](settings/)

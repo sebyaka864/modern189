@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.40
+
+What FoamFix does for memory is part of the game, written anew.
+
+### Performance
+- **blocks:** The states of a block share one list of their neighbours, where each had its own table. That is 21 MB less without mods. Reading a property of a state takes about a third of the time, changing one about half.
+- **items:** The 3D sides of a flat item are made when it is first drawn in the hand or on the ground. They were made for every item at the start: 14 MB for the game's own items.
+- **class files:** They leave memory once the mods are loaded. That was 33 MB in a pack of 30 mods.
+
+### Compatibility
+- **FoamFix:** It still works next to this, but is no longer needed.
+
 ## 1.0.39
 
 Worlds open again with mods that look for LWJGL 2's window, and a closed game always ends.
