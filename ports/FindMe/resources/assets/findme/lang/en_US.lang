@@ -1,0 +1,5 @@
+key.findme.search=Find in Nearby Chests
+key.findme.category=FindMe
+findme.found=Found %s nearby
+findme.none=No %s within %s blocks
+findme.missing=This server does not have FindMe

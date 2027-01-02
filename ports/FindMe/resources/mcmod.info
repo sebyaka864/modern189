@@ -1,0 +1,14 @@
+[
+  {
+    "modid": "findme",
+    "name": "FindMe",
+    "description": "Shows which chests near you hold an item.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/Buuz135/FindMe",
+    "authorList": [
+      "Buuz135"
+    ],
+    "credits": "Translations by FindMe's contributors. Brought to 1.8.9 by modern189."
+  }
+]
