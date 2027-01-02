@@ -6,9 +6,11 @@ import java.util.List;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
@@ -51,6 +53,12 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
         }
         if (bytes != null && transformedName.startsWith(DRAWERS.replace('/', '.'))) {
             return storageDrawers(bytes, transformedName);
+        }
+        if (bytes != null && transformedName.equals(TOOL.replace('/', '.'))) {
+            return remembered(bytes, TOOL, "handleItemState", "(L" + STACK + ";)Lnet/minecraft/client/resources/model/IBakedModel;", "toolLook");
+        }
+        if (bytes != null && transformedName.equals(TABLE.replace('/', '.'))) {
+            return tinkersTable(bytes);
         }
         if (bytes == null || !transformedName.startsWith("net.minecraft.") || oldNineFix()) {
             return bytes;
@@ -582,6 +590,143 @@ public class FixesTransformer implements IClassTransformer, Opcodes {
                 return 0;
             }
         }, 1);
+    }
+
+    private static final String TOOL = "slimeknights/tconstruct/library/client/model/BakedToolModel";
+    private static final String TABLE = "slimeknights/tconstruct/shared/client/BakedTableModel";
+    private static final String FLEXIBLE = "net/minecraftforge/client/model/IFlexibleBakedModel";
+    private static final String MADE = "modern189$made";
+
+    /**
+     * Tinkers' Construct puts a tool's model together for every frame it is drawn in. Here the method asks the hook what its
+     * answer depends on, and gives the one it made for that before. The hook says null for what it does not know.
+     */
+    private static byte[] remembered(byte[] bytes, String owner, String name, String desc, String hook) {
+        ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, ClassReader.EXPAND_FRAMES);
+        MethodNode old = null;
+        for (Object m : node.methods) {
+            if (((MethodNode) m).name.equals(name) && ((MethodNode) m).desc.equals(desc)) {
+                old = (MethodNode) m;
+            }
+        }
+        if (old == null) {
+            System.out.println("[modern189] " + owner + ": no " + name + ", left unchanged");
+            return bytes;
+        }
+        node.fields.add(new FieldNode(ACC_PRIVATE | ACC_FINAL | ACC_SYNTHETIC, MADE, "Ljava/util/Map;", null, null));
+        for (Object each : node.methods) {
+            MethodNode m = (MethodNode) each;
+            if (!m.name.equals("<init>")) {
+                continue;
+            }
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn.getOpcode() == RETURN) {
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new TypeInsnNode(NEW, "java/util/concurrent/ConcurrentHashMap"));
+                    code.add(new InsnNode(DUP));
+                    code.add(new MethodInsnNode(INVOKESPECIAL, "java/util/concurrent/ConcurrentHashMap", "<init>", "()V", false));
+                    code.add(new FieldInsnNode(PUTFIELD, owner, MADE, "Ljava/util/Map;"));
+                    m.instructions.insertBefore(insn, code);
+                }
+            }
+        }
+        MethodNode asks = new MethodNode(old.access, name, desc, null, null);
+        old.name = "modern189$" + name;
+        old.access = old.access & ~(ACC_PUBLIC | ACC_PROTECTED) | ACC_PRIVATE;
+        Type[] args = Type.getArgumentTypes(desc);
+        Type answer = Type.getReturnType(desc);
+        InsnList load = new InsnList();
+        Object[] locals = new Object[args.length + 2];
+        locals[0] = owner;
+        int at = 1;
+        for (int i = 0; i < args.length; i++) {
+            load.add(new VarInsnNode(args[i].getOpcode(ILOAD), at));
+            at += args[i].getSize();
+            locals[i + 1] = args[i].getSort() == Type.FLOAT ? FLOAT : args[i].getInternalName();
+        }
+        locals[args.length + 1] = "java/lang/Object";
+        LabelNode make = new LabelNode();
+        InsnList code = asks.instructions;
+        code.add(load);
+        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, hook, desc.substring(0, desc.indexOf(')') + 1) + "Ljava/lang/Object;", false));
+        code.add(new VarInsnNode(ASTORE, at));
+        code.add(new VarInsnNode(ALOAD, 0));
+        code.add(new FieldInsnNode(GETFIELD, owner, MADE, "Ljava/util/Map;"));
+        code.add(new VarInsnNode(ALOAD, at));
+        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "made", "(Ljava/util/Map;Ljava/lang/Object;)Ljava/lang/Object;", false));
+        code.add(new InsnNode(DUP));
+        code.add(new JumpInsnNode(IFNULL, make));
+        code.add(new TypeInsnNode(CHECKCAST, answer.getInternalName()));
+        code.add(new InsnNode(ARETURN));
+        code.add(make);
+        code.add(new FrameNode(F_NEW, locals.length, locals, 1, new Object[] {"java/lang/Object"}));
+        code.add(new InsnNode(POP));
+        code.add(new VarInsnNode(ALOAD, 0));
+        code.add(new FieldInsnNode(GETFIELD, owner, MADE, "Ljava/util/Map;"));
+        code.add(new VarInsnNode(ALOAD, at));
+        code.add(new VarInsnNode(ALOAD, 0));
+        at = 1;
+        for (Type arg : args) {
+            code.add(new VarInsnNode(arg.getOpcode(ILOAD), at));
+            at += arg.getSize();
+        }
+        code.add(new MethodInsnNode(INVOKESPECIAL, owner, old.name, desc, false));
+        code.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "keep", "(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+        code.add(new TypeInsnNode(CHECKCAST, answer.getInternalName()));
+        code.add(new InsnNode(ARETURN));
+        node.methods.add(asks);
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
+    /** Its tables were baked from the model file again for every frame as an item, and each time their part of the world was made. */
+    private static byte[] tinkersTable(byte[] bytes) {
+        final String desc = "(Ljava/lang/String;Ljava/util/List;F)L" + FLEXIBLE + ";";
+        byte[] changed = patch(bytes, TABLE, new Patcher() {
+            public int apply(MethodNode m) {
+                if (!m.name.equals("getActualModel") || !m.desc.equals(desc)) {
+                    return 0;
+                }
+                // IFlexibleBakedModel model = standard; if (texture != null && ...) { bake it } add the items;
+                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (insn.getOpcode() != ASTORE || insn.getPrevious().getOpcode() != GETFIELD || !((FieldInsnNode) insn.getPrevious()).name.equals("standard")) {
+                        continue;
+                    }
+                    AbstractInsnNode next = insn.getNext();
+                    while (next != null && next.getOpcode() != IFNULL) {
+                        next = next.getNext();
+                    }
+                    if (next == null) {
+                        return 0;
+                    }
+                    int model = ((VarInsnNode) insn).var;
+                    LabelNode bake = new LabelNode();
+                    InsnList code = new InsnList();
+                    code.add(new VarInsnNode(ALOAD, 2));
+                    code.add(new JumpInsnNode(IFNULL, bake));
+                    code.add(new VarInsnNode(ALOAD, 2));
+                    code.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/List", "isEmpty", "()Z", true));
+                    code.add(new JumpInsnNode(IFNE, bake));
+                    // With something on it: the same table as without, not turned yet, comes from what was made before.
+                    code.add(new VarInsnNode(ALOAD, 0));
+                    code.add(new VarInsnNode(ALOAD, 1));
+                    code.add(new InsnNode(ACONST_NULL));
+                    code.add(new LdcInsnNode(360F));
+                    code.add(new MethodInsnNode(INVOKEVIRTUAL, TABLE, "getActualModel", desc, false));
+                    code.add(new VarInsnNode(ASTORE, model));
+                    code.add(new JumpInsnNode(GOTO, ((JumpInsnNode) next).label));
+                    code.add(bake);
+                    code.add(new FrameNode(F_NEW, 5, new Object[] {TABLE, "java/lang/String", "java/util/List", FLOAT, FLEXIBLE}, 0, new Object[0]));
+                    m.instructions.insert(insn, code);
+                    return 1;
+                }
+                return 0;
+            }
+        }, 1);
+        return changed == bytes ? bytes : remembered(changed, TABLE, "getActualModel", desc, "tableLook");
     }
 
     private static final int MOST_PIXELS = 4194304;

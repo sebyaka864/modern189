@@ -3,6 +3,8 @@ package net.minecraft.item;
 public class ItemStack {
     public int field_77994_a;
 
+    public net.minecraft.nbt.NBTTagCompound func_77978_p() { return null; }
+
     public Item func_77973_b() { return null; }
 
     public int func_77960_j() { return 0; }

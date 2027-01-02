@@ -367,6 +367,43 @@ public final class FixesHooks {
         }
     }
 
+    /** What a tool of Tinkers' Construct looks like: its materials, its modifiers, and whether it is broken. */
+    public static Object toolLook(ItemStack tool) {
+        net.minecraft.nbt.NBTTagCompound tag = tool.func_77978_p();
+        if (!enabled || tag == null || !tag.func_74764_b("TinkerData")) {
+            return null;
+        }
+        net.minecraft.nbt.NBTTagCompound made = tag.func_74775_l("TinkerData");
+        return java.util.Arrays.<Object>asList(made.func_74781_a("Materials"), made.func_74781_a("Modifiers"), tag.func_74775_l("Stats").func_74767_n("Broken"));
+    }
+
+    /** One of its tables with nothing on it: the picture of its legs, and how it is turned. */
+    public static Object tableLook(String texture, java.util.List<?> items, float turned) {
+        return !enabled || items != null && !items.isEmpty() ? null : texture + '|' + turned;
+    }
+
+    public static Object made(java.util.Map<Object, Object> before, Object look) {
+        return look == null ? null : before.get(look);
+    }
+
+    public static Object keep(java.util.Map<Object, Object> before, Object look, Object made) {
+        if (look != null) {
+            if (before.size() >= 1024) {
+                before.clear(); // A server can name materials without end.
+            }
+            if (look instanceof java.util.List) {
+                // The tags belong to the item, which can still change.
+                java.util.List<Object> own = new java.util.ArrayList<Object>();
+                for (Object part : (java.util.List<?>) look) {
+                    own.add(part instanceof net.minecraft.nbt.NBTBase ? ((net.minecraft.nbt.NBTBase) part).func_74737_b() : part);
+                }
+                look = own;
+            }
+            before.put(look, made);
+        }
+        return made;
+    }
+
     /** Apart from the rest, which a dedicated server loads too. */
     private static final class Client {
         static boolean left(INetHandler handler) {
