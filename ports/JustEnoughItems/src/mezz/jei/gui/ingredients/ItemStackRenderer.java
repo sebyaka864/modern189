@@ -14,8 +14,6 @@ import java.util.Collection;
 import java.util.List;
 
 public class ItemStackRenderer implements IIngredientRenderer<ItemStack> {
-	private static final String oreDictionaryIngredient = Translator.translateToLocal("jei.tooltip.recipe.ore.dict");
-
 	@Nullable
 	private String oreDictEquivalent;
 
@@ -50,7 +48,7 @@ public class ItemStackRenderer implements IIngredientRenderer<ItemStack> {
 		}
 
 		if (oreDictEquivalent != null) {
-			final String acceptsAny = String.format(oreDictionaryIngredient, oreDictEquivalent);
+			final String acceptsAny = Translator.translateToLocalFormatted("jei.tooltip.recipe.ore.dict", oreDictEquivalent);
 			list.add(EnumChatFormatting.GRAY + acceptsAny);
 		}
 

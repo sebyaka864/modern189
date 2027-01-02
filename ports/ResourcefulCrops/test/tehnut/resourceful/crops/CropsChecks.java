@@ -32,6 +32,12 @@ final class CropsChecks {
     }
 
     static void all(World world, EntityPlayer player) {
+        // The game works out no light next to chunks that are not there, and a player can appear far from here.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                world.getChunkFromBlockCoords(FIELD.add(x * 16, 0, z * 16));
+            }
+        }
         recipes(world);
         field(world, player);
         growth(world);

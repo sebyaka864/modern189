@@ -5,6 +5,8 @@ import mezz.jei.Internal;
 import mezz.jei.config.Config;
 import mezz.jei.config.Constants;
 import mezz.jei.gui.TooltipRenderer;
+import mezz.jei.util.ErrorUtil;
+import mezz.jei.util.Log;
 import mezz.jei.util.Translator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -17,6 +19,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -28,12 +31,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.model.IPerspectiveAwareModel;
 import net.minecraftforge.client.model.pipeline.LightUtil;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.awt.*;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 @SuppressWarnings("deprecation")
@@ -41,6 +46,8 @@ public class GuiItemStackFast {
 	private static final ResourceLocation RES_ITEM_GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");
 	private static final int blacklistItemColor = Color.yellow.getRGB();
 	private static final int blacklistWildColor = Color.red.getRGB();
+	private static final double SIN_45 = Math.sqrt(0.5);
+	private static final double COS_30 = Math.sqrt(0.75);
 	private static final int blacklistModColor = Color.blue.getRGB();
 
 	@Nonnull
@@ -50,6 +57,9 @@ public class GuiItemStackFast {
 
 	@Nullable
 	private ItemStack itemStack;
+	/** So that the log gets a crash once, not in every frame. */
+	@Nullable
+	private ItemStack brokenTooltip;
 
 	public GuiItemStackFast(int xPosition, int yPosition, int padding) {
 		this.padding = padding;
@@ -78,6 +88,79 @@ public class GuiItemStackFast {
 
 	public boolean isMouseOver(int mouseX, int mouseY) {
 		return (itemStack != null) && area.contains(mouseX, mouseY);
+	}
+
+	/** The turn and size all items of a batch share. */
+	public static void setUpBatch(boolean gui3d) {
+		if (gui3d) {
+			GlStateManager.translate(0.0F, 0.0F, (100.0F + 50f) / -20f);
+			GlStateManager.rotate(210.0F, 1.0F, 0.0F, 0.0F);
+			GlStateManager.rotate(-135.0F, 0.0F, 1.0F, 0.0F);
+		} else {
+			GlStateManager.translate(0.0F, 0.0F, (100.0F + 50f) / -32f);
+			GlStateManager.rotate(180.0F, 1.0F, 0.0F, 0.0F);
+		}
+		GlStateManager.scale(0.5F, 0.5F, 0.5F);
+		GlStateManager.translate(-0.5F, -0.5F, -0.5F);
+	}
+
+	/**
+	 * Adds the item to a batch set up with {@link #setUpBatch}, so that a page is one draw call and not hundreds.
+	 *
+	 * @return false for an item that needs a state of its own, and is for {@link #renderItemAndEffectIntoGUI}
+	 */
+	@SuppressWarnings("unchecked")
+	public boolean addToBatch(@Nonnull WorldRenderer renderer, boolean gui3d) {
+		if (itemStack == null) {
+			return true;
+		}
+		IBakedModel model = itemModelMesher.getItemModel(itemStack);
+		if (model.isGui3d() != gui3d || model instanceof IPerspectiveAwareModel || itemStack.hasEffect()
+				|| model.getItemCameraTransforms().getTransform(ItemCameraTransforms.TransformType.GUI) != ItemTransformVec3f.DEFAULT) {
+			return false;
+		}
+
+		// Where the item belongs on the screen, turned back by the batch's rotation.
+		double x = area.x + padding + 8;
+		double y = area.y + padding + 8;
+		double z;
+		if (gui3d) {
+			double right = x / 10;
+			double down = y / 10;
+			double depth = down * 0.5;
+			x = (depth - right) * SIN_45;
+			y = -down * COS_30;
+			z = (-depth - right) * SIN_45;
+		} else {
+			x = x / 16;
+			y = -y / 16;
+			z = 0;
+		}
+
+		for (EnumFacing enumfacing : EnumFacing.VALUES) {
+			addQuads(renderer, model.getFaceQuads(enumfacing), x, y, z);
+		}
+		addQuads(renderer, model.getGeneralQuads(), x, y, z);
+		return true;
+	}
+
+	private void addQuads(WorldRenderer renderer, List<BakedQuad> quads, double x, double y, double z) {
+		for (int i = 0; i < quads.size(); i++) {
+			BakedQuad quad = quads.get(i);
+			LightUtil.renderQuadColor(renderer, quad, getColor(quad, -1, itemStack));
+			renderer.putPosition(x, y, z);
+		}
+	}
+
+	private static int getColor(BakedQuad quad, int color, @Nullable ItemStack stack) {
+		if (color != -1 || stack == null || !quad.hasTintIndex()) {
+			return color;
+		}
+		int tint = stack.getItem().getColorFromItemStack(stack, quad.getTintIndex());
+		if (EntityRenderer.anaglyphEnable) {
+			tint = TextureUtil.anaglyphColor(tint);
+		}
+		return tint | -16777216;
 	}
 
 	public void renderItemAndEffectIntoGUI() {
@@ -147,24 +230,9 @@ public class GuiItemStackFast {
 	}
 
 	private void renderQuads(WorldRenderer renderer, List quads, int color, ItemStack stack) {
-		boolean flag = color == -1 && stack != null;
-		BakedQuad bakedquad;
-		int j;
-
 		for (Object quad : quads) {
-			bakedquad = (BakedQuad) quad;
-			j = color;
-
-			if (flag && bakedquad.hasTintIndex()) {
-				j = stack.getItem().getColorFromItemStack(stack, bakedquad.getTintIndex());
-
-				if (EntityRenderer.anaglyphEnable) {
-					j = TextureUtil.anaglyphColor(j);
-				}
-
-				j |= -16777216;
-			}
-			LightUtil.renderQuadColor(renderer, bakedquad, j);
+			BakedQuad bakedquad = (BakedQuad) quad;
+			LightUtil.renderQuadColor(renderer, bakedquad, getColor(bakedquad, color, stack));
 		}
 	}
 
@@ -267,7 +335,16 @@ public class GuiItemStackFast {
 		if (itemStack == null) {
 			return;
 		}
-		List<String> tooltip = getTooltip(minecraft, itemStack);
+		List<String> tooltip;
+		try {
+			tooltip = getTooltip(minecraft, itemStack);
+		} catch (RuntimeException | LinkageError e) {
+			if (itemStack != brokenTooltip) {
+				brokenTooltip = itemStack;
+				Log.error("Caught a crash in the tooltip of {}", ErrorUtil.getItemStackInfo(itemStack), e);
+			}
+			tooltip = Collections.singletonList(EnumChatFormatting.RED + Translator.translateToLocal("jei.tooltip.error.crash"));
+		}
 		FontRenderer fontRenderer = getFontRenderer(minecraft, itemStack);
 		TooltipRenderer.drawHoveringText(minecraft, tooltip, mouseX, mouseY, fontRenderer);
 	}

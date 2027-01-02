@@ -11,6 +11,7 @@ jei.tooltip.item.colors=Colors: %s
 
 # Error Tooltips
 jei.tooltip.error.recipe.transfer.missing=Missing Items
+jei.tooltip.error.crash=The tooltip of this item crashed, see the log
 jei.tooltip.error.recipe.transfer.inventory.full=Inventory is too full
 
 # Error Messages

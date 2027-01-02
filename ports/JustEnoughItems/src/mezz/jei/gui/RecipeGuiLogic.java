@@ -18,6 +18,7 @@ import mezz.jei.api.IRecipeRegistry;
 import mezz.jei.api.recipe.IRecipeCategory;
 import mezz.jei.api.recipe.IRecipeHandler;
 import mezz.jei.api.recipe.IRecipeWrapper;
+import mezz.jei.util.ErrorUtil;
 import mezz.jei.util.Log;
 import mezz.jei.util.MathUtil;
 
@@ -31,6 +32,8 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		public ImmutableList<IRecipeCategory> recipeCategories;
 		public int recipeCategoryIndex;
 		public int pageIndex;
+		/** What pageIndex counts in. Kept with it, as going back can lead to a category with another size. */
+		public int recipesPerPage;
 
 		public State(@Nonnull Focus focus, @Nonnull List<IRecipeCategory> recipeCategories, int recipeCategoryIndex, int pageIndex) {
 			this.focus = focus;
@@ -51,8 +54,6 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 	/** List of recipes for the currently selected recipeClass */
 	@Nonnull
 	private List<Object> recipes = Collections.emptyList();
-
-	private int recipesPerPage = 0;
 
 	@Override
 	public boolean setFocus(@Nonnull Focus focus) {
@@ -168,11 +169,11 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		if (state == null) {
 			return;
 		}
-		if (this.recipesPerPage != recipesPerPage) {
-			int recipeIndex = state.pageIndex * this.recipesPerPage;
+		if (state.recipesPerPage != recipesPerPage) {
+			int recipeIndex = state.pageIndex * state.recipesPerPage;
 			state.pageIndex = recipeIndex / recipesPerPage;
 
-			this.recipesPerPage = recipesPerPage;
+			state.recipesPerPage = recipesPerPage;
 			updateRecipes();
 		}
 	}
@@ -216,7 +217,7 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		IRecipeRegistry recipeRegistry = Internal.getRuntime().getRecipeRegistry();
 
 		int recipeWidgetIndex = 0;
-		for (int recipeIndex = state.pageIndex * recipesPerPage; recipeIndex < recipes.size() && recipeWidgets.size() < recipesPerPage; recipeIndex++) {
+		for (int recipeIndex = state.pageIndex * state.recipesPerPage; recipeIndex < recipes.size() && recipeWidgets.size() < state.recipesPerPage; recipeIndex++) {
 			Object recipe = recipes.get(recipeIndex);
 			IRecipeHandler recipeHandler = recipeRegistry.getRecipeHandler(recipe.getClass());
 			if (recipeHandler == null) {
@@ -224,11 +225,17 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 				continue;
 			}
 
-			@SuppressWarnings("unchecked")
-			IRecipeWrapper recipeWrapper = recipeHandler.getRecipeWrapper(recipe);
+			try {
+				@SuppressWarnings("unchecked")
+				IRecipeWrapper recipeWrapper = recipeHandler.getRecipeWrapper(recipe);
 
-			RecipeLayout recipeWidget = new RecipeLayout(recipeWidgetIndex++, posX, posY, recipeCategory, recipeWrapper, state.focus);
-			recipeWidgets.add(recipeWidget);
+				RecipeLayout recipeWidget = new RecipeLayout(recipeWidgetIndex, posX, posY, recipeCategory, recipeWrapper, state.focus);
+				recipeWidgets.add(recipeWidget);
+				recipeWidgetIndex++;
+			} catch (RuntimeException | LinkageError e) {
+				Log.error("Could not show a recipe: {}", ErrorUtil.getInfoFromBrokenRecipe(recipe, recipeHandler), e);
+				continue;
+			}
 
 			posY += spacingY;
 		}
@@ -249,7 +256,7 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 
 	@Override
 	public boolean hasMultiplePages() {
-		return recipes.size() > recipesPerPage;
+		return state != null && recipes.size() > state.recipesPerPage;
 	}
 
 	@Override
@@ -268,7 +275,7 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		if (state == null) {
 			return;
 		}
-		int pageCount = pageCount(recipesPerPage);
+		int pageCount = pageCount(state.recipesPerPage);
 		state.pageIndex = (state.pageIndex + 1) % pageCount;
 		updateRecipes();
 	}
@@ -278,7 +285,7 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		if (state == null) {
 			return;
 		}
-		int pageCount = pageCount(recipesPerPage);
+		int pageCount = pageCount(state.recipesPerPage);
 		state.pageIndex = (pageCount + state.pageIndex - 1) % pageCount;
 		updateRecipes();
 	}
@@ -297,7 +304,7 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 		if (state == null) {
 			return "1/1";
 		}
-		return (state.pageIndex + 1) + "/" + pageCount(recipesPerPage);
+		return (state.pageIndex + 1) + "/" + pageCount(state.recipesPerPage);
 	}
 
 	@Override

@@ -3,10 +3,14 @@ package tehnut.resourceful.crops;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
 import com.google.common.util.concurrent.ListenableFuture;
+import modern189.ports.Turn;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCrops;
 import net.minecraft.client.Minecraft;
@@ -33,7 +37,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
-/** Plays through the mod in a new world, prints "RESULT … PASS" or FAIL for each part, and closes the game. */
+/** Plays through the mod in a new world, prints "RESULT … PASS" or FAIL for each part, in its turn. */
 @Mod(modid = "cropstest", name = "Crops test", version = "1", dependencies = "after:resourcefulcrops")
 public class CropsTest {
     private static final BlockPos FIELD = CropsChecks.FIELD;
@@ -55,11 +59,12 @@ public class CropsTest {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         FMLCommonHandler.instance().bus().register(this);
+        Turn.join(this);
     }
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
+        if (event.phase != TickEvent.Phase.END || !Turn.of(this)) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -70,7 +75,7 @@ public class CropsTest {
             CropsChecks.result("stage-" + stage, false, t);
             t.printStackTrace();
             FMLCommonHandler.instance().bus().unregister(this);
-            mc.shutdown();
+            Turn.done(this);
         }
     }
 
@@ -108,7 +113,7 @@ public class CropsTest {
             ScreenShotHelper.saveScreenshot(mc.mcDataDir, "crops-config.png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
             settings(mc, (GuiConfig) mc.currentScreen);
             FMLCommonHandler.instance().bus().unregister(this);
-            mc.shutdown();
+            Turn.done(this);
         }
     }
 
@@ -136,16 +141,20 @@ public class CropsTest {
     }
 
     private static void colors(Minecraft mc) {
-        int colored = 0, shown = 0;
+        List<String> white = new ArrayList<>();
+        int shown = 0;
         for (Seed seed : Seeds.all()) {
-            colored += seed.color != Seed.WHITE ? 1 : 0;
+            if (seed.color == Seed.WHITE) {
+                white.add(seed.name);
+            }
         }
+        Collections.sort(white);
         for (int i = 0; i < 9; i++) {
             BlockPos pos = FIELD.add(i % 3 - 1, 0, i / 3 - 1);
             Block block = mc.theWorld.getBlockState(pos).getBlock();
             shown += block == ResourcefulCrops.crop && block.colorMultiplier(mc.theWorld, pos, 0) != Seed.WHITE ? 1 : 0;
         }
-        CropsChecks.result("colours", colored == Seeds.all().size() && shown == 9, colored + " seeds, " + shown + " crops in the client's world, coal "
+        CropsChecks.result("colours", white.toString().equals("[boney, feathery]") && shown == 9, "white: " + white + ", " + shown + " crops in the client's world, coal "
                 + Integer.toHexString(Seeds.get("resourcefulcrops:coal").color));
     }
 

@@ -214,6 +214,14 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 
 	private void updateLayout() {
 		ImmutableList<ItemStackElement> itemList = itemFilter.getItemList();
+		final int itemsPerPage = guiItemStacks.size();
+		if (itemsPerPage == 0 || itemList.isEmpty()) {
+			firstItemIndex = 0;
+		} else {
+			// The window or the list may have changed since.
+			firstItemIndex = Math.min(firstItemIndex, itemList.size() - 1);
+			firstItemIndex -= firstItemIndex % itemsPerPage;
+		}
 		guiItemStacks.set(firstItemIndex, itemList);
 
 		FontRenderer fontRendererObj = Minecraft.getMinecraft().fontRendererObj;
@@ -248,14 +256,11 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 		}
 		final int itemsCount = itemFilter.size();
 
-		int pageNum = firstItemIndex / itemsPerPage;
-		if (pageNum == 0) {
-			pageNum = itemsCount / itemsPerPage;
+		if (firstItemIndex == 0) {
+			firstItemIndex = Math.max(0, itemsCount - 1);
 		} else {
-			pageNum--;
+			firstItemIndex = Math.max(0, firstItemIndex - itemsPerPage);
 		}
-
-		firstItemIndex = itemsPerPage * pageNum;
 		updateLayout();
 	}
 
@@ -323,9 +328,10 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 	}
 
 	public void handleTick() {
-		if (searchField != null) {
+		if (isOpen() && searchField != null) {
 			searchField.updateCursorCounter();
 		}
+		itemFilter.prepare();
 	}
 
 	@Override
@@ -455,9 +461,7 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 			char character = Keyboard.getEventCharacter();
 			boolean changed = searchField.textboxKeyTyped(character, Keyboard.getEventKey());
 			if (changed) {
-				while (firstItemIndex >= itemFilter.size() && firstItemIndex > 0) {
-					previousPage();
-				}
+				firstItemIndex = 0;
 				updateLayout();
 			}
 			return changed || ChatAllowedCharacters.isAllowedCharacter(character);
@@ -501,7 +505,7 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 	private int getPageNum() {
 		final int stacksPerPage = guiItemStacks.size();
 		if (stacksPerPage == 0) {
-			return 1;
+			return 0;
 		}
 		return firstItemIndex / stacksPerPage;
 	}
@@ -539,9 +543,12 @@ public class ItemListOverlay implements IItemListOverlay, IShowsRecipeFocuses, I
 			Log.error("null filterText", new NullPointerException());
 			return;
 		}
-		searchField.setText(filterText);
 		Config.setFilterText(filterText);
-		updateLayout();
+		if (searchField != null) {
+			searchField.setText(filterText);
+			firstItemIndex = 0;
+			updateLayout();
+		}
 	}
 
 	@Nonnull

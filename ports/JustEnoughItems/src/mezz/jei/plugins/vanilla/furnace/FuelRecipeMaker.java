@@ -40,12 +40,12 @@ public class FuelRecipeMaker {
 
 					oreDictNames.add(name);
 					List<ItemStack> oreDictFuels = OreDictionary.getOres(name);
-					Collection<ItemStack> oreDictFuelsSet = stackHelper.getAllSubtypes(oreDictFuels);
+					List<ItemStack> oreDictFuelsSet = stackHelper.getAllSubtypes(oreDictFuels);
 					removeNoBurnTime(oreDictFuelsSet);
-					if (oreDictFuels.isEmpty()) {
+					if (oreDictFuelsSet.isEmpty()) {
 						continue;
 					}
-					int burnTime = getBurnTime(oreDictFuels.get(0));
+					int burnTime = getBurnTime(oreDictFuelsSet.get(0));
 
 					fuelRecipes.add(new FuelRecipe(guiHelper, oreDictFuelsSet, burnTime));
 				}

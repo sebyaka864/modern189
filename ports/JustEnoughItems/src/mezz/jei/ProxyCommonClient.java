@@ -19,15 +19,12 @@ import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.crash.CrashReport;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.common.ForgeVersion;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLInterModComms;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -43,17 +40,9 @@ public class ProxyCommonClient extends ProxyCommon {
 	private GuiEventHandler guiEventHandler;
 	private List<IModPlugin> plugins;
 
-	private static void initVersionChecker() {
-		final NBTTagCompound compound = new NBTTagCompound();
-		compound.setString("curseProjectName", "just-enough-items-jei");
-		compound.setString("curseFilenameParser", "jei_" + ForgeVersion.mcVersion + "-[].jar");
-		FMLInterModComms.sendRuntimeMessage(Constants.MOD_ID, "VersionChecker", "addCurseCheck", compound);
-	}
-	
 	@Override
 	public void preInit(@Nonnull FMLPreInitializationEvent event) {
 		Config.preInit(event);
-		initVersionChecker();
 
 		ASMDataTable asmDataTable = event.getAsmData();
 		this.plugins = AnnotatedInstanceUtil.getModPlugins(asmDataTable);
@@ -90,7 +79,12 @@ public class ProxyCommonClient extends ProxyCommon {
 		reloadableResourceManager.registerReloadListener(new IResourceManagerReloadListener() {
 			@Override
 			public void onResourceManagerReload(IResourceManager resourceManager) {
-				restartJEI();
+				if (Minecraft.getMinecraft().thePlayer != null) {
+					restartJEI();
+				} else {
+					// Tooltips may need a player: start in the next world instead.
+					SessionData.setJeiStarted(false);
+				}
 			}
 		});
 	}
@@ -126,7 +120,8 @@ public class ProxyCommonClient extends ProxyCommon {
 
 	@SubscribeEvent
 	public void onEntityJoinedWorld(EntityJoinWorldEvent event) {
-		if (!SessionData.isJeiStarted() && Minecraft.getMinecraft().thePlayer != null) {
+		// The integrated server's entities come here too, on its own thread.
+		if (event.world.isRemote && !SessionData.isJeiStarted() && Minecraft.getMinecraft().thePlayer != null) {
 			try {
 				startJEI();
 			} catch (Throwable e) {
@@ -136,7 +131,8 @@ public class ProxyCommonClient extends ProxyCommon {
 	}
 
 	private void startJEI() {
-		SessionData.setJeiStarted();
+		long startTime = System.nanoTime();
+		SessionData.setJeiStarted(true);
 
 		Config.startJei();
 
@@ -213,6 +209,7 @@ public class ProxyCommonClient extends ProxyCommon {
 		}
 
 		Internal.getStackHelper().disableUidCache();
+		Log.info("Started in {} ms with {} items", (System.nanoTime() - startTime) / 1000000, itemRegistry.getItemList().size());
 	}
 
 	@Override

@@ -40,7 +40,7 @@ public class PacketRecipeTransfer extends PacketJEI {
 
 	@Override
 	public void readPacketData(PacketBuffer buf, EntityPlayer player) throws IOException {
-		int recipeMapSize = buf.readVarIntFromBuffer();
+		int recipeMapSize = readSize(buf);
 		recipeMap = new HashMap<>(recipeMapSize);
 		for (int i = 0; i < recipeMapSize; i++) {
 			int slotIndex = buf.readVarIntFromBuffer();
@@ -48,14 +48,14 @@ public class PacketRecipeTransfer extends PacketJEI {
 			recipeMap.put(slotIndex, recipeItem);
 		}
 
-		int craftingSlotsSize = buf.readVarIntFromBuffer();
+		int craftingSlotsSize = readSize(buf);
 		craftingSlots = new ArrayList<>(craftingSlotsSize);
 		for (int i = 0; i < craftingSlotsSize; i++) {
 			int slotIndex = buf.readVarIntFromBuffer();
 			craftingSlots.add(slotIndex);
 		}
 
-		int inventorySlotsSize = buf.readVarIntFromBuffer();
+		int inventorySlotsSize = readSize(buf);
 		inventorySlots = new ArrayList<>(inventorySlotsSize);
 		for (int i = 0; i < inventorySlotsSize; i++) {
 			int slotIndex = buf.readVarIntFromBuffer();
@@ -65,6 +65,14 @@ public class PacketRecipeTransfer extends PacketJEI {
 		maxTransfer = buf.readBoolean();
 
 		BasicRecipeTransferHandler.setItems(player, recipeMap, craftingSlots, inventorySlots, maxTransfer);
+	}
+
+	private static int readSize(PacketBuffer buf) throws IOException {
+		int size = buf.readVarIntFromBuffer();
+		if (size < 0 || size > buf.readableBytes()) {
+			throw new IOException("Packet too short for " + size + " entries");
+		}
+		return size;
 	}
 
 	@Override

@@ -23,19 +23,34 @@ import net.minecraft.item.ItemStack;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ItemFilter {
 
 	/** A cache for fast searches while typing or using backspace. Maps filterText to filteredItemMaps */
 	private final LoadingCache<String, ImmutableList<ItemStackElement>> filteredItemMapsCache;
+	/** Every item, hidden ones too: their names and tooltips stay when the blacklist changes. */
+	private final List<ItemStackElement> elements = new ArrayList<>();
+	private int prepared = 0;
+	@Nullable
+	private String combinedFilterText;
+	private ImmutableList<ItemStackElement> combinedItemList = ImmutableList.of();
 
 	public ItemFilter(final IItemRegistry itemRegistry) {
+		for (ItemStack itemStack : itemRegistry.getItemList()) {
+			ItemStackElement itemStackElement = itemStack == null ? null : ItemStackElement.create(itemStack);
+			if (itemStackElement != null) {
+				elements.add(itemStackElement);
+			}
+		}
+
 		filteredItemMapsCache = CacheBuilder.newBuilder()
 				.maximumWeight(16)
 				.weigher(new SearchFilterWeigher())
 				.concurrencyLevel(1)
-				.build(new ItemFilterCacheLoader(itemRegistry));
+				.build(new ItemFilterCacheLoader());
 
 		// preload the base list
 		filteredItemMapsCache.getUnchecked("");
@@ -43,6 +58,15 @@ public class ItemFilter {
 
 	public void reset() {
 		this.filteredItemMapsCache.invalidateAll();
+		this.combinedFilterText = null;
+	}
+
+	/** Reads some of the tooltips ahead of the first search, for at most 2 ms of a tick. */
+	public void prepare() {
+		final long end = System.nanoTime() + 2000000;
+		while (prepared < elements.size() && System.nanoTime() < end) {
+			elements.get(prepared++).getSearchString();
+		}
 	}
 
 	@Nonnull
@@ -52,40 +76,43 @@ public class ItemFilter {
 
 	@Nonnull
 	public ImmutableList<ItemStackElement> getItemList() {
-		String[] filters = getFilterText().split("\\|");
-
-		if (filters.length == 1) {
-			String filter = filters[0];
-			return filteredItemMapsCache.getUnchecked(filter);
-		} else {
-			ImmutableList.Builder<ItemStackElement> itemList = ImmutableList.builder();
-			for (String filter : filters) {
-				List<ItemStackElement> itemStackElements = filteredItemMapsCache.getUnchecked(filter);
-				itemList.addAll(itemStackElements);
-			}
-			return itemList.build();
+		String filterText = getFilterText();
+		if (filterText.indexOf('|') < 0) {
+			return filteredItemMapsCache.getUnchecked(filterText);
 		}
+
+		if (!filterText.equals(combinedFilterText)) {
+			List<String> filters = new ArrayList<>();
+			for (String filter : filterText.split("\\|")) {
+				if (!filter.trim().isEmpty()) {
+					filters.add(filter);
+				}
+			}
+
+			if (filters.isEmpty()) {
+				combinedItemList = filteredItemMapsCache.getUnchecked("");
+			} else {
+				Set<ItemStackElement> found = new LinkedHashSet<>();
+				for (String filter : filters) {
+					found.addAll(filteredItemMapsCache.getUnchecked(filter));
+				}
+				combinedItemList = ImmutableList.copyOf(found);
+			}
+			combinedFilterText = filterText;
+		}
+		return combinedItemList;
 	}
 
 	public int size() {
 		return getItemList().size();
 	}
 
-	private static ImmutableList<ItemStackElement> createBaseList(IItemRegistry itemRegistry) {
+	private ImmutableList<ItemStackElement> createBaseList() {
 		ItemStackChecker itemStackChecker = new ItemStackChecker();
 
 		ImmutableList.Builder<ItemStackElement> baseList = ImmutableList.builder();
-		for (ItemStack itemStack : itemRegistry.getItemList()) {
-			if (itemStack == null) {
-				continue;
-			}
-
-			if (itemStackChecker.isItemStackHidden(itemStack)) {
-				continue;
-			}
-
-			ItemStackElement itemStackElement = ItemStackElement.create(itemStack);
-			if (itemStackElement != null) {
+		for (ItemStackElement itemStackElement : elements) {
+			if (!itemStackChecker.isItemStackHidden(itemStackElement.getItemStack())) {
 				baseList.add(itemStackElement);
 			}
 		}
@@ -110,16 +137,10 @@ public class ItemFilter {
 	}
 
 	private class ItemFilterCacheLoader extends CacheLoader<String, ImmutableList<ItemStackElement>> {
-		private final IItemRegistry itemRegistry;
-
-		public ItemFilterCacheLoader(IItemRegistry itemRegistry) {
-			this.itemRegistry = itemRegistry;
-		}
-
 		@Override
 		public ImmutableList<ItemStackElement> load(@Nonnull final String filterText) throws Exception {
 			if (filterText.length() == 0) {
-				return createBaseList(itemRegistry);
+				return createBaseList();
 			}
 
 			// Recursive.
@@ -255,19 +276,19 @@ public class ItemFilter {
 				return false;
 			}
 
-			if (!stringContainsTokens(input.getTooltipString(), tooltipTokens)) {
+			if (!tooltipTokens.isEmpty() && !stringContainsTokens(input.getTooltipString(), tooltipTokens)) {
 				return false;
 			}
 
-			if (!stringContainsTokens(input.getOreDictString(), oreDictTokens)) {
+			if (!oreDictTokens.isEmpty() && !stringContainsTokens(input.getOreDictString(), oreDictTokens)) {
 				return false;
 			}
 
-			if (!stringContainsTokens(input.getCreativeTabsString(), creativeTabTokens)) {
+			if (!creativeTabTokens.isEmpty() && !stringContainsTokens(input.getCreativeTabsString(), creativeTabTokens)) {
 				return false;
 			}
 
-			if (!stringContainsTokens(input.getColorString(), colorTokens)) {
+			if (!colorTokens.isEmpty() && !stringContainsTokens(input.getColorString(), colorTokens)) {
 				return false;
 			}
 

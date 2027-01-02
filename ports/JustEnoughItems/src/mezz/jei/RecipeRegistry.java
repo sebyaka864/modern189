@@ -29,8 +29,10 @@ import net.minecraftforge.fluids.FluidStack;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class RecipeRegistry implements IRecipeRegistry {
@@ -42,6 +44,8 @@ public class RecipeRegistry implements IRecipeRegistry {
 	private final RecipeMap recipeInputMap;
 	private final RecipeMap recipeOutputMap;
 	private final Set<Class> unhandledRecipeClasses;
+	/** Which handler each recipe class gets, null for none. */
+	private final Map<Class, IRecipeHandler> handlersForRecipes = new HashMap<>();
 
 	public RecipeRegistry(@Nonnull List<IRecipeCategory> recipeCategories, @Nonnull List<IRecipeHandler> recipeHandlers, @Nonnull List<IRecipeTransferHandler> recipeTransferHandlers, @Nonnull List<Object> recipes, @Nonnull Multimap<Class<? extends GuiContainer>, RecipeClickableArea> recipeClickableAreasMap) {
 		this.recipeCategoriesMap = buildRecipeCategoriesMap(recipeCategories);
@@ -131,13 +135,11 @@ public class RecipeRegistry implements IRecipeRegistry {
 			return;
 		}
 
-		//noinspection unchecked
-		if (!recipeHandler.isRecipeValid(recipe)) {
-			return;
-		}
-
 		try {
-			addRecipeUnchecked(recipe, recipeCategory, recipeHandler);
+			//noinspection unchecked
+			if (recipeHandler.isRecipeValid(recipe)) {
+				addRecipeUnchecked(recipe, recipeCategory, recipeHandler);
+			}
 		} catch (RuntimeException | LinkageError e) {
 			String recipeInfo = ErrorUtil.getInfoFromBrokenRecipe(recipe, recipeHandler);
 			Log.error("Found a broken recipe: {}\n", recipeInfo, e);
@@ -210,13 +212,21 @@ public class RecipeRegistry implements IRecipeRegistry {
 			return null;
 		}
 
+		if (handlersForRecipes.containsKey(recipeClass)) {
+			return handlersForRecipes.get(recipeClass);
+		}
+
+		// The closest one: a mod's own kind of shaped recipe is not for the handler of all shaped recipes.
+		Class<?> closest = null;
 		for (Class<?> handledClass : recipeHandlers.keySet()) {
-			if (handledClass.isAssignableFrom(recipeClass)) {
-				return recipeHandlers.get(handledClass);
+			if (handledClass.isAssignableFrom(recipeClass) && (closest == null || closest.isAssignableFrom(handledClass))) {
+				closest = handledClass;
 			}
 		}
 
-		return null;
+		IRecipeHandler recipeHandler = closest == null ? null : recipeHandlers.get(closest);
+		handlersForRecipes.put(recipeClass, recipeHandler);
+		return recipeHandler;
 	}
 
 	@Nullable

@@ -3,10 +3,9 @@ package mezz.jei.transfer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -151,13 +150,21 @@ public class BasicRecipeTransferHandler implements IRecipeTransferHandler {
 		return null;
 	}
 
+	/**
+	 * Runs on the server. The packet only says which items go where: what is placed are the player's own stacks,
+	 * and only moves the player could make by hand are allowed.
+	 */
 	public static void setItems(@Nonnull EntityPlayer player, @Nonnull Map<Integer, ItemStack> slotMap, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> inventorySlots, boolean maxTransfer) {
 		Container container = player.openContainer;
-		StackHelper stackHelper = Internal.getStackHelper();
+		if (!container.canInteractWith(player) || !canTransfer(container, player, slotMap, craftingSlots, inventorySlots)) {
+			Log.warning("Ignored a recipe transfer from {} that does not fit {}", player.getName(), container.getClass());
+			return;
+		}
 
-		// remove required recipe items
-		int removedSets = removeSetsFromInventory(container, slotMap.values(), craftingSlots, inventorySlots, maxTransfer);
-		if (removedSets == 0) {
+		List<Integer> sourceSlots = new ArrayList<>(craftingSlots);
+		sourceSlots.addAll(inventorySlots);
+		Map<Integer, ItemStack> moved = takeSets(container, player, slotMap, craftingSlots, sourceSlots, maxTransfer);
+		if (moved.isEmpty()) {
 			return;
 		}
 
@@ -165,92 +172,131 @@ public class BasicRecipeTransferHandler implements IRecipeTransferHandler {
 		List<ItemStack> clearedCraftingItems = new ArrayList<>();
 		for (Integer craftingSlotNumber : craftingSlots) {
 			Slot craftingSlot = container.getSlot(craftingSlotNumber);
-			if (craftingSlot != null && craftingSlot.getHasStack()) {
-				ItemStack craftingItem = craftingSlot.decrStackSize(Integer.MAX_VALUE);
-				clearedCraftingItems.add(craftingItem);
+			if (craftingSlot.getHasStack()) {
+				clearedCraftingItems.add(craftingSlot.decrStackSize(Integer.MAX_VALUE));
 			}
 		}
 
 		// put items into the crafting grid
-		for (Map.Entry<Integer, ItemStack> entry : slotMap.entrySet()) {
-			ItemStack stack = entry.getValue();
-			if (stack.isStackable()) {
-				int maxSets = stack.getMaxStackSize() / stack.stackSize;
-				stack.stackSize *= Math.min(maxSets, removedSets);
-			}
-			Integer craftNumber = entry.getKey();
-			Integer slotNumber = craftingSlots.get(craftNumber);
-			Slot slot = container.getSlot(slotNumber);
-			slot.putStack(stack);
+		for (Map.Entry<Integer, ItemStack> entry : moved.entrySet()) {
+			container.getSlot(craftingSlots.get(entry.getKey())).putStack(entry.getValue());
 		}
 
 		// put cleared items back into the player's inventory
+		StackHelper stackHelper = Internal.getStackHelper();
 		for (ItemStack oldCraftingItem : clearedCraftingItems) {
-			stackHelper.addStack(container, inventorySlots, oldCraftingItem, true);
+			int added = stackHelper.addStack(container, inventorySlots, oldCraftingItem, true);
+			if (added < oldCraftingItem.stackSize) {
+				oldCraftingItem.stackSize -= added;
+				player.dropPlayerItemWithRandomChoice(oldCraftingItem, false);
+			}
 		}
 
 		container.detectAndSendChanges();
 	}
 
-	private static int removeSetsFromInventory(@Nonnull Container container, @Nonnull Collection<ItemStack> required, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> inventorySlots, boolean maxTransfer) {
-		if (maxTransfer) {
-			List<ItemStack> requiredCopy = new ArrayList<>();
-			requiredCopy.addAll(required);
-
-			int removedSets = 0;
-			while (!requiredCopy.isEmpty() && removeSetsFromInventory(container, requiredCopy, craftingSlots, inventorySlots)) {
-				removedSets++;
-				Iterator<ItemStack> iterator = requiredCopy.iterator();
-				while (iterator.hasNext()) {
-					ItemStack stack = iterator.next();
-					if (!stack.isStackable() || (stack.stackSize * (removedSets + 1) > stack.getMaxStackSize())) {
-						iterator.remove();
-					}
-				}
+	private static boolean canTransfer(@Nonnull Container container, @Nonnull EntityPlayer player, @Nonnull Map<Integer, ItemStack> slotMap, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> inventorySlots) {
+		int slotCount = container.inventorySlots.size();
+		for (Integer slotNumber : inventorySlots) {
+			if (slotNumber < 0 || slotNumber >= slotCount) {
+				return false;
 			}
-			return removedSets;
-		} else {
-			boolean success = removeSetsFromInventory(container, required, craftingSlots, inventorySlots);
-			return success ? 1 : 0;
 		}
+		for (Integer slotNumber : craftingSlots) {
+			if (slotNumber < 0 || slotNumber >= slotCount) {
+				return false;
+			}
+			Slot slot = container.getSlot(slotNumber);
+			if (slot.getHasStack() && !canTake(slot, player)) {
+				return false;
+			}
+		}
+		for (Map.Entry<Integer, ItemStack> entry : slotMap.entrySet()) {
+			int craftNumber = entry.getKey();
+			ItemStack stack = entry.getValue();
+			if (craftNumber < 0 || craftNumber >= craftingSlots.size() || stack == null || stack.getItem() == null) {
+				return false;
+			}
+			if (!container.getSlot(craftingSlots.get(craftNumber)).isItemValid(stack)) {
+				return false;
+			}
+		}
+		return new HashSet<>(craftingSlots).size() == craftingSlots.size();
 	}
 
-	private static boolean removeSetsFromInventory(@Nonnull Container container, @Nonnull Iterable<ItemStack> required, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> inventorySlots) {
-		final Map<Slot, ItemStack> originalSlotContents = new HashMap<>();
+	/** A slot that refuses its own item is an output, and taking from it by other ways skips paying for the recipe. */
+	private static boolean canTake(@Nonnull Slot slot, @Nonnull EntityPlayer player) {
+		return slot.canTakeStack(player) && slot.isItemValid(slot.getStack());
+	}
 
-		for (ItemStack matchingStack : required) {
-			final ItemStack requiredStack = matchingStack.copy();
-			while (requiredStack.stackSize > 0) {
-				final Slot slot = getSlotWithStack(container, requiredStack, craftingSlots, inventorySlots);
-				if (slot == null) {
-					// abort! put removed items back where the came from
-					for (Map.Entry<Slot, ItemStack> slotEntry : originalSlotContents.entrySet()) {
-						ItemStack stack = slotEntry.getValue();
-						slotEntry.getKey().putStack(stack);
-					}
-					return false;
+	/** Takes what one recipe needs, or as many as fit in the slots, and returns it by place in the recipe. */
+	@Nonnull
+	private static Map<Integer, ItemStack> takeSets(@Nonnull Container container, @Nonnull EntityPlayer player, @Nonnull Map<Integer, ItemStack> slotMap, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> sourceSlots, boolean maxTransfer) {
+		Map<Integer, ItemStack> moved = new HashMap<>();
+		Map<Integer, ItemStack> wanted = new HashMap<>(slotMap);
+		do {
+			Map<Integer, ItemStack> set = takeSet(container, player, wanted, moved, sourceSlots);
+			if (set == null) {
+				break;
+			}
+			for (Map.Entry<Integer, ItemStack> entry : set.entrySet()) {
+				ItemStack stack = moved.get(entry.getKey());
+				if (stack == null) {
+					stack = entry.getValue();
+					moved.put(entry.getKey(), stack);
+				} else {
+					stack.stackSize++;
 				}
+				int limit = Math.min(stack.getMaxStackSize(), container.getSlot(craftingSlots.get(entry.getKey())).getSlotStackLimit());
+				if (!stack.isStackable() || stack.stackSize >= limit) {
+					wanted.remove(entry.getKey());
+				}
+			}
+		} while (maxTransfer && !wanted.isEmpty());
+		return moved;
+	}
 
+	/** Takes one of each wanted item, or nothing at all when one is missing. */
+	@Nullable
+	private static Map<Integer, ItemStack> takeSet(@Nonnull Container container, @Nonnull EntityPlayer player, @Nonnull Map<Integer, ItemStack> wanted, @Nonnull Map<Integer, ItemStack> moved, @Nonnull List<Integer> sourceSlots) {
+		Map<Integer, ItemStack> set = new HashMap<>();
+		Map<Slot, ItemStack> originalSlotContents = new HashMap<>();
+		for (Map.Entry<Integer, ItemStack> entry : wanted.entrySet()) {
+			ItemStack sameAs = moved.get(entry.getKey());
+			Slot slot = findSlot(container, player, sourceSlots, entry.getValue(), sameAs);
+			ItemStack taken = null;
+			if (slot != null) {
 				if (!originalSlotContents.containsKey(slot)) {
 					originalSlotContents.put(slot, slot.getStack().copy());
 				}
-
-				ItemStack removed = slot.decrStackSize(requiredStack.stackSize);
-				requiredStack.stackSize -= removed.stackSize;
+				taken = slot.decrStackSize(1);
 			}
+			if (taken == null) {
+				// abort! put removed items back where the came from
+				for (Map.Entry<Slot, ItemStack> slotEntry : originalSlotContents.entrySet()) {
+					slotEntry.getKey().putStack(slotEntry.getValue());
+				}
+				return null;
+			}
+			set.put(entry.getKey(), taken);
 		}
-
-		return true;
+		return set;
 	}
 
-	private static Slot getSlotWithStack(@Nonnull Container container, @Nonnull ItemStack stack, @Nonnull List<Integer> craftingSlots, @Nonnull List<Integer> inventorySlots) {
+	/** @param sameAs what is already in the place of the recipe: more of it must be the very same item */
+	@Nullable
+	private static Slot findSlot(@Nonnull Container container, @Nonnull EntityPlayer player, @Nonnull List<Integer> slotNumbers, @Nonnull ItemStack wanted, @Nullable ItemStack sameAs) {
 		StackHelper stackHelper = Internal.getStackHelper();
-
-		Slot slot = stackHelper.getSlotWithStack(container, craftingSlots, stack);
-		if (slot == null) {
-			slot = stackHelper.getSlotWithStack(container, inventorySlots, stack);
+		for (Integer slotNumber : slotNumbers) {
+			Slot slot = container.getSlot(slotNumber);
+			ItemStack stack = slot.getStack();
+			if (stack == null || !canTake(slot, player)) {
+				continue;
+			}
+			if (sameAs == null ? stackHelper.isEquivalent(wanted, stack) : stack.isItemEqual(sameAs) && ItemStack.areItemStackTagsEqual(stack, sameAs)) {
+				return slot;
+			}
 		}
-
-		return slot;
+		return null;
 	}
 }

@@ -3,13 +3,14 @@ package mezz.jei.util;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
 import com.google.common.collect.Table;
 
 import javax.annotation.Nonnull;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,16 +54,7 @@ public class RecipeMap {
 		return recipeCategoryOrdering.immutableSortedCopy(categoryMap.get(key));
 	}
 
-	private void addRecipeCategory(@Nonnull IRecipeCategory recipeCategory, @Nonnull ItemStack itemStack) {
-		String stackKey = Internal.getStackHelper().getUniqueIdentifierForStack(itemStack);
-		List<IRecipeCategory> recipeCategories = categoryMap.get(stackKey);
-		if (!recipeCategories.contains(recipeCategory)) {
-			recipeCategories.add(recipeCategory);
-		}
-	}
-
-	private void addRecipeCategory(@Nonnull IRecipeCategory recipeCategory, @Nonnull Fluid fluid) {
-		String key = getKeyForFluid(fluid);
+	private void addRecipeCategory(@Nonnull IRecipeCategory recipeCategory, @Nonnull String key) {
 		List<IRecipeCategory> recipeCategories = categoryMap.get(key);
 		if (!recipeCategories.contains(recipeCategory)) {
 			recipeCategories.add(recipeCategory);
@@ -79,10 +71,16 @@ public class RecipeMap {
 		Map<String, List<Object>> recipesForType = recipeTable.row(recipeCategory);
 
 		ImmutableList.Builder<Object> listBuilder = ImmutableList.builder();
+		// A recipe can take the item both by itself and with any metadata.
+		Set<Object> added = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
 		for (String name : Internal.getStackHelper().getUniqueIdentifiersWithWildcard(stack)) {
 			List<Object> recipes = recipesForType.get(name);
 			if (recipes != null) {
-				listBuilder.addAll(recipes);
+				for (Object recipe : recipes) {
+					if (added.add(recipe)) {
+						listBuilder.add(recipe);
+					}
+				}
 			}
 		}
 		return listBuilder.build();
@@ -112,12 +110,12 @@ public class RecipeMap {
 			String stackKey = stackHelper.getUniqueIdentifierForStack(itemStack);
 			List<Object> recipes = recipesForType.get(stackKey);
 			if (recipes == null) {
-				recipes = Lists.newArrayList();
+				recipes = new ArrayList<>(2);
 				recipesForType.put(stackKey, recipes);
 			}
 			recipes.add(recipe);
 
-			addRecipeCategory(recipeCategory, itemStack);
+			addRecipeCategory(recipeCategory, stackKey);
 		}
 
 		for (FluidStack fluidStack : fluidStacks) {
@@ -132,12 +130,12 @@ public class RecipeMap {
 			String fluidKey = getKeyForFluid(fluid);
 			List<Object> recipes = recipesForType.get(fluidKey);
 			if (recipes == null) {
-				recipes = Lists.newArrayList();
+				recipes = new ArrayList<>(2);
 				recipesForType.put(fluidKey, recipes);
 			}
 			recipes.add(recipe);
 
-			addRecipeCategory(recipeCategory, fluid);
+			addRecipeCategory(recipeCategory, fluidKey);
 		}
 	}
 }

@@ -8,9 +8,11 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import mezz.jei.util.ErrorUtil;
@@ -35,11 +37,9 @@ public class ItemRegistryFactory {
 	@Nonnull
 	private final List<ItemStack> potionIngredients = new ArrayList<>();
 
-	@Nonnull
-	private final Set<String> itemWildcardNameSet = new HashSet<>();
 	/** The order that items were added, using wildcard. Used to keep similar items together. */
 	@Nonnull
-	private final List<String> itemAddedOrder = new ArrayList<>();
+	private final Map<String, Integer> itemAddedOrder = new HashMap<>();
 
 	public ItemRegistry createItemRegistry() {
 		final ModList modList = new ModList();
@@ -80,8 +80,8 @@ public class ItemRegistryFactory {
 				if (stack1ModName.equals(stack2ModName)) {
 					final String itemUid1 = stackHelper.getUniqueIdentifierForStack(stack1, StackHelper.UidMode.WILDCARD);
 					final String itemUid2 = stackHelper.getUniqueIdentifierForStack(stack2, StackHelper.UidMode.WILDCARD);
-					final int itemOrderIndex1 = itemAddedOrder.indexOf(itemUid1);
-					final int itemOrderIndex2 = itemAddedOrder.indexOf(itemUid2);
+					final int itemOrderIndex1 = itemAddedOrder.get(itemUid1);
+					final int itemOrderIndex2 = itemAddedOrder.get(itemUid2);
 					return Integer.compare(itemOrderIndex1, itemOrderIndex2);
 				} else if (stack1ModName.equals(Constants.minecraftModName)) {
 					return -1;
@@ -130,7 +130,11 @@ public class ItemRegistryFactory {
 
 		for (CreativeTabs itemTab : item.getCreativeTabs()) {
 			List<ItemStack> subBlocks = new ArrayList<>();
-			block.getSubBlocks(item, itemTab, subBlocks);
+			try {
+				block.getSubBlocks(item, itemTab, subBlocks);
+			} catch (RuntimeException | LinkageError e) {
+				Log.error("Caught a crash while getting sub-blocks of {}", block, e);
+			}
 			for (ItemStack subBlock : subBlocks) {
 				if (subBlock == null) {
 					Log.error("Found null subBlock of {}", block);
@@ -155,9 +159,8 @@ public class ItemRegistryFactory {
 			itemList.add(stack);
 
 			final String itemWildcardKey = stackHelper.getUniqueIdentifierForStack(stack, StackHelper.UidMode.WILDCARD);
-			if (!itemWildcardNameSet.contains(itemWildcardKey)) {
-				itemWildcardNameSet.add(itemWildcardKey);
-				itemAddedOrder.add(itemWildcardKey);
+			if (!itemAddedOrder.containsKey(itemWildcardKey)) {
+				itemAddedOrder.put(itemWildcardKey, itemAddedOrder.size());
 			}
 
 			if (TileEntityFurnace.isItemFuel(stack)) {
@@ -167,7 +170,7 @@ public class ItemRegistryFactory {
 			if (stack.getItem().isPotionIngredient(stack)) {
 				potionIngredients.add(stack);
 			}
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			String stackInfo = ErrorUtil.getItemStackInfo(stack);
 			Log.error("Couldn't create unique name for itemStack {}", stackInfo, e);
 		}

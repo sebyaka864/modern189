@@ -204,7 +204,7 @@ public class InputHandler {
 			if (eventKey == KeyBindings.toggleOverlay.getKeyCode()) {
 				Config.toggleOverlayEnabled();
 				return false;
-			} else if (eventKey == Keyboard.KEY_F) {
+			} else if (eventKey == Keyboard.KEY_F && itemListOverlay.isOpen()) {
 				itemListOverlay.setKeyboardFocus(true);
 				return true;
 			}

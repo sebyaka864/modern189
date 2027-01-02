@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.input.Mouse;
@@ -17,8 +18,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class GuiEventHandler {
-	@Nonnull
-	private static final String showRecipesText = Translator.translateToLocal("jei.tooltip.show.recipes");
 	@Nullable
 	private ItemListOverlay itemListOverlay;
 	@Nullable
@@ -49,7 +48,7 @@ public class GuiEventHandler {
 		}
 	}
 	
-	@SubscribeEvent
+	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onGuiOpen(@Nonnull GuiOpenEvent event) {
 		if (itemListOverlay == null) {
 			return;
@@ -64,6 +63,9 @@ public class GuiEventHandler {
 				}
 			}
 		} else if (!(event.gui instanceof RecipesGui)) {
+			// They keep the last container, and with it the world. Also, other screens' keys are not for JEI.
+			previousGui = null;
+			inputHandler = null;
 			if (itemListOverlay.isOpen()) {
 				itemListOverlay.close();
 			}
@@ -88,7 +90,7 @@ public class GuiEventHandler {
 			GuiContainer guiContainer = (GuiContainer) event.gui;
 			RecipeRegistry recipeRegistry = Internal.getRuntime().getRecipeRegistry();
 			if (recipeRegistry.getRecipeClickableArea(guiContainer, event.mouseX - guiContainer.guiLeft, event.mouseY - guiContainer.guiTop) != null) {
-				TooltipRenderer.drawHoveringText(guiContainer.mc, showRecipesText, event.mouseX, event.mouseY);
+				TooltipRenderer.drawHoveringText(guiContainer.mc, Translator.translateToLocal("jei.tooltip.show.recipes"), event.mouseX, event.mouseY);
 			}
 		}
 
@@ -103,9 +105,7 @@ public class GuiEventHandler {
 			return;
 		}
 
-		if (itemListOverlay.isOpen()) {
-			itemListOverlay.handleTick();
-		}
+		itemListOverlay.handleTick();
 	}
 
 	@SubscribeEvent

@@ -37,6 +37,9 @@ public class PacketGiveItemMessageBig extends PacketJEI {
 	public void readPacketData(PacketBuffer buf, EntityPlayer player) throws IOException {
 		if (player instanceof EntityPlayerMP) {
 			String message = buf.readStringFromBuffer(32767);
+			if (!message.startsWith("/give ")) {
+				throw new IOException("Not a give command from " + player.getName());
+			}
 			C01PacketChatMessageBig packet = new C01PacketChatMessageBig(message);
 			EntityPlayerMP playerMP = (EntityPlayerMP) player;
 			playerMP.playerNetServerHandler.processChatMessage(packet);

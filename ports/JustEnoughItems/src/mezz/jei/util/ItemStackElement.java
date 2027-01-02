@@ -17,7 +17,6 @@ import net.minecraftforge.oredict.OreDictionary;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Collection;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -27,23 +26,26 @@ public class ItemStackElement {
 	@Nonnull
 	private final ItemStack itemStack;
 	@Nonnull
-	private final String searchString;
+	private final String displayName;
 	@Nonnull
 	private final String modNameString;
-	@Nonnull
-	private final String tooltipString;
-	@Nonnull
-	private final String oreDictString;
-	@Nonnull
-	private final String creativeTabsString;
-	@Nonnull
-	private final String colorString;
+	// Read when a search first needs them: a big modpack has tens of thousands, and every start would wait.
+	@Nullable
+	private String searchString;
+	@Nullable
+	private String tooltipString;
+	@Nullable
+	private String oreDictString;
+	@Nullable
+	private String creativeTabsString;
+	@Nullable
+	private String colorString;
 
 	@Nullable
 	public static ItemStackElement create(@Nonnull ItemStack itemStack) {
 		try {
 			return new ItemStackElement(itemStack);
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			try {
 				String itemStackInfo = ErrorUtil.getItemStackInfo(itemStack);
 				Log.warning("Found a broken itemStack {}", itemStackInfo, e);
@@ -58,7 +60,6 @@ public class ItemStackElement {
 		this.itemStack = itemStack;
 		Item item = itemStack.getItem();
 
-		EntityPlayer player = Minecraft.getMinecraft().thePlayer;
 		ResourceLocation itemResourceLocation = GameData.getItemRegistry().getNameForObject(item);
 		String modId = itemResourceLocation.getResourceDomain().toLowerCase(Locale.ENGLISH);
 		String modName = Internal.getItemRegistry().getModNameForItem(item).toLowerCase(Locale.ENGLISH);
@@ -67,69 +68,90 @@ public class ItemStackElement {
 		if (displayName == null) {
 			throw new NullPointerException("No display name for item. " + itemResourceLocation + ' ' + item.getClass());
 		}
-		displayName = displayName.toLowerCase();
-
+		this.displayName = displayName.toLowerCase();
 		this.modNameString = modId + ' ' + modName;
+	}
 
-		String tooltipString;
+	@Nonnull
+	private String createTooltipString() {
 		try {
-			List<String> tooltip = itemStack.getTooltip(player, false);
-			tooltipString = Joiner.on(' ').join(tooltip).toLowerCase();
+			EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+			String tooltipString = Joiner.on(' ').join(itemStack.getTooltip(player, false)).toLowerCase();
 			tooltipString = ChatFormatting.stripFormatting(tooltipString);
-			tooltipString = tooltipString.replace(modId, "");
-			tooltipString = tooltipString.replace(modName, "");
-			tooltipString = tooltipString.replace(displayName, "");
-		} catch (RuntimeException ignored) {
-			tooltipString = "";
+			int modIdLength = modNameString.indexOf(' ');
+			tooltipString = tooltipString.replace(modNameString.substring(0, modIdLength), "");
+			tooltipString = tooltipString.replace(modNameString.substring(modIdLength + 1), "");
+			return tooltipString.replace(displayName, "");
+		} catch (RuntimeException | LinkageError ignored) {
+			return "";
 		}
-		this.tooltipString = tooltipString;
+	}
 
+	@Nonnull
+	private String createOreDictString() {
 		StringBuilder oreDictStringBuilder = new StringBuilder();
 		for (int oreId : OreDictionary.getOreIDs(itemStack)) {
 			String oreName = OreDictionary.getOreName(oreId).toLowerCase(Locale.ENGLISH);
 			oreDictStringBuilder.append(oreName).append(' ');
 		}
-		this.oreDictString = oreDictStringBuilder.toString();
+		return oreDictStringBuilder.toString();
+	}
 
+	@Nonnull
+	private String createCreativeTabsString() {
 		StringBuilder creativeTabStringBuilder = new StringBuilder();
-		for (CreativeTabs creativeTab : item.getCreativeTabs()) {
-			if (creativeTab != null) {
-				String creativeTabName = I18n.format(creativeTab.getTranslatedTabLabel()).toLowerCase();
-				creativeTabStringBuilder.append(creativeTabName).append(' ');
+		try {
+			for (CreativeTabs creativeTab : itemStack.getItem().getCreativeTabs()) {
+				if (creativeTab != null) {
+					String creativeTabName = I18n.format(creativeTab.getTranslatedTabLabel()).toLowerCase();
+					creativeTabStringBuilder.append(creativeTabName).append(' ');
+				}
 			}
+		} catch (RuntimeException | LinkageError e) {
+			Log.warning("Couldn't read the creative tabs of {}", ErrorUtil.getItemStackInfo(itemStack), e);
 		}
-		this.creativeTabsString = creativeTabStringBuilder.toString();
+		return creativeTabStringBuilder.toString();
+	}
 
-		if (Config.isColorSearchEnabled()) {
+	@Nonnull
+	private String createColorString() {
+		if (!Config.isColorSearchEnabled()) {
+			return "";
+		}
+		try {
 			Collection<String> colorNames = Internal.getColorNamer().getColorNames(itemStack);
-			this.colorString = Joiner.on(' ').join(colorNames).toLowerCase();
-		} else {
-			this.colorString = "";
+			return Joiner.on(' ').join(colorNames).toLowerCase();
+		} catch (RuntimeException | LinkageError e) {
+			Log.warning("Couldn't read the colors of {}", ErrorUtil.getItemStackInfo(itemStack), e);
+			return "";
 		}
+	}
 
+	@Nonnull
+	private String createSearchString() {
 		StringBuilder searchStringBuilder = new StringBuilder(displayName);
 
 		if (!Config.isPrefixRequiredForModNameSearch()) {
-			searchStringBuilder.append(' ').append(this.modNameString);
+			searchStringBuilder.append(' ').append(getModNameString());
 		}
 
 		if (!Config.isPrefixRequiredForTooltipSearch()) {
-			searchStringBuilder.append(' ').append(this.tooltipString);
+			searchStringBuilder.append(' ').append(getTooltipString());
 		}
 
 		if (!Config.isPrefixRequiredForOreDictSearch()) {
-			searchStringBuilder.append(' ').append(this.oreDictString);
+			searchStringBuilder.append(' ').append(getOreDictString());
 		}
 
 		if (!Config.isPrefixRequiredForCreativeTabSearch()) {
-			searchStringBuilder.append(' ').append(this.creativeTabsString);
+			searchStringBuilder.append(' ').append(getCreativeTabsString());
 		}
 
 		if (!Config.isPrefixRequiredForColorSearch()) {
-			searchStringBuilder.append(' ').append(this.colorString);
+			searchStringBuilder.append(' ').append(getColorString());
 		}
 
-		this.searchString = searchStringBuilder.toString();
+		return searchStringBuilder.toString();
 	}
 
 	@Nonnull
@@ -139,6 +161,9 @@ public class ItemStackElement {
 
 	@Nonnull
 	public String getSearchString() {
+		if (searchString == null) {
+			searchString = createSearchString();
+		}
 		return searchString;
 	}
 
@@ -149,21 +174,33 @@ public class ItemStackElement {
 
 	@Nonnull
 	public String getTooltipString() {
+		if (tooltipString == null) {
+			tooltipString = createTooltipString();
+		}
 		return tooltipString;
 	}
 
 	@Nonnull
 	public String getOreDictString() {
+		if (oreDictString == null) {
+			oreDictString = createOreDictString();
+		}
 		return oreDictString;
 	}
 
 	@Nonnull
 	public String getCreativeTabsString() {
+		if (creativeTabsString == null) {
+			creativeTabsString = createCreativeTabsString();
+		}
 		return creativeTabsString;
 	}
 
 	@Nonnull
 	public String getColorString() {
+		if (colorString == null) {
+			colorString = createColorString();
+		}
 		return colorString;
 	}
 }

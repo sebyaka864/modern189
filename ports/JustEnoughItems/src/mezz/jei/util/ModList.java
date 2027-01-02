@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.registry.GameData;
 public class ModList {
 
 	private final Map<String, String> modNamesForIds = new HashMap<>();
+	private final Map<Item, String> modNamesForItems = new HashMap<>();
 
 	public ModList() {
 		Map<String, ModContainer> modMap = Loader.instance().getIndexedModList();
@@ -29,6 +30,16 @@ public class ModList {
 
 	@Nonnull
 	public String getModNameForItem(@Nonnull Item item) {
+		String modName = modNamesForItems.get(item);
+		if (modName == null) {
+			modName = findModNameForItem(item);
+			modNamesForItems.put(item, modName);
+		}
+		return modName;
+	}
+
+	@Nonnull
+	private String findModNameForItem(@Nonnull Item item) {
 		ResourceLocation itemResourceLocation = GameData.getItemRegistry().getNameForObject(item);
 		String modId = itemResourceLocation.getResourceDomain();
 		String lowercaseModId = modId.toLowerCase(Locale.ENGLISH);

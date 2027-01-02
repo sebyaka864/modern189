@@ -1,6 +1,7 @@
 package mezz.jei.util;
 
 import mezz.jei.Internal;
+import mezz.jei.api.INbtIgnoreList;
 import mezz.jei.api.recipe.IStackHelper;
 import mezz.jei.gui.ingredients.IGuiIngredient;
 import net.minecraft.creativetab.CreativeTabs;
@@ -22,6 +23,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,13 +31,14 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 public class StackHelper implements IStackHelper {
-	/** Uids are cached during loading to improve startup performance. */
+	/** Uids of stacks with nbt are cached during loading to improve startup performance. */
 	private final Map<UidMode, Map<ItemStack, String>> uidCache = new EnumMap<>(UidMode.class);
 	private boolean uidCacheEnabled = true;
+	private final Map<Item, String> itemNames = new IdentityHashMap<>();
 
 	public StackHelper() {
 		for (UidMode mode : UidMode.values()) {
-			uidCache.put(mode, new HashMap<ItemStack, String>());
+			uidCache.put(mode, new IdentityHashMap<ItemStack, String>());
 		}
 	}
 
@@ -186,19 +189,19 @@ public class StackHelper implements IStackHelper {
 			return false;
 		}
 
-		if (lhs.getMetadata() != OreDictionary.WILDCARD_VALUE) {
-			if (lhs.getMetadata() != rhs.getMetadata()) {
-				return false;
-			}
-		}
-
-		if (lhs.getHasSubtypes()) {
-			String keyLhs = getUniqueIdentifierForStack(lhs, UidMode.NORMAL);
-			String keyRhs = getUniqueIdentifierForStack(rhs, UidMode.NORMAL);
-			return Objects.equals(keyLhs, keyRhs);
-		} else {
+		if (lhs.getMetadata() == OreDictionary.WILDCARD_VALUE) {
 			return true;
 		}
+
+		if (lhs.getMetadata() != rhs.getMetadata()) {
+			return false;
+		}
+
+		if (lhs.getHasSubtypes() && (lhs.hasTagCompound() || rhs.hasTagCompound())) {
+			INbtIgnoreList nbtIgnoreList = Internal.getHelpers().getNbtIgnoreList();
+			return Objects.equals(nbtIgnoreList.getNbt(lhs), nbtIgnoreList.getNbt(rhs));
+		}
+		return true;
 	}
 
 	@Override
@@ -338,51 +341,60 @@ public class StackHelper implements IStackHelper {
 
 	@Nonnull
 	public String getUniqueIdentifierForStack(@Nonnull ItemStack stack, @Nonnull UidMode mode) {
-		if (uidCacheEnabled) {
-			String result = uidCache.get(mode).get(stack);
-			if (result != null) {
-				return result;
-			}
-		}
-
 		Item item = stack.getItem();
 		if (item == null) {
 			throw new NullPointerException("Found an itemStack with a null item. This is an error from another mod.");
 		}
 
-		FMLControlledNamespacedRegistry<Item> itemRegistry = GameData.getItemRegistry();
-		ResourceLocation itemName = itemRegistry.getNameForObject(item);
-		if (itemName == null) {
-			throw new NullPointerException("GameData.getItemRegistry().getNameForObject returned null for: " + item.getClass());
-		}
-
-		String itemNameString = itemName.toString();
+		String itemName = getItemName(item);
 		int metadata = stack.getMetadata();
-		if (mode == UidMode.WILDCARD || metadata == OreDictionary.WILDCARD_VALUE) {
-			return itemNameString;
+		if (mode == UidMode.WILDCARD || metadata == OreDictionary.WILDCARD_VALUE || (mode != UidMode.FULL && !stack.getHasSubtypes())) {
+			return itemName;
 		}
 
-		StringBuilder itemKey = new StringBuilder(itemNameString);
-		if (mode == UidMode.FULL || stack.getHasSubtypes()) {
-			itemKey.append(':').append(metadata);
-			if (stack.hasTagCompound()) {
-				NBTTagCompound nbtTagCompound;
-				if (mode == UidMode.FULL) {
-					nbtTagCompound = stack.getTagCompound();
-				} else {
-					nbtTagCompound = Internal.getHelpers().getNbtIgnoreList().getNbt(stack);
-				}
-				if (nbtTagCompound != null && !nbtTagCompound.hasNoTags()) {
-					itemKey.append(':').append(nbtTagCompound);
-				}
+		String result = itemName + ':' + metadata;
+		if (!stack.hasTagCompound()) {
+			return result;
+		}
+
+		if (uidCacheEnabled) {
+			String cached = uidCache.get(mode).get(stack);
+			if (cached != null) {
+				return cached;
 			}
 		}
 
-		String result = itemKey.toString();
+		NBTTagCompound nbtTagCompound;
+		if (mode == UidMode.FULL) {
+			nbtTagCompound = stack.getTagCompound();
+		} else {
+			nbtTagCompound = Internal.getHelpers().getNbtIgnoreList().getNbt(stack);
+		}
+		if (nbtTagCompound != null && !nbtTagCompound.hasNoTags()) {
+			result = result + ':' + nbtTagCompound;
+		}
+
 		if (uidCacheEnabled) {
 			uidCache.get(mode).put(stack, result);
 		}
 		return result;
+	}
+
+	@Nonnull
+	private String getItemName(@Nonnull Item item) {
+		// The integrated server compares stacks too, on its own thread.
+		synchronized (itemNames) {
+			String name = itemNames.get(item);
+			if (name == null) {
+				ResourceLocation location = GameData.getItemRegistry().getNameForObject(item);
+				if (location == null) {
+					throw new NullPointerException("GameData.getItemRegistry().getNameForObject returned null for: " + item.getClass());
+				}
+				name = location.toString();
+				itemNames.put(item, name);
+			}
+			return name;
+		}
 	}
 
 	public enum UidMode {

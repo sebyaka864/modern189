@@ -55,7 +55,7 @@ public class SessionData {
 		return jeiStarted;
 	}
 
-	public static void setJeiStarted() {
-		SessionData.jeiStarted = true;
+	public static void setJeiStarted(boolean jeiStarted) {
+		SessionData.jeiStarted = jeiStarted;
 	}
 }

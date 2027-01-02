@@ -39,6 +39,7 @@ function Build-Jar([string]$from, [string]$resources, [string]$with, [string]$ja
   $src = Join-Path $build "src"
   Remove-Item -Recurse -Force $src -ErrorAction SilentlyContinue
   Copy-Item -Recurse $from $src
+  if (-not $resources) { Copy-Item -Recurse -Force (Join-Path $root "ports\test\*") $src } # what all ports' tests share
   $sources = Get-ChildItem -Recurse $src -Filter *.java | ForEach-Object {
     $text = [IO.File]::ReadAllText($_.FullName)
     if ($text.Contains("@VERSION@")) { [IO.File]::WriteAllText($_.FullName, $text.Replace("@VERSION@", $version), (New-Object Text.UTF8Encoding $false)) }
@@ -54,6 +55,8 @@ function Build-Jar([string]$from, [string]$resources, [string]$with, [string]$ja
   if ($resources) {
     Copy-Item -Recurse "$resources\*" $out
     Copy-Item (Join-Path $port "LICENSE") $out
+    # Forge looks for it nowhere else.
+    if ($at) { New-Item -ItemType Directory -Force "$out\META-INF" | Out-Null; Move-Item "$out\$($at.Name)" "$out\META-INF" }
     $info = Join-Path $out "mcmod.info"
     [IO.File]::WriteAllText($info, ([IO.File]::ReadAllText($info) -replace '\$\{version\}', $version), (New-Object Text.UTF8Encoding $false))
     # Forge reads it for a @Mod without a version.
