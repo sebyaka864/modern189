@@ -13,8 +13,8 @@ go on working with it.
   Tooltips, ore names, tabs and colours are read over the following ticks. A search that comes before that reads them
   at once, in about 90 ms.
 - **Item list:** ordinary items are drawn together, in one call for the blocks and one for the flat items, and no longer
-  one call for each. In 2.29.0 hardly any item took that way and the time was the same (417 against 410 microseconds for
-  299 items); 2.29.1 lets Forge's usual item models in, and is still to be timed in the game.
+  one call for each: 225 microseconds a frame against 410 for 299 items (middle of 12 alternated pairs in the game), and
+  the same picture to the pixel. 2.29.0 had hardly any item in a batch and was no faster.
 - **Resource packs:** changing one in the main menu no longer starts JEI there. The next world does.
 
 ## Fixed
@@ -48,5 +48,5 @@ list with the one drawn item by item, pixel by pixel.
 
 ## Tested
 
-2.29.0 ran in the game with modern189: the list, its pages, search, recipes and uses, a restart of JEI, and an item that
-crashes on purpose. Not tested yet: 2.29.1 in the game, other mods' add-ons, a dedicated server and the official Forge.
+2.29.1 ran in the game with modern189: the list, its pages, search, recipes and uses, a restart of JEI, and an item that
+crashes on purpose. Not tested yet: other mods' add-ons, a dedicated server and the official Forge.
