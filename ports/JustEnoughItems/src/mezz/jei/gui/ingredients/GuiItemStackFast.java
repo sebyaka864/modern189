@@ -31,21 +31,29 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.model.IFlexibleBakedModel;
 import net.minecraftforge.client.model.IPerspectiveAwareModel;
 import net.minecraftforge.client.model.pipeline.LightUtil;
+import org.apache.commons.lang3.tuple.Pair;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import javax.vecmath.Matrix4f;
 import java.awt.*;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 @SuppressWarnings("deprecation")
 public class GuiItemStackFast {
 	private static final ResourceLocation RES_ITEM_GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");
 	private static final int blacklistItemColor = Color.yellow.getRGB();
 	private static final int blacklistWildColor = Color.red.getRGB();
+	/** What crashed while it was drawn, by identity: the list hands out the same stacks again. */
+	private static final Set<ItemStack> BROKEN = Collections.newSetFromMap(new IdentityHashMap<ItemStack, Boolean>());
+	private static final Matrix4f NOT_MOVED = new Matrix4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 	private static final double SIN_45 = Math.sqrt(0.5);
 	private static final double COS_30 = Math.sqrt(0.75);
 	private static final int blacklistModColor = Color.blue.getRGB();
@@ -74,7 +82,7 @@ public class GuiItemStackFast {
 	}
 
 	public void setItemStack(@Nonnull ItemStack itemStack) {
-		this.itemStack = itemStack;
+		this.itemStack = BROKEN.contains(itemStack) ? null : itemStack;
 	}
 
 	@Nullable
@@ -84,6 +92,23 @@ public class GuiItemStackFast {
 
 	public void clear() {
 		this.itemStack = null;
+	}
+
+	/** Leaves the item's place empty from now on, instead of closing the game. */
+	void hide(@Nonnull Throwable crash) {
+		Log.error("Caught a crash while drawing {}, hiding it", ErrorUtil.getItemStackInfo(itemStack), crash);
+		BROKEN.add(itemStack);
+		itemStack = null;
+	}
+
+	private void hideAlone(@Nonnull Throwable crash) {
+		try {
+			// It may have stopped in the middle of a draw, and the next one could not begin.
+			Tessellator.getInstance().getWorldRenderer().finishDrawing();
+		} catch (IllegalStateException ignored) {
+			// it had not begun
+		}
+		hide(crash);
 	}
 
 	public boolean isMouseOver(int mouseX, int mouseY) {
@@ -115,8 +140,17 @@ public class GuiItemStackFast {
 			return true;
 		}
 		IBakedModel model = itemModelMesher.getItemModel(itemStack);
-		if (model.isGui3d() != gui3d || model instanceof IPerspectiveAwareModel || itemStack.hasEffect()
-				|| model.getItemCameraTransforms().getTransform(ItemCameraTransforms.TransformType.GUI) != ItemTransformVec3f.DEFAULT) {
+		if (model.isGui3d() != gui3d || itemStack.hasEffect()) {
+			return false;
+		}
+		if (model instanceof IPerspectiveAwareModel) {
+			// Forge makes nearly all item models this kind, and most of them stay as they are in a gui.
+			Pair<? extends IFlexibleBakedModel, Matrix4f> inGui = ((IPerspectiveAwareModel) model).handlePerspective(ItemCameraTransforms.TransformType.GUI);
+			if (inGui.getRight() != null && !inGui.getRight().epsilonEquals(NOT_MOVED, 1e-5F)) {
+				return false;
+			}
+			model = inGui.getLeft();
+		} else if (model.getItemCameraTransforms().getTransform(ItemCameraTransforms.TransformType.GUI) != ItemTransformVec3f.DEFAULT) {
 			return false;
 		}
 
@@ -163,14 +197,12 @@ public class GuiItemStackFast {
 		return tint | -16777216;
 	}
 
-	public void renderItemAndEffectIntoGUI() {
+	private void renderItemAndEffectIntoGUIUnguarded() {
 		if (itemStack == null) {
 			return;
 		}
 
 		IBakedModel bakedModel = itemModelMesher.getItemModel(itemStack);
-
-		GlStateManager.pushMatrix();
 
 		int x = area.x + padding + 8;
 		int y = area.y + padding + 8;
@@ -208,8 +240,17 @@ public class GuiItemStackFast {
 		if (itemStack.hasEffect()) {
 			renderEffect(bakedModel);
 		}
+	}
 
-		GlStateManager.popMatrix();
+	public void renderItemAndEffectIntoGUI() {
+		GlStateManager.pushMatrix();
+		try {
+			renderItemAndEffectIntoGUIUnguarded();
+		} catch (RuntimeException | LinkageError e) {
+			hideAlone(e);
+		} finally {
+			GlStateManager.popMatrix();
+		}
 	}
 
 	private void renderModel(IBakedModel model, ItemStack stack) {
@@ -272,7 +313,10 @@ public class GuiItemStackFast {
 		this.renderModel(model, color, null);
 	}
 
-	public void renderSlow() {
+	private void renderSlowUnguarded() {
+		if (itemStack == null) {
+			return;
+		}
 		if (Config.isEditModeEnabled()) {
 			renderEditMode();
 		}
@@ -283,13 +327,29 @@ public class GuiItemStackFast {
 		GlStateManager.disableBlend();
 	}
 
-	public void renderOverlay(Minecraft minecraft) {
+	public void renderSlow() {
+		try {
+			renderSlowUnguarded();
+		} catch (RuntimeException | LinkageError e) {
+			hideAlone(e);
+		}
+	}
+
+	private void renderOverlayUnguarded(Minecraft minecraft) {
 		if (itemStack == null) {
 			return;
 		}
 		FontRenderer font = getFontRenderer(minecraft, itemStack);
 		RenderItem renderItem = minecraft.getRenderItem();
 		renderItem.renderItemOverlayIntoGUI(font, itemStack, area.x + padding, area.y + padding, null);
+	}
+
+	public void renderOverlay(Minecraft minecraft) {
+		try {
+			renderOverlayUnguarded(minecraft);
+		} catch (RuntimeException | LinkageError e) {
+			hideAlone(e);
+		}
 	}
 
 	private void renderEditMode() {

@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import com.google.common.base.Function;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import io.netty.buffer.Unpooled;
 import mezz.jei.api.gui.IAdvancedGuiHandler;
 import mezz.jei.config.Config;
@@ -31,7 +34,10 @@ import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -43,8 +49,15 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.model.IFlexibleBakedModel;
+import net.minecraftforge.client.model.IModelPart;
+import net.minecraftforge.client.model.IPerspectiveAwareModel;
+import net.minecraftforge.client.model.ItemLayerModel;
+import net.minecraftforge.client.model.SimpleModelState;
+import net.minecraftforge.client.model.TRSRTransformation;
 import net.minecraftforge.oredict.OreDictionary;
 import org.lwjgl.util.vector.Matrix4f;
 import org.lwjgl.util.vector.Vector3f;
@@ -67,6 +80,7 @@ public final class HeadlessTest {
         screens(items);
         stacks();
         recipes(recipes);
+        forgeModels();
         batch(true);
         batch(false);
         World world = Headless.world();
@@ -230,6 +244,38 @@ public final class HeadlessTest {
             once.put(recipe, recipe);
         }
         result("recipes", uses > 100 && once.size() == uses, uses + " uses of planks");
+    }
+
+    /** The two kinds of model Forge gives to ordinary items must fit in a batch, and a turned one must not. */
+    private static void forgeModels() throws Exception {
+        List<List<BakedQuad>> faces = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            faces.add(new ArrayList<BakedQuad>());
+        }
+        IFlexibleBakedModel block = new IFlexibleBakedModel.Wrapper(new SimpleBakedModel(new ArrayList<BakedQuad>(), faces, true, true, null, ItemCameraTransforms.DEFAULT), DefaultVertexFormats.ITEM);
+        ItemTransformVec3f turned = new ItemTransformVec3f(new Vector3f(0, 90, 0), new Vector3f(), new Vector3f(1, 1, 1));
+        ItemTransformVec3f plain = ItemTransformVec3f.DEFAULT;
+        IFlexibleBakedModel flat = new ItemLayerModel(ImmutableList.<ResourceLocation>of()).bake(new SimpleModelState(ImmutableMap.<IModelPart, TRSRTransformation>of()),
+                DefaultVertexFormats.ITEM, new Function<ResourceLocation, TextureAtlasSprite>() {
+                    @Override
+                    public TextureAtlasSprite apply(ResourceLocation name) {
+                        return null;
+                    }
+                });
+        boolean blocks = fits(new IPerspectiveAwareModel.MapWrapper(block, IPerspectiveAwareModel.MapWrapper.getTransforms(ItemCameraTransforms.DEFAULT)), true);
+        boolean flats = fits(flat, false);
+        boolean moved = fits(new IPerspectiveAwareModel.MapWrapper(block, IPerspectiveAwareModel.MapWrapper.getTransforms(
+                new ItemCameraTransforms(plain, plain, plain, turned, plain, plain))), true);
+        result("batch-forge-models", blocks && flats && !moved, blocks + " " + flats + " " + moved);
+    }
+
+    private static boolean fits(IBakedModel model, boolean gui3d) {
+        JeiGame.model = model;
+        GuiItemStackFast item = new GuiItemStackFast(0, 0, 1);
+        item.setItemStack(new ItemStack(Blocks.stone));
+        WorldRenderer renderer = new WorldRenderer(4096);
+        renderer.begin(7, DefaultVertexFormats.ITEM);
+        return item.addToBatch(renderer, gui3d);
     }
 
     /** Where a batch puts the corners of a quad, against the matrices one item alone is drawn with. */

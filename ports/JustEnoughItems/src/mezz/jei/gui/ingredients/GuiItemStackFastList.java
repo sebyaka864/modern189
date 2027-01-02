@@ -19,9 +19,7 @@ import net.minecraft.item.ItemStack;
 
 import mezz.jei.config.Config;
 import mezz.jei.gui.Focus;
-import mezz.jei.util.ErrorUtil;
 import mezz.jei.util.ItemStackElement;
-import mezz.jei.util.Log;
 
 public class GuiItemStackFastList {
 	private final List<GuiItemStackFast> renderItemsAll = new ArrayList<>();
@@ -110,8 +108,7 @@ public class GuiItemStackFastList {
 							alone.add(guiItemStack);
 						}
 					} catch (RuntimeException | LinkageError e) {
-						Log.error("Caught a crash while drawing {}, hiding it", ErrorUtil.getItemStackInfo(guiItemStack.getItemStack()), e);
-						guiItemStack.clear();
+						guiItemStack.hide(e);
 					}
 				}
 			}

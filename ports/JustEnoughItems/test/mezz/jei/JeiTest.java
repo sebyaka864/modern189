@@ -21,7 +21,9 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
@@ -31,8 +33,10 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -42,6 +46,22 @@ public class JeiTest {
     private int ticks;
     private int stage;
     private boolean compare;
+
+    private static boolean crash;
+    private static int batchedItems;
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        GameRegistry.registerItem(new Item() {
+            @Override
+            public boolean hasEffect(ItemStack stack) {
+                if (crash) {
+                    throw new IllegalStateException("crashes on purpose");
+                }
+                return false;
+            }
+        }.setUnlocalizedName("broken").setCreativeTab(CreativeTabs.tabMisc), "broken");
+    }
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
@@ -195,7 +215,9 @@ public class JeiTest {
                 list.add(new GuiItemStackFast(x, y, 1) {
                     @Override
                     public boolean addToBatch(WorldRenderer renderer, boolean gui3d) {
-                        return batched && super.addToBatch(renderer, gui3d);
+                        boolean fits = batched && super.addToBatch(renderer, gui3d);
+                        batchedItems += fits && getItemStack() != null ? 1 : 0;
+                        return fits;
                     }
                 });
             }
@@ -231,7 +253,27 @@ public class JeiTest {
                 drawn += a[i] != 64 || a[i + 1] != 64 || a[i + 2] != 64 ? 1 : 0;
             }
         }
+        // Without many in a batch the two pictures would be the same way twice.
+        result("batched", batchedItems * 2 > items.size(), batchedItems + " of " + items.size() + " items");
         result("same-picture", drawn > 10000 && different * 2000L < drawn, different + " of " + drawn + " pixels differ, by at most " + most + ", " + pages + " pages of " + single.size());
+
+        for (boolean batch : new boolean[] {true, false}) {
+            List<ItemStackElement> broken = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                broken.add(ItemStackElement.create(new ItemStack(Blocks.stone)));
+                broken.add(ItemStackElement.create(new ItemStack(GameRegistry.findItem("jeitest", "broken"))));
+            }
+            GuiItemStackFastList list = grid(screen, batch);
+            list.set(0, broken);
+            crash = true;
+            list.render(mc, false, 0, 0);
+            list.render(mc, false, 0, 0);
+            list.set(0, broken);
+            crash = false;
+            boolean hidden = list.getFocusUnderMouse(5, 5) != null && list.getFocusUnderMouse(5, 5).getStack() != null
+                    && (list.getFocusUnderMouse(23, 5) == null || list.getFocusUnderMouse(23, 5).getStack() == null);
+            result(batch ? "broken-in-batch" : "broken-alone", hidden, "");
+        }
 
         long[][] time = new long[2][12];
         for (int round = -3; round < 12; round++) {
