@@ -1,0 +1,14 @@
+[
+  {
+    "modid": "appleskin",
+    "name": "AppleSkin",
+    "description": "Shows saturation, and what food gives before you eat it.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/squeek502/AppleSkin",
+    "authorList": [
+      "squeek502"
+    ],
+    "credits": "1.8.9 port by modern189."
+  }
+]

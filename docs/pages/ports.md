@@ -32,6 +32,22 @@ Worlds with the old 1.8.9 version are not converted, because its blocks have oth
 
 Tested in a world of one player. Not tested yet: a dedicated server, and together with large modpacks.
 
+## AppleSkin 2.0.0
+
+[Download the mod](ports/AppleSkin-1.8.9-2.0.0.jar) (17 KB)
+
+squeek502's food information for the hunger bar, which was never made for 1.8.9. It needs modern189 1.0.43 or newer.
+
+- **Saturation:** a gold outline on the hunger bar shows how much you have left.
+- **Food in hand:** blinks on the bar, as much as eating it would add.
+- **Exhaustion:** fills up behind the bar until you lose the next point.
+- **Tooltips:** food shows its hunger and saturation in a small box.
+- **Settings:** each of these can be turned off in the mod list, under Config.
+
+On a server without the mod there is no exhaustion, and saturation is what the server last sent. With it there too, both are exact.
+
+Tested in a world of one player, next to Corvid and Just Enough Items. Not tested yet: a dedicated server, and Forge without modern189.
+
 ## Who made them
 
-Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems) and Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops). Both are under the MIT licence, and each file holds it. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.
+Just Enough Items is by [mezz](https://github.com/mezz/JustEnoughItems) and Resourceful Crops by [TehNut](https://github.com/TehNut/ResourcefulCrops), both under the MIT licence. AppleSkin is by [squeek502](https://github.com/squeek502/AppleSkin), who gave it to the public domain. Each file holds its licence. These versions are not theirs, so please report problems with them [here](https://github.com/sebyaka864/corvid-client/issues) and not to them.

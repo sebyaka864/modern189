@@ -48,6 +48,12 @@ On another Forge the annotations do nothing and the fields keep their defaults, 
 
 A mod with the old `Configuration` and no screen gets a screen too. It reads its file at the start, so a change asks for a restart.
 
+## Drawing next to a tooltip
+
+Forge 1.12's `RenderTooltipEvent.PostText` is there too, on `MinecraftForge.EVENT_BUS`. It has the item, the lines and where they were drawn. The item is also known when another mod draws the tooltip, as long as it passes on the list from `ItemStack.getTooltip`.
+
+Unlike in 1.12, lighting and depth are on again when it comes: turn them off to draw, and back on after. The other tooltip events of 1.12 are not there.
+
 ## Worth avoiding
 
 - `System.exit` traps that use a `SecurityManager`. Java has none any more.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.43
+
+AppleSkin comes to 1.8.9, and mods can draw next to a tooltip.
+
+### Feature
+- **forge:** `RenderTooltipEvent.PostText`, as in Forge 1.12. It tells a mod which item's tooltip was drawn, and where.
+
+### Other
+- **ports:** AppleSkin 2.0.0 for 1.8.9 can be downloaded from modern189's site. It is a mod of its own and not part of modern189.
+
 ## 1.0.42
 
 Items are whole again in packs with TexFix and FoamFix.
